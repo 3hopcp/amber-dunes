@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amber dunes</title>
+<meta name="claude:search" content="A first-person 3D walking game through an endless two-tone desert at night. Black dunes are striped with glowing amber sand ripples under a starry sky with a blazing starburst, a falling beam of light and a small cratered moon. Walk with WASD or touch controls and look around with the mouse. A wandering or walking-simulator game in a flat two-colour print style.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--a:#ff961e;--k:#000;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--a);overflow:hidden;font:16px/1.5 Syne,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#intro{position:fixed;inset:0;display:grid;place-items:end start;padding:clamp(20px,5vw,56px);background:linear-gradient(to top,#000 0,#000a 45%,#0000 75%);cursor:pointer}
+#intro.off{display:none}
+h1{font-size:clamp(36px,7vw,52px);line-height:1.05;margin:0 0 12px;font-weight:700}
+#intro p{margin:0 0 6px;max-width:60ch}
+button{font:inherit;font-weight:700;color:#000;background:var(--a);border:0;padding:12px 26px;min-height:44px;margin-top:16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--a);outline-offset:4px}
+#hud{position:fixed;left:16px;bottom:14px;font-size:13px;opacity:.75;pointer-events:none}
+#fps{position:fixed;right:14px;top:12px;font-size:13px;font-variant-numeric:tabular-nums;opacity:.8;pointer-events:none}
+#joy{position:fixed;left:24px;bottom:40px;width:120px;height:120px;border:2px solid var(--a);border-radius:50%;display:none;opacity:.6;pointer-events:none}
+#joy i{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:var(--a)}
+@media (pointer:coarse){#joy{display:block}#keys{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="fps">– fps</div>
+<div id="joy"><i></i></div>
+<div id="hud"><span id="keys">WASD move · Shift run · Space jump · M sound · Esc release mouse</span></div>
+<div id="intro">
+  <div>
+    <h1>Amber dunes</h1>
+    <p>Walk an endless desert of black sand and burning ripples, under a star that will not stop falling.</p>
+    <p id="how">Click to look with the mouse. WASD to walk, Shift to run, Space to jump.</p>
+    <button id="go">Start walking</button>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const AMB=new THREE.Color('#ff961e');
+const cv=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:false});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.setClearColor(0x000000);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(62,1,0.1,7000);
+cam.rotation.order='YXZ';
+
+/* ---------- terrain height (shared by JS and GLSL) ---------- */
+const S=Math.sin;
+function H(x,z){
+  let h=14*S(x*.011+1.7*S(z*.007));
+  h+=9*S(z*.017+1.3*S(x*.013+1.));
+  h+=3*S((x*.6+z*.8)*.035+S(x*.02));
+  h+=1.2*S((x*-.7+z*.5)*.08);
+  h+=5*S(x*.045+2*S(z*.03))*S(z*.038+1.4*S(x*.026));
+  return h;
+}
+const glslH=`float H(vec2 p){
+  float h=14.*sin(p.x*.011+1.7*sin(p.y*.007));
+  h+=9.*sin(p.y*.017+1.3*sin(p.x*.013+1.));
+  h+=3.*sin((p.x*.6+p.y*.8)*.035+sin(p.x*.02));
+  h+=1.2*sin((p.x*-.7+p.y*.5)*.08);
+  h+=5.*sin(p.x*.045+2.*sin(p.y*.03))*sin(p.y*.038+1.4*sin(p.x*.026));
+  return h;}`;
+const noise=`vec3 m289(vec3 x){return x-floor(x*(1./289.))*289.;}
+vec2 m289(vec2 x){return x-floor(x*(1./289.))*289.;}
+vec3 perm(vec3 x){return m289(((x*34.)+1.)*x);}
+float sn(vec2 v){const vec4 C=vec4(.211324865405187,.366025403784439,-.577350269189626,.024390243902439);
+vec2 i=floor(v+dot(v,C.yy));vec2 x0=v-i+dot(i,C.xx);vec2 i1=(x0.x>x0.y)?vec2(1.,0.):vec2(0.,1.);
+vec4 x12=x0.xyxy+C.xxzz;x12.xy-=i1;i=m289(i);
+vec3 p=perm(perm(i.y+vec3(0.,i1.y,1.))+i.x+vec3(0.,i1.x,1.));
+vec3 m=max(.5-vec3(dot(x0,x0),dot(x12.xy,x12.xy),dot(x12.zw,x12.zw)),0.);m=m*m;m=m*m;
+vec3 x=2.*fract(p*C.www)-1.;vec3 h=abs(x)-.5;vec3 ox=floor(x+.5);vec3 a0=x-ox;
+m*=1.79284291400159-.85373472095314*(a0*a0+h*h);
+vec3 g;g.x=a0.x*x0.x+h.x*x0.y;g.yz=a0.yz*x12.xz+h.yz*x12.yw;return 130.*dot(m,g);}`;
+
+const SIZE=3000,SEG=500,STEP=SIZE/SEG;
+const geo=new THREE.PlaneGeometry(SIZE,SIZE,SEG,SEG);geo.rotateX(-Math.PI/2);
+const SHOW_STAR=true;    // starburst + beam, hanging over the pyramid
+const burstDir=new THREE.Vector3(0,Math.sin(.42),-Math.cos(.42)).normalize();
+const tMat=new THREE.ShaderMaterial({
+  extensions:{derivatives:true},
+  uniforms:{col:{value:AMB},L:{value:burstDir},t:{value:0},dN:{value:600},dpr:{value:1}},
+  vertexShader:glslH+`
+  varying vec3 vW;varying vec3 vN;
+  void main(){
+    vec4 w=modelMatrix*vec4(position,1.);
+    w.y=H(w.xz);
+    float e=1.5;
+    vN=normalize(vec3(H(w.xz-vec2(e,0.))-H(w.xz+vec2(e,0.)),2.*e,H(w.xz-vec2(0.,e))-H(w.xz+vec2(0.,e))));
+    vW=w.xyz;
+    gl_Position=projectionMatrix*viewMatrix*w;
+  }`,
+  fragmentShader:noise+`
+  uniform vec3 col;uniform vec3 L;uniform float t;uniform float dN,dpr;
+  varying vec3 vW;varying vec3 vN;
+  float hash(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
+  // coverage of the ripple lines at one level of detail.
+  // level k keeps every 2^k-th line, so coarser levels are a subset of finer ones.
+  // coverage of the ripple lines at one level: level 0 = every line, 1 = every 2nd, 2 = every 4th
+  float lines(float x,float lvl,float tt,float hw,float fx,float along,float fa,float lit,float br){
+    float sc=exp2(lvl);
+    float xi=x/sc,pw=fx/sc;                       // pw: one pixel, in line periods
+    float w=max(hw/sc,pw*.9);                     // same world width at every level, never under ~2px
+    float dd=abs(fract(xi+.5)-.5);
+    float id=floor(xi+.5),cl=3.*sc;
+    // lines that the next level drops (odd ones) get thinner until they vanish, so nothing dims
+    if(lvl<2.&&mod(id,2.)>.5)w*=1.-tt;
+    float c=1.-smoothstep(w-pw*.6,w+pw*.6,dd);    // fwidth antialiasing
+    // past every 4th line, break lines into dashes, then sparse dots
+    float a=along/cl+hash(vec2(id,3.7))*9.;
+    float keep=step(hash(vec2(id,floor(a))),mix(1.,mix(.35,.7,lit),br));   // shaded slopes: sparser, not dimmer
+    float pa=fa/cl,r=max(mix(.5,.2,br),pa*1.1);
+    float dc=1.-smoothstep(r-pa*.6,r+pa*.6,abs(fract(a)-.5));
+    return c*mix(1.,keep*dc,br);
+  }
+  // farthest dunes: dotted contour lines of the terrain height, evenly spaced dots
+  float contours(float dist){
+    float y=vW.y/2.5;                             // one contour every 2.5 world units of height
+    float fy=fwidth(y);
+    float k=clamp(log2(fy*9.),0.,4.);             // keep contours at least ~9px apart
+    float k0=floor(k),kt=k-k0,sc=exp2(k0);
+    float yi=y/sc,pw=fy/sc;
+    float id=floor(yi+.5);
+    float perp=abs(fract(yi+.5)-.5)/max(pw,1e-4); // distance across the contour, in pixels
+    if(k0<4.&&mod(id,2.)>.5)perp/=max(1.-kt,1e-3);// contours the next level drops shrink away
+    vec2 rel=vW.xz-cameraPosition.xz;
+    float u=atan(rel.x,-rel.y)/6.28318*dN+mod(id,2.)*.5;   // dots evenly spaced by screen angle
+    float along=abs(fract(u)-.5)*(6.*dpr);
+    float r=1.15*dpr;
+    float dotc=1.-smoothstep(r-.6,r+.6,length(vec2(perp,along)));
+    return dotc*mix(1.,.35,smoothstep(500.,1450.,dist));   // dim gradually toward the horizon
+  }
+  void main(){
+    vec2 p=vW.xz;
+    // long, gentle, roughly parallel ripples: low-frequency warp only, slope of the warp stays under ~0.25
+    float ang=sn(p*.0015)*.35;
+    vec2 d=vec2(sin(ang),cos(ang));
+    float x=(dot(p,d)+sn(p*.006)*6.+sn(p*.02+3.)*1.6+sn(p*.045-7.)*.8)*.8913;   // in line periods (~1.1 world units apart)
+    float along=dot(p,vec2(d.y,-d.x));
+    float fx=fwidth(x),fa=fwidth(along);          // taken before any branching
+    float m=log2(fx*14.);                         // >0 once lines are under 14px apart
+    float n=clamp(m,0.,2.);                       // all lines -> every 2nd -> every 4th
+    float br=clamp((m-2.)/2.,0.,1.);              // beyond that: dashes, then dots
+    x+=(sn(p*2.2)*.02+sn(p*6.)*.012)*(1.-clamp(m+1.,0.,1.));   // slight printed raggedness, near only
+    float l=clamp(dot(normalize(vN),normalize(L))*.9+.35,0.,1.);
+    float hw=mix(.12,.17,l);                      // ~30% orange, a little bolder facing the light
+    float n0=floor(n),tt=n-n0;
+    float lit=smoothstep(.42,.9,l);
+    float c=lines(x,n0,tt,hw,fx,along,fa,lit,br);
+    float cc=contours(length(vW-cameraPosition));   // computed always: it uses fwidth
+    c=mix(c,cc,smoothstep(0.,.7,br));             // near and middle (br=0) are untouched
+    gl_FragColor=vec4(col*c,1.);
+  }`
+});
+const terrain=new THREE.Mesh(geo,tMat);
+terrain.frustumCulled=false;
+scene.add(terrain);
+
+/* ---------- crest outlines: a post pass that finds depth breaks ---------- */
+const rt=new THREE.WebGLRenderTarget(1,1);
+rt.depthTexture=new THREE.DepthTexture();rt.depthTexture.type=THREE.UnsignedIntType;
+const ocam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+const post=new THREE.Scene();
+const pMat=new THREE.ShaderMaterial({
+  uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},px:{value:new THREE.Vector2()},nr:{value:cam.near},fr:{value:cam.far},col:{value:AMB}},
+  vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px;uniform float nr,fr;uniform vec3 col;varying vec2 vU;
+  float z(vec2 o){float d=texture2D(tD,vU+o).x;return nr*fr/(fr-d*(fr-nr));}
+  float brk(vec2 o,float z0){float a=z(o),b=z(-o);float j=a-z0,pv=max(z0-b,0.);return step(3.*pv+1.,j)*step(z0*.06,j);}
+  void main(){
+    vec3 c=texture2D(tC,vU).rgb;float z0=z(vec2(0.));
+    float e=0.;
+    if(z0<fr*.95){e=max(max(brk(vec2(0.,px.y),z0),brk(vec2(px.x,0.),z0)),brk(vec2(-px.x,0.),z0));}
+    gl_FragColor=vec4(mix(c,col,e),1.);
+  }`,
+  depthTest:false,depthWrite:false
+});
+post.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),pMat));
+
+/* ---------- sky (rides with the camera) ---------- */
+const sky=new THREE.Group();scene.add(sky);
+const D=2400;
+function dirAt(az,el){return new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el))}
+
+// stars
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const sp=[],ss=[];
+function star(az,el,sz){const v=dirAt(az,el).multiplyScalar(D);sp.push(v.x,v.y,v.z);ss.push(sz)}
+for(let i=0;i<420;i++){const el=Math.asin(rnd()*.98)*.95+.02;star(rnd()*Math.PI*2,el,2+rnd()**3*7)}
+for(let c=0;c<6;c++){const az=rnd()*Math.PI*2,el=.15+rnd()*.7;for(let i=0;i<9;i++)star(az+(rnd()-.5)*.12,el+(rnd()-.5)*.08,2.5+rnd()*4)}
+const sg=new THREE.BufferGeometry();
+sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+sg.setAttribute('sz',new THREE.Float32BufferAttribute(ss,1));
+const stars=new THREE.Points(sg,new THREE.ShaderMaterial({
+  uniforms:{col:{value:AMB},px:{value:R.getPixelRatio()}},
+  vertexShader:`attribute float sz;uniform float px;void main(){gl_PointSize=sz*px*1.3;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform vec3 col;void main(){if(length(gl_PointCoord-.5)>.5)discard;gl_FragColor=vec4(col,1.);}`,
+  depthWrite:false
+}));
+sky.add(stars);
+
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=g.strokeStyle='#ff961e';draw(g,w,h);const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;return t}
+const flat=t=>new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.5,depthWrite:false,side:THREE.DoubleSide});
+
+// starburst
+const burstTex=tex(1024,1024,(g,w)=>{
+  const c=w/2;
+  for(let i=0;i<900;i++){
+    const a=rnd()*Math.PI*2,len=c*(.12+rnd()**2.2*.85),wd=.6+rnd()*3.2;
+    g.beginPath();
+    g.moveTo(c+Math.cos(a+Math.PI/2)*wd,c+Math.sin(a+Math.PI/2)*wd);
+    g.lineTo(c+Math.cos(a)*len,c+Math.sin(a)*len);
+    g.lineTo(c-Math.cos(a+Math.PI/2)*wd,c-Math.sin(a+Math.PI/2)*wd);
+    g.fill();
+  }
+  g.beginPath();g.arc(c,c,c*.11,0,7);g.fill();
+});
+const burst=new THREE.Sprite(new THREE.SpriteMaterial({map:burstTex,alphaTest:.5,depthWrite:false}));
+burst.scale.set(560,560,1);
+burst.position.copy(burstDir).multiplyScalar(D);
+sky.add(burst);
+const burst2=burst.clone();burst2.material=burst.material.clone();burst2.material.rotation=1.1;burst2.scale.set(420,420,1);sky.add(burst2);
+
+// the beam, ragged, rising from the burst
+const beamTex=tex(64,2048,(g,w,h)=>{
+  for(let y=0;y<h;y+=2){
+    const k=y/h,wd=10+k*6+(rnd()-.5)*5;
+    g.fillRect(w/2-wd/2+(rnd()-.5)*2,y,wd,2.5);
+    if(rnd()<.05)g.fillRect(w/2+wd/2+rnd()*3,y,2,3);
+  }
+});
+const beamH=5200;
+const beam=new THREE.Mesh(new THREE.PlaneGeometry(34,beamH),flat(beamTex));
+beam.position.copy(burstDir).multiplyScalar(D);beam.position.y+=beamH/2-20;
+sky.add(beam);
+burst.visible=burst2.visible=beam.visible=SHOW_STAR;
+
+/* ---------- the pyramid: a fixed place in the world, under the star ---------- */
+const PX=30,PZ=-1100,PB=90,PH=120,STEPS=18;   // ~1.2 km straight ahead of the start
+let pBase=1e9;for(let i=-1;i<=1;i+=.25)for(let j=-1;j<=1;j+=.25)pBase=Math.min(pBase,H(PX+i*PB,PZ+j*PB));
+pBase-=3;                                      // sits in the sand, dunes untouched
+const shrine=new THREE.Group();shrine.position.set(PX,pBase,PZ);scene.add(shrine);
+{
+  const tri=[],ln=[];
+  const q=(a,b,c,d)=>tri.push(...a,...b,...c,...a,...c,...d);
+  const A=[-PB,0,PB],B=[PB,0,PB],C=[PB,0,-PB],Dd=[-PB,0,-PB],T=[0,PH,0];
+  tri.push(...B,...C,...T, ...C,...Dd,...T, ...Dd,...A,...T, ...A,...B,...T);
+  ln.push(...A,...T,...B,...T,...C,...T,...Dd,...T);
+  // front face (+z, facing the start): a flight of steps standing proud of the face
+  const hw=h=>PB*(1-h/PH);
+  for(let i=0;i<STEPS;i++){
+    const h0=PH*i/STEPS,h1=PH*(i+1)/STEPS,z0=hw(h0),z1=hw(h1),w=hw(h0);
+    q([-w,h0,z0],[w,h0,z0],[w,h1,z0],[-w,h1,z0]);          // riser
+    q([-w,h1,z0],[w,h1,z0],[w,h1,z1],[-w,h1,z1]);          // tread
+    tri.push(-w,h0,z0,-w,h1,z0,-w,h1,z1, w,h0,z0,w,h1,z0,w,h1,z1);   // end caps
+    ln.push(-w,h1,z0,w,h1,z0);                             // amber nose of each step
+  }
+  const g1=new THREE.BufferGeometry();g1.setAttribute('position',new THREE.Float32BufferAttribute(tri,3));
+  shrine.add(new THREE.Mesh(g1,new THREE.MeshBasicMaterial({color:0,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})));
+  const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(ln,3));
+  shrine.add(new THREE.LineSegments(g2,new THREE.LineBasicMaterial({color:AMB})));
+}
+// the star and its beam now hang over the pyramid instead of riding with the sky
+const BS=300,starY=PH+230;
+shrine.add(burst,burst2,beam);
+burst.position.set(0,starY,0);burst2.position.set(0,starY,0);burst2.scale.set(BS*.75,BS*.75,1);
+beam.scale.x=.6;beam.position.set(0,starY+beamH/2-10,0);
+// standing on the pyramid: its surface height at a point, or -Infinity off it
+function pyrH(x,z){const m=Math.max(Math.abs(x-PX),Math.abs(z-PZ));return m<PB?pBase+PH*(1-m/PB):-Infinity}
+
+// moon
+const moonTex=tex(256,256,(g,w)=>{
+  const c=w/2;g.beginPath();g.arc(c,c,c-4,0,7);g.fill();
+  g.globalCompositeOperation='destination-out';
+  for(let i=0;i<70;i++){
+    const a=rnd()*7,r=rnd()**.7*(c-22),x=c+Math.cos(a)*r,y=c+Math.sin(a)*r,s=2+rnd()**3*20;
+    g.beginPath();
+    for(let j=0;j<10;j++){const b=j/10*Math.PI*2,q=s*(.6+rnd()*.5);g.lineTo(x+Math.cos(b)*q,y+Math.sin(b)*q*.8)}
+    g.fill();
+  }
+  g.globalCompositeOperation='source-over';
+  g.beginPath();g.arc(c,c,c-4,0,7);g.lineWidth=9;g.stroke();
+});
+const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:moonTex,alphaTest:.5,depthWrite:false}));
+moon.scale.set(147,147,1);moon.position.copy(dirAt(.5,.12)).multiplyScalar(D);
+sky.add(moon);
+
+/* ---------- player ---------- */
+const st={x:30,z:120,yaw:0,pitch:.05};
+let vy=0,feet=H(st.x,st.z),onGround=true,bob=0;
+const keys={};
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space')e.preventDefault();if(e.code==='KeyM')toggleSound()});
+addEventListener('keyup',e=>keys[e.code]=0);
+
+const intro=document.getElementById('intro');
+let locked=false,started=false;
+function begin(){
+  intro.classList.add('off');started=true;startSound();
+  if(matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}
+}
+intro.addEventListener('click',begin);
+cv.addEventListener('click',()=>{if(started&&!locked&&matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}});
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===cv);
+document.addEventListener('mousemove',e=>{if(locked)look(e.movementX,e.movementY,.0022)});
+function look(dx,dy,k){st.yaw-=dx*k;st.pitch=Math.max(-1.45,Math.min(1.45,st.pitch-dy*k))}
+
+// drag-look and touch joystick
+const joy=document.getElementById('joy'),knob=joy.firstElementChild;
+let jx=0,jy=0,joyId=null,lookId=null,lx=0,ly=0,j0x=0,j0y=0;
+cv.addEventListener('pointerdown',e=>{
+  if(!started)return;
+  if(e.pointerType==='touch'&&e.clientX<innerWidth*.45&&joyId===null){joyId=e.pointerId;j0x=e.clientX;j0y=e.clientY}
+  else if(!locked&&lookId===null){lookId=e.pointerId;lx=e.clientX;ly=e.clientY}
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerId===joyId){let dx=e.clientX-j0x,dy=e.clientY-j0y;const m=Math.hypot(dx,dy),r=50;if(m>r){dx*=r/m;dy*=r/m}jx=dx/r;jy=dy/r;knob.style.transform=`translate(${dx}px,${dy}px)`}
+  else if(e.pointerId===lookId){look(e.clientX-lx,e.clientY-ly,e.pointerType==='touch'?.005:.004);lx=e.clientX;ly=e.clientY}
+});
+const up=e=>{if(e.pointerId===joyId){joyId=null;jx=jy=0;knob.style.transform=''}if(e.pointerId===lookId)lookId=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+/* ---------- sound: wind + sand steps ---------- */
+let ac=null,master=null,muted=false,stepGain=null,noiseBuf=null;
+function startSound(){
+  if(ac)return;
+  try{
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    master=ac.createGain();master.gain.value=muted?0:.5;master.connect(ac.destination);
+    noiseBuf=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);
+    const d=noiseBuf.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=(b+.02*(Math.random()*2-1))/1.02;d[i]=b*3.5}
+    const src=ac.createBufferSource();src.buffer=noiseBuf;src.loop=true;
+    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=.8;
+    const wg=ac.createGain();wg.gain.value=.35;
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.07;lg.gain.value=260;lfo.connect(lg);lg.connect(bp.frequency);
+    const lfo2=ac.createOscillator(),lg2=ac.createGain();lfo2.frequency.value=.11;lg2.gain.value=.18;lfo2.connect(lg2);lg2.connect(wg.gain);
+    src.connect(bp);bp.connect(wg);wg.connect(master);src.start();lfo.start();lfo2.start();
+    ac.resume&&ac.resume();
+  }catch(e){ac=null}
+}
+function step(run){
+  if(!ac||muted)return;
+  const s=ac.createBufferSource();s.buffer=noiseBuf;
+  const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=1400+Math.random()*900;
+  const g=ac.createGain(),t=ac.currentTime;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(run?.5:.32,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);
+  s.connect(f);f.connect(g);g.connect(master);s.start(t,Math.random()*3,.25);
+}
+function toggleSound(){muted=!muted;if(master)master.gain.value=muted?0:.5}
+
+/* ---------- keep place across reloads ---------- */
+const hot=window.claude&&window.claude.hot;
+hot&&hot.snapshot&&hot.snapshot(()=>({x:st.x,z:st.z,yaw:st.yaw,pitch:st.pitch}));
+function start(d){
+  if(d&&typeof d.x==='number'){Object.assign(st,d);feet=H(st.x,st.z)}
+  resize();requestAnimationFrame(loop);
+}
+
+function resize(){const w=innerWidth,h=innerHeight,r=R.getPixelRatio();R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();rt.setSize(Math.round(w*r),Math.round(h*r));pMat.uniforms.px.value.set(r/(w*r),r/(h*r));
+  const rpp=cam.fov*Math.PI/180/(h*r);tMat.uniforms.dN.value=Math.round(2*Math.PI/(rpp*6*r));tMat.uniforms.dpr.value=r}
+addEventListener('resize',resize);
+
+let last=performance.now(),lastStep=0,t=0,fN=0,fT=0;
+const fpsEl=document.getElementById('fps');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loop(now){
+  const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;t+=dt;
+  fN++;fT+=raw;if(fT>=.5){fpsEl.textContent=Math.round(fN/fT)+' fps · '+(fT/fN*1000).toFixed(1)+' ms';fN=fT=0}
+  let fx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;
+  let fz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+jy;
+  const m=Math.hypot(fx,fz);if(m>1){fx/=m;fz/=m}
+  const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(jx,jy)>.95;
+  const sp=(run?9:3.6)*Math.min(1,m);
+  if(m>.05){
+    const c=Math.cos(st.yaw),s=Math.sin(st.yaw);
+    st.x+=(fx*c+fz*s)/Math.max(m,1)*sp*dt;
+    st.z+=(-fx*s+fz*c)/Math.max(m,1)*sp*dt;
+  }
+  const g=Math.max(H(st.x,st.z),pyrH(st.x,st.z));   // you can climb the pyramid
+  if(onGround&&keys.Space){vy=5.5;onGround=false}
+  if(!onGround){vy-=14*dt;feet+=vy*dt;if(feet<=g){feet=g;onGround=true;vy=0;step(true)}}
+  else feet=g;
+  if(onGround&&sp>.1){
+    bob+=dt*sp*1.9;
+    const ph=Math.floor(bob/Math.PI);if(ph!==lastStep){lastStep=ph;step(run)}
+  }
+  const by=reduce?0:Math.sin(bob)*.05*Math.min(1,sp/3.6);
+  cam.position.set(st.x,feet+2+by,st.z);
+  cam.rotation.set(st.pitch,st.yaw,0);
+
+  terrain.position.set(Math.round(st.x/STEP)*STEP,0,Math.round(st.z/STEP)*STEP);
+  sky.position.copy(cam.position);
+  beam.rotation.y=Math.atan2(cam.position.x-PX,cam.position.z-PZ);   // beam always faces you
+  if(!reduce){const p=1+Math.sin(t*2.3)*.025+Math.sin(t*7.1)*.012;burst.scale.set(BS*p,BS*p,1);burst2.material.rotation=1.1+t*.03}
+
+  R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(post,ocam);
+  requestAnimationFrame(loop);
+}
+hot&&hot.ready?hot.ready(start):start(hot&&hot.data||{});
+}
+</script>
+</body>
+</html>
