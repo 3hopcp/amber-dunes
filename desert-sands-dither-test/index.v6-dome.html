@@ -1,0 +1,2584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amber dunes · dither test</title>
+<meta name="claude:search" content="A first-person 3D walking game through an endless two-tone desert at night. Black dunes are striped with glowing amber sand ripples under a starry sky with a blazing starburst, a falling beam of light and a small cratered moon. Walk with WASD or touch controls and look around with the mouse. A wandering or walking-simulator game in a flat two-colour print style.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--a:#ff961e;--k:#000;--g:#5dff8a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--a);overflow:hidden;font:16px/1.5 Syne,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#intro{position:fixed;inset:0;display:grid;place-items:end start;padding:clamp(20px,5vw,56px);background:linear-gradient(to top,#000 0,#000a 45%,#0000 75%);cursor:pointer}
+#intro.off{display:none}
+h1{font-size:clamp(36px,7vw,52px);line-height:1.05;margin:0 0 12px;font-weight:700}
+#intro p{margin:0 0 6px;max-width:60ch}
+button{font:inherit;font-weight:700;color:#000;background:var(--a);border:0;padding:12px 26px;min-height:44px;margin-top:16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--a);outline-offset:4px}
+#hud,#fps,#wdbg,#mmap,#prompt,#glhud,#insp{color:var(--g);text-shadow:0 0 3px #000,0 0 2px #000,0 0 1px #000}
+#hud{position:fixed;left:16px;bottom:14px;font-size:13px;opacity:.9;pointer-events:none}
+#fps{position:fixed;right:14px;top:12px;font-size:13px;font-variant-numeric:tabular-nums;opacity:.9;pointer-events:none}
+#wdbg{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:none;text-align:center;pointer-events:none;font-size:12px;font-variant-numeric:tabular-nums}
+#wdbg.on{display:block}
+#wdbg canvas{width:480px;height:44px;max-width:90vw;background:#000c;border:1px solid var(--g)}
+#wtx{white-space:pre-line}
+#wpan{pointer-events:auto;max-height:calc(100vh - 150px);overflow-y:auto;width:480px;max-width:90vw;margin:6px auto 0;padding:8px 12px;background:#000c;border:1px solid var(--g);display:grid;grid-template-columns:auto 1fr 6.5em auto;gap:2px 10px;align-items:center;text-align:left}
+#wpan input{accent-color:var(--g);margin:0}#wpan input[type=range]{width:100%}
+#wpan label{display:flex;gap:5px;align-items:center;cursor:pointer}
+#wpan .foot{grid-column:1/-1;display:flex;gap:14px;align-items:center;margin-top:4px}
+#wpan button{margin:0 0 0 auto;padding:3px 14px;min-height:28px;font-size:12px;background:var(--g);text-shadow:none}
+#wpan .sec{grid-column:1/-1;font-weight:700;margin-top:6px;border-top:1px solid #5dff8a55;padding-top:4px}
+#wpan small{grid-column:1/-1;opacity:.75}
+#wpan select{font:inherit;font-size:12px;background:#000;color:var(--g);border:1px solid var(--g)}
+#dtx{white-space:pre-line;opacity:1!important}
+#mmap{position:fixed;right:14px;top:36px;display:none;pointer-events:none;font-size:11px;font-variant-numeric:tabular-nums;line-height:1.35;background:#000c;border:1px solid var(--g);padding:6px}
+#mmap.on{display:block}
+#mmap canvas{display:block;width:220px;height:220px}
+#mmap .leg{display:flex;gap:6px;align-items:center;margin:5px 0 3px}
+#mmap .leg i{flex:1;height:7px;background:linear-gradient(to right,#141c3c,#2b5a8e,#2f9c84,#cfc25a,#e5792a,#fff3e2)}
+#mtx{white-space:pre}
+#prompt{position:fixed;left:50%;top:calc(50% + 30px);transform:translateX(-50%);display:none;padding:2px 10px;background:#000a;font-size:14px;font-weight:700;pointer-events:none;white-space:nowrap}
+#prompt.on{display:block}
+#glhud{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);display:none;padding:2px 10px;background:#000a;font-size:13px;font-variant-numeric:tabular-nums;pointer-events:none;white-space:pre;text-align:center}
+#glhud.on{display:block}
+#insp{position:fixed;left:50%;top:50%;width:62vmin;height:62vmin;transform:translate(-50%,-50%);border:1px solid var(--g);display:none;pointer-events:none;font-size:12px}
+#insp.on{display:block}
+body.insp #prompt{visibility:hidden}
+#insp span{position:absolute;left:8px;top:6px}#insp i{position:absolute;left:8px;bottom:6px;font-style:normal}
+#xh{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;display:none;line-height:0}
+#xh svg{display:block;shape-rendering:crispEdges}
+#wpan input[type=color]{width:46px;height:20px;padding:0;border:1px solid var(--g);background:#000;cursor:pointer}
+#xh.on{display:block}body.insp #xh{visibility:hidden}
+#hud.off{display:none}
+#wpan .fxsec{display:flex;gap:10px;align-items:center}
+#wpan .fxsec label{font-weight:500}
+#wpan .fxsec .pre{margin-left:auto;display:flex;gap:4px}
+#wpan .fxsec .pre button{margin:0;min-height:22px;width:26px;padding:0;font-size:12px;background:transparent;color:var(--g);border:1px dashed #5dff8a88;text-shadow:inherit}
+#wpan .fxsec .pre button.full{background:var(--g);color:#000;border:1px solid var(--g);text-shadow:none}
+#esc{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:4}
+#esc.on{display:grid}
+#esc .box{pointer-events:auto;background:#000;border:2px solid var(--a);padding:22px 28px;display:flex;flex-direction:column;gap:10px;min-width:260px;text-align:center}
+#esc h2{margin:0 0 6px;font-size:22px}
+#esc button{margin:0;background:#000;color:var(--a);border:1px solid var(--a);padding:10px 18px}
+#esc button:hover,#esc button:focus-visible{background:var(--a);color:#000;outline:none}
+#esc p{margin:2px 0;font-size:13px;opacity:.85}
+#exitScr{position:fixed;inset:0;background:#000;display:none;place-items:center;cursor:pointer;z-index:5}
+#exitScr.on{display:grid}
+#exitScr p{font-size:clamp(22px,4vw,34px);font-weight:700;margin:0}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);padding:6px 16px;border:1px solid var(--a);background:#000;color:var(--a);font-weight:700;display:none;z-index:6;pointer-events:none}
+#toast.on{display:block}
+#joy{position:fixed;left:24px;bottom:40px;width:120px;height:120px;border:2px solid var(--a);border-radius:50%;display:none;opacity:.6;pointer-events:none}
+#joy i{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:var(--a)}
+@media (pointer:coarse){#joy{display:block}#keys{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="xh"></div>
+<div id="fps">– fps</div>
+<div id="wdbg"><canvas id="wcv" width="960" height="88"></canvas><div id="wtx"></div>
+  <div id="wpan">
+    <div id="fxpan" style="display:contents"></div>
+    <span>direction</span><input type="range" id="sDir" min="0" max="359" step="1" aria-label="wind direction"><output id="oDir"></output><label><input type="checkbox" id="cDir" checked>drift</label>
+    <span>strength</span><input type="range" id="sStr" min="0" max="1" step=".01" aria-label="wind strength"><output id="oStr"></output><label><input type="checkbox" id="cStr" checked>auto</label>
+    <span>gust power</span><input type="range" id="sGP" min="0" max="2" step=".05" aria-label="gust power"><output id="oGP"></output><span></span>
+    <span>gusts / min</span><input type="range" id="sGF" min="0" max="30" step="1" aria-label="gusts per minute"><output id="oGF"></output><span></span>
+    <div class="foot"><label><input type="checkbox" id="cOn" checked>wind on</label><button id="wReset">reset wind</button></div>
+    <span class="sec">glider</span>
+    <span>wind on glider</span><input type="range" id="g_windMul" min="0" max="3" step="0.05" aria-label="wind on glider"><output id="go_windMul"></output><span></span>
+    <span>lift coefficient</span><input type="range" id="g_lift" min="0" max="3" step="0.05" aria-label="lift coefficient"><output id="go_lift"></output><span></span>
+    <span>drag coefficient</span><input type="range" id="g_drag" min="0.2" max="3" step="0.05" aria-label="drag coefficient"><output id="go_drag"></output><span></span>
+    <span>angle sensitivity</span><input type="range" id="g_aoaGain" min="0" max="1.5" step="0.05" aria-label="angle sensitivity"><output id="go_aoaGain"></output><span></span>
+    <span>max lift</span><input type="range" id="g_maxLoad" min="0.5" max="5" step="0.1" aria-label="max lift"><output id="go_maxLoad"></output><span></span>
+    <span>max glide speed</span><input type="range" id="g_maxSpeed" min="10" max="80" step="1" aria-label="max glide speed"><output id="go_maxSpeed"></output><span></span>
+    <span>air resistance</span><input type="range" id="g_airRes" min="0" max="0.03" step="0.001" aria-label="air resistance"><output id="go_airRes"></output><span></span>
+    <span>gravity</span><input type="range" id="g_gravity" min="4" max="25" step="0.5" aria-label="gravity"><output id="go_gravity"></output><span></span>
+    <span>steering response</span><input type="range" id="g_response" min="0.5" max="12" step="0.5" aria-label="steering response"><output id="go_response"></output><span></span>
+    <span>takeoff velocity</span><input type="range" id="g_takeoff" min="0" max="2" step="0.05" aria-label="takeoff velocity"><output id="go_takeoff"></output><span></span>
+    <span>gust influence</span><input type="range" id="g_gust" min="0" max="3" step="0.05" aria-label="gust influence"><output id="go_gust"></output><span></span>
+    <span>updraft</span><input type="range" id="g_updraft" min="0" max="3" step="0.05" aria-label="updraft"><output id="go_updraft"></output><span></span>
+    <span>downdraft</span><input type="range" id="g_downdraft" min="0" max="3" step="0.05" aria-label="downdraft"><output id="go_downdraft"></output><span></span>
+    <div class="foot"><span id="gtx"></span><button id="gReset">reset glider</button></div>
+    <span class="sec">moving dunes</span>
+    <span>erosion</span><input type="range" id="d_erosion" min="0" max="3" step=".05" aria-label="erosion strength"><output id="do_erosion"></output><span></span>
+    <span>deposition</span><input type="range" id="d_deposition" min=".02" max="1" step=".01" aria-label="deposition strength"><output id="do_deposition"></output><span></span>
+    <span>carry distance</span><input type="range" id="d_distance" min="3" max="60" step="1" aria-label="sand transport distance per hop"><output id="do_distance"></output><span></span>
+    <span>slide rate</span><input type="range" id="d_slide" min="0" max="1" step=".05" aria-label="sand redistribution rate"><output id="do_slide"></output><span></span>
+    <span>max change</span><input type="range" id="d_maxDisp" min="1" max="30" step="1" aria-label="maximum terrain displacement"><output id="do_maxDisp"></output><span></span>
+    <span>smoothing</span><input type="range" id="d_smooth" min="0" max="1" step=".05" aria-label="terrain smoothing"><output id="do_smooth"></output><span></span>
+    <span>migration speed</span><input type="range" id="d_speed" min="0" max="30" step=".5" aria-label="dune migration speed"><output id="do_speed"></output><span></span>
+    <span>gust influence</span><input type="range" id="d_gust" min="0" max="3" step=".05" aria-label="gust influence on sand"><output id="do_gust"></output><span></span>
+    <span>update rate</span><input type="range" id="d_hz" min="1" max="30" step="1" aria-label="simulation update frequency"><output id="do_hz"></output><span></span>
+    <span>resolution</span><input type="range" id="d_res" min="6" max="24" step="6" aria-label="heightmap sampling resolution"><output id="do_res"></output><span></span>
+    <span>minimap (K)</span><select id="dView" aria-label="minimap view"><option value="elevation">elevation</option><option value="change">elevation change</option><option value="activity">erosion / deposition</option><option value="updraft">glider updrafts (10 m up)</option></select><span></span><span></span>
+    <div class="foot"><button id="dRun" style="margin:0">pause</button><button id="dStep" style="margin:0">step</button><button id="dReset" style="margin:0">reset dunes</button><button id="dDefaults">defaults</button></div>
+    <small id="dtx"></small>
+    <span class="sec">blowing sand</span>
+    <span>spawn offset</span><input type="range" id="p_offset" min="0" max="3" step=".05" aria-label="particle spawn offset"><output id="po_offset"></output><span></span>
+    <span>height spread</span><input type="range" id="p_spread" min="0" max="2" step=".05" aria-label="particle height spread"><output id="po_spread"></output><span></span>
+    <span>ground follow</span><input type="range" id="p_follow" min=".5" max="30" step=".5" aria-label="how tightly particles follow the ground"><output id="po_follow"></output><span></span>
+    <div class="foot"><label><input type="checkbox" id="pTint">tint by height above sand</label><button id="pReset">reset sand</button></div>
+    <span class="sec">sound</span>
+    <span>music</span><input type="range" id="sMus" min="0" max="1" step=".05" value="1" aria-label="music volume"><output id="oMus"></output><span></span>
+    <span>effects</span><input type="range" id="sSfx" min="0" max="1" step=".05" value="1" aria-label="sound effects volume"><output id="oSfx"></output><span></span>
+    <small>Esc or V closes this menu · then click the scene to take the mouse back</small>
+  </div>
+</div>
+<div id="mmap"><canvas id="mcv" width="440" height="440"></canvas><div class="leg"><span id="mlo"></span><i></i><span id="mhi"></span></div><div id="mtx"></div></div>
+<div id="prompt"></div>
+<div id="glhud"></div>
+<div id="insp"><span>3D height map · move the mouse to orbit · scroll to zoom</span><i id="itx"></i></div>
+<div id="joy"><i></i></div>
+<div id="esc" role="dialog" aria-label="Game menu"><div class="box">
+  <h2>Paused</h2>
+  <button id="mResume">Resume</button><button id="mSave">Save Game</button><button id="mSettings">Settings</button><button id="mNew">New Game</button><button id="mExit">Exit Game</button>
+  <div id="mConfirm" hidden><p>Start a new game? Your save will be deleted.</p><button id="mYes" style="width:100%;margin-top:6px">Yes, start fresh</button><button id="mNo" style="width:100%;margin-top:6px">No</button></div>
+</div></div>
+<div id="exitScr" role="button" tabindex="0"><p>Click to play</p></div>
+<div id="toast" role="status"></div>
+<div id="hud"><span id="keys">WASD move · Shift run · Space jump · Z crouch on/off · hold Ctrl or middle mouse crouch · M sound · G blowing sand · V debug menu (moving dunes too) · K height map · hold TAB 3D map · E pick up / drop glider · click throw · B glider · N clear gliders · Esc release mouse · [ hide this text · ] crosshair</span></div>
+<div id="intro">
+  <div>
+    <h1>Amber dunes</h1>
+    <p>Walk an endless desert of black sand and burning ripples, under a star that will not stop falling.</p>
+    <p id="how">Click to look with the mouse. WASD to walk, Shift to run, Space to jump, Z to crouch (Z again or jump to stand), or hold Ctrl or the middle mouse button.</p>
+    <button id="go">Start walking</button>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const AMB=new THREE.Color('#ff961e');
+const cv=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:false});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.setClearColor(0x000000);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(62,1,0.1,12000);
+cam.rotation.order='YXZ';
+/* ---------- dither test: every setting of the new look, one object (V menu, by section) ---------- */
+const FX={
+  dOn:true,pattern:.7,dither:1,px:3,dissolve:.85,           // Dithering   (pattern: 0 = Bayer, 1 = clustered stipple)
+  sOn:true,bump:1,rough:.75,hi:.25,pits:.45,pitDepth:1,      // Sand
+  tOn:true,hour:21.5,running:true,dayMin:6,skyGrad:.6,       // Sky & Time  (sunrise 6:00, sunset 18:00)
+  bOn:true,sun:.9,moon:1,moon2:.4,stars:.35,                 // Sun & Moons (stars .35 = the original sky)
+  lOn:true,fill:.5,shQ:22,glow:.7,                           // Lighting    (shQ: shadow ray steps)
+  hOn:true,haze:900,                                         // Distance    (metres to full haze)
+  wxLight:1,                                                 // Lighting: how much weather dims and softens the light
+  wOn:true,wMode:'auto',cond:'clear',dust:0,wSpeed:.6,windMul:1,gustMul:1,visMin:40,   // Weather (wSpeed: dust levels per minute)
+  uOn:true,uDens:1,uSize:1,uSpeed:1,uLife:1,uRate:1,         // Dust particles
+  hhOn:true,hhInt:1,hhAmp:1.2,hhFreq:1,hhTemp:46,hhHeight:3,hhDist:.6,
+  cOn:true,cCover:1,cDen:.6,cSpeed:1,shOn:true,shDen:.5,shInt:1,shScat:.7,   // Clouds & light shafts (cCover: × the weather's cloud cover)
+  quality:'medium',
+  // Sand layers: main (stripes, crest outlines, grain and pits) · fine sand · coarse sand
+  slOn:true,lmOn:true,lmBl:1,lmSc:1,lmDp:1,lmBr:1,lmCl:1,
+  lfOn:false,lfBl:1,lfSc:1,lfDp:1,lfBr:1,lfCl:1,
+  lcOn:false,lcBl:1,lcSc:1,lcDp:1,lcBr:1,lcCl:1,
+  lRel:1,lHi:.6,lQ:'medium',lView:'0',
+  xOn:true,xSize:15,xShape:'cross',xCol:'#ff961e',xThick:1};   // Crosshair (] toggles it too)                                         // low / medium / high: clouds, shafts, dust, heat haze
+const QUAL={low:{cQ:1,cTerr:0,shN:4,dust:.5,heat:1},medium:{cQ:2,cTerr:1,shN:8,dust:.8,heat:2},high:{cQ:3,cTerr:1,shN:12,dust:1,heat:3}};   // Heat haze (hhTemp: hottest °C of the day)
+const FX0={...FX};
+let LH=300,skyDays=0;
+
+/* ---------- terrain height (shared by JS and GLSL) ---------- */
+const S=Math.sin;
+function Hraw(x,z){
+  let h=14*S(x*.011+1.7*S(z*.007));
+  h+=9*S(z*.017+1.3*S(x*.013+1.));
+  h+=3*S((x*.6+z*.8)*.035+S(x*.02));
+  h+=1.2*S((x*-.7+z*.5)*.08);
+  h+=5*S(x*.045+2*S(z*.03))*S(z*.038+1.4*S(x*.026));
+  return h;
+}
+// the pyramid's site: the dunes ease down to a level pad around it (everything else untouched)
+const PX=0,PZ=-1060,PB=92,PH=80,ROWS=30,ROT=-Math.PI/4,FL_IN=PB+6,FL_OUT=PB+70;
+const PC=Math.cos(ROT),PS=Math.sin(ROT);
+let flatY=0;{let n=0;for(let i=-1;i<=1;i+=.1)for(let j=-1;j<=1;j+=.1){flatY+=Hraw(PX+i*PB,PZ+j*PB);n++}flatY/=n}
+function pyrLocal(x,z){const dx=x-PX,dz=z-PZ;return[dx*PC-dz*PS,dx*PS+dz*PC]}
+function Hbase(x,z){            // the dunes as first shaped (the formula), before the wind moves any sand
+  const h=Hraw(x,z),[lx,lz]=pyrLocal(x,z),m=Math.max(Math.abs(lx),Math.abs(lz));
+  if(m>=FL_OUT)return h;
+  let k=Math.max(0,(m-FL_IN)/(FL_OUT-FL_IN));k=k*k*(3-2*k);
+  return flatY+(h-flatY)*k;
+}
+/* sand moved by the wind: ONE layer of metres added (+) or removed (−), stored on the heightmap's own grid
+   (same 6 m points, same origin, moves with it). Everything reads it through H(): player, gliders, prints,
+   particles and the heightmap; the terrain shader reads the same numbers from a texture (uD), so what you
+   walk on, fly over and see always agree. Only the dune simulation (moving dunes, below) writes it.   */
+const SAND={N:257,res:6,ox:NaN,oz:NaN,d:new Float32Array(257*257)};
+function sandAt(x,z){
+  const N=SAND.N,gx=(x-SAND.ox)/SAND.res,gz=(z-SAND.oz)/SAND.res,i=Math.floor(gx),j=Math.floor(gz);
+  if(!(i>=0&&j>=0&&i<N-1&&j<N-1))return 0;
+  const u=gx-i,v=gz-j,d=SAND.d,k=j*N+i;
+  return (d[k]*(1-u)+d[k+1]*u)*(1-v)+(d[k+N]*(1-u)+d[k+N+1]*u)*v;
+}
+function H(x,z){return Hbase(x,z)+sandAt(x,z)}
+const glslH=`uniform vec4 uPyr;uniform vec2 uFl;uniform sampler2D uD;uniform vec4 uDg;
+float Hraw(vec2 p){
+  float h=14.*sin(p.x*.011+1.7*sin(p.y*.007));
+  h+=9.*sin(p.y*.017+1.3*sin(p.x*.013+1.));
+  h+=3.*sin((p.x*.6+p.y*.8)*.035+sin(p.x*.02));
+  h+=1.2*sin((p.x*-.7+p.y*.5)*.08);
+  h+=5.*sin(p.x*.045+2.*sin(p.y*.03))*sin(p.y*.038+1.4*sin(p.x*.026));
+  return h;}
+float Hbase(vec2 p){
+  float h=Hraw(p);vec2 d=p-uPyr.xy;float c=cos(uPyr.w),s=sin(uPyr.w);
+  float m=max(abs(d.x*c-d.y*s),abs(d.x*s+d.y*c));
+  float k=smoothstep(uFl.x,uFl.y,m);
+  return mix(uPyr.z,h,k);}
+// the moved-sand layer (SAND.d), on the heightmap grid: uDg = origin x, origin z, samples per side, metres apart
+float dT(float i,float j){return texture2D(uD,vec2((i+.5)/uDg.z,(j+.5)/uDg.z)).r;}
+float sandAt(vec2 p){
+  vec2 g=(p-uDg.xy)/uDg.w;
+  if(g.x<0.||g.y<0.||g.x>=uDg.z-1.||g.y>=uDg.z-1.)return 0.;
+  vec2 i=floor(g),f=g-i;
+  return mix(mix(dT(i.x,i.y),dT(i.x+1.,i.y),f.x),mix(dT(i.x,i.y+1.),dT(i.x+1.,i.y+1.),f.x),f.y);}
+float H(vec2 p){return Hbase(p)+sandAt(p);}`;
+// the same layer as a texture for the shader (one float per grid point, exact values, no filtering)
+const sandTex=new THREE.DataTexture(SAND.d,SAND.N,SAND.N,THREE.RedFormat,THREE.FloatType);
+sandTex.minFilter=sandTex.magFilter=THREE.NearestFilter;sandTex.needsUpdate=true;
+const noise=`vec3 m289(vec3 x){return x-floor(x*(1./289.))*289.;}
+vec2 m289(vec2 x){return x-floor(x*(1./289.))*289.;}
+vec3 perm(vec3 x){return m289(((x*34.)+1.)*x);}
+float sn(vec2 v){const vec4 C=vec4(.211324865405187,.366025403784439,-.577350269189626,.024390243902439);
+vec2 i=floor(v+dot(v,C.yy));vec2 x0=v-i+dot(i,C.xx);vec2 i1=(x0.x>x0.y)?vec2(1.,0.):vec2(0.,1.);
+vec4 x12=x0.xyxy+C.xxzz;x12.xy-=i1;i=m289(i);
+vec3 p=perm(perm(i.y+vec3(0.,i1.y,1.))+i.x+vec3(0.,i1.x,1.));
+vec3 m=max(.5-vec3(dot(x0,x0),dot(x12.xy,x12.xy),dot(x12.zw,x12.zw)),0.);m=m*m;m=m*m;
+vec3 x=2.*fract(p*C.www)-1.;vec3 h=abs(x)-.5;vec3 ox=floor(x+.5);vec3 a0=x-ox;
+m*=1.79284291400159-.85373472095314*(a0*a0+h*h);
+vec3 g;g.x=a0.x*x0.x+h.x*x0.y;g.yz=a0.yz*x12.xz+h.yz*x12.yw;return 130.*dot(m,g);}`;
+
+/* dithering, built into each shader. Thresholds come from coordinates fixed to the thing being drawn
+   (ground: world metres, sky: direction, sun/moons/stars: their own texture), so nothing crawls as you move. */
+const DU={dPat:{value:FX.pattern},dInt:{value:FX.dither},dDis:{value:FX.dissolve},dOn:{value:1}};
+const glslDither=`uniform float dPat,dInt,dDis,dOn;
+float bay2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
+float bay8(vec2 a){return (bay2(.25*a)*.25+bay2(.5*a))*.25+bay2(a);}          // ordered 8x8 Bayer
+float dh(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
+// clustered, irregular stipple: 45-degree cells whose dots are nudged and squashed a little per cell
+float clus(vec2 f){vec2 q=vec2(f.x+f.y,f.x-f.y)*.25,ci=floor(q);vec2 h=vec2(dh(ci+.37),dh(ci+17.3));
+  vec2 r=fract(q)-.5-(h-.5)*.5;r*=vec2(1.+.4*(h.y-.5),1.-.4*(h.y-.5));return clamp(dot(r,r)*1.9+(h.x-.5)*.3,0.,1.);}
+float thrAt(vec2 a){return mix(bay8(a),clus(a),dPat)*.98+.01;}
+// on the ground: cells sized to about one pixel, stepping in powers of two (blended), fixed in world metres
+float thrW(vec2 p,float f){float l=log2(max(f,1e-4)),l0=floor(l),s=exp2(l0);
+  return mix(thrAt(mod(floor(p/s),512.)),thrAt(mod(floor(p/(2.*s)),512.)),l-l0);}
+float ditherTone(float v,float t){if(dOn<.5)return v;return mix(v,step(t,clamp(v/dDis,0.,1.)),dInt);}`;
+/* clouds: one deck 600 m up, a few octaves of noise that drift with the shared wind at slightly different
+   speeds (layers). Shafts: march the view ray a few steps; where the main light reaches that point through
+   a gap in the deck, the airborne dust lights up. Everything reads the same uniforms (CU). */
+const CU={cOff:{value:new THREE.Vector2()},cCov:{value:0},cDen:{value:.6},cQ:{value:2},sL:{value:new THREE.Vector3(0,1,0)},shK:{value:0},shDen:{value:.5},shScat:{value:.7},shN:{value:8}};
+const glslCloud=`uniform vec2 cOff;uniform float cCov,cDen,cQ;
+float cloudAt(vec2 q){
+  if(cCov<.005)return 0.;
+  float a=0.,w=.6,s=1./700.;
+  for(int i=0;i<3;i++){if(float(i)>=cQ)break;
+    a+=w*sn((q-cOff*(1.+.3*float(i)))*s+float(i)*7.31);s*=2.2;w*=.5;}
+  a=a/(cQ>2.5?1.05:cQ>1.5?.9:.6)*.5+.5;
+  return clamp((a-(1.-cCov))*(1.5+cDen*3.),0.,1.);}
+uniform vec3 sL;uniform float shK,shDen,shScat,shN;
+float shafts(vec3 ro,vec3 rd,float maxD){
+  if(shK<.003)return 0.;
+  float acc=0.;
+  for(int i=0;i<12;i++){if(float(i)>=shN)break;      // step from this direction toward the light: every cloud gap on the way
+    float k=(float(i)+.5)/shN;vec3 dir=normalize(mix(rd,sL,k*.9));   // sends a ray of lit dust across it
+    if(dir.y<.03)continue;
+    acc+=smoothstep(.75-.45*shDen,.97,1.-cloudAt(ro.xz+dir.xz*(600./dir.y)))*(1.-.5*k);}
+  float air=(1.-exp(-maxD/300.))*exp(-maxD/2600.);      // needs dusty air in front; fades far away
+  return clamp(acc/shN*air*mix(1.,.2+2.4*pow(max(dot(rd,sL),0.),3.),shScat)*shK*1.6,0.,1.);}`;
+const SIZE=3000,SEG=500,STEP=SIZE/SEG;
+const geo=new THREE.PlaneGeometry(SIZE,SIZE,SEG,SEG);geo.rotateX(-Math.PI/2);
+const SHOW_STAR=true;    // starburst + beam, hanging over the pyramid
+const burstDir=new THREE.Vector3(0,Math.sin(.42),-Math.cos(.42)).normalize();
+const tMat=new THREE.ShaderMaterial({
+  extensions:{derivatives:true},
+  uniforms:{...DU,...CU,lmOn:{value:1},lmBl:{value:1},lmSc:{value:1},lmDp:{value:1},lmBr:{value:1},lmCl:{value:1},lfOn:{value:0},lfBl:{value:1},lfSc:{value:1},lfDp:{value:1},lfBr:{value:1},lfCl:{value:1},lcOn:{value:0},lcBl:{value:1},lcSc:{value:1},lcDp:{value:1},lcBr:{value:1},lcCl:{value:1},lRel:{value:1},lHi:{value:1},lQ:{value:1},lView:{value:0},cTerr:{value:1},soft:{value:1},dustV:{value:.15},dustK:{value:0},dustVis:{value:2500},Li:{value:1},L2:{value:new THREE.Vector3(0,1,0)},Li2:{value:0},fill:{value:.5},shQ:{value:22},shD:{value:300},bump:{value:1},rough:{value:.75},hi:{value:.25},pits:{value:.45},pitD:{value:1},sOn:{value:1},lOn:{value:1},hOn:{value:1},haze:{value:900},hazeV:{value:.05},lpx:{value:3},
+    col:{value:AMB},L:{value:burstDir.clone()},t:{value:0},dN:{value:600},dpr:{value:1},uPyr:{value:new THREE.Vector4(PX,PZ,flatY,ROT)},uFl:{value:new THREE.Vector2(FL_IN,FL_OUT)},uD:{value:sandTex},uDg:{value:new THREE.Vector4(0,0,0,6)}},
+  vertexShader:glslH+`
+  varying vec3 vW;varying vec3 vN;
+  void main(){
+    vec4 w=modelMatrix*vec4(position,1.);
+    w.y=H(w.xz);
+    float e=1.5;
+    vN=normalize(vec3(H(w.xz-vec2(e,0.))-H(w.xz+vec2(e,0.)),2.*e,H(w.xz-vec2(0.,e))-H(w.xz+vec2(0.,e))));
+    vW=w.xyz;
+    gl_Position=projectionMatrix*viewMatrix*w;
+  }`,
+  fragmentShader:noise+glslH+glslDither+glslCloud+`
+  uniform vec3 col;uniform vec3 L;uniform float t;uniform float dN,dpr;
+  uniform float lmOn,lmBl,lmSc,lmDp,lmBr,lmCl,lfOn,lfBl,lfSc,lfDp,lfBr,lfCl,lcOn,lcBl,lcSc,lcDp,lcBr,lcCl,lRel,lHi,lQ,lView;
+  uniform float cTerr,soft,dustV,dustK,dustVis,Li,Li2,fill,shQ,shD,bump,rough,hi,pits,pitD,sOn,lOn,hOn,haze,hazeV,lpx;uniform vec3 L2;
+  varying vec3 vW;varying vec3 vN;
+  float hash(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
+  // coverage of the ripple lines at one level of detail.
+  // level k keeps every 2^k-th line, so coarser levels are a subset of finer ones.
+  // coverage of the ripple lines at one level: level 0 = every line, 1 = every 2nd, 2 = every 4th
+  float lines(float x,float lvl,float tt,float hw,float fx,float along,float fa,float lit,float br){
+    float sc=exp2(lvl);
+    float xi=x/sc,pw=fx/sc;                       // pw: one pixel, in line periods
+    float w=max(hw/sc,pw*.9);                     // same world width at every level, never under ~2px
+    float dd=abs(fract(xi+.5)-.5);
+    float id=floor(xi+.5),cl=3.*sc;
+    // lines that the next level drops (odd ones) get thinner until they vanish, so nothing dims
+    if(lvl<2.&&mod(id,2.)>.5)w*=1.-tt;
+    float c=1.-smoothstep(w-pw*.6,w+pw*.6,dd);    // fwidth antialiasing
+    // past every 4th line, break lines into dashes, then sparse dots
+    float a=along/cl+hash(vec2(id,3.7))*9.;
+    float keep=step(hash(vec2(id,floor(a))),mix(1.,mix(.35,.7,lit),br));   // shaded slopes: sparser, not dimmer
+    float pa=fa/cl,r=max(mix(.5,.2,br),pa*1.1);
+    float dc=1.-smoothstep(r-pa*.6,r+pa*.6,abs(fract(a)-.5));
+    return c*mix(1.,keep*dc,br);
+  }
+  // shadow from the dunes themselves: march toward the main light over the same height function
+  float shadowAt(vec3 w,vec3 n){
+    if(Li<.005||shQ<1.)return 1.;
+    vec3 o=w+n*.35;float res=1.;
+    for(int i=1;i<=40;i++){
+      if(float(i)>shQ)break;
+      float k=float(i)/shQ,s=1.+shD*k*k;
+      vec3 q=o+L*s;
+      res=min(res,clamp(.5+(q.y-H(q.xz))/((s*.045+.4)*soft),0.,1.));   // storms: wider, softer edges
+    }
+    return res;
+  }
+  vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
+  // fine grain: slope of two octaves of noise (normal-map style; the surface never moves)
+  vec2 grainG(vec2 p){
+    float e=.02;vec2 g=vec2(0.);
+    float a=sn(p*3.1);g+=vec2(sn((p+vec2(e,0.))*3.1)-a,sn((p+vec2(0.,e))*3.1)-a)/e*.026;
+    float b=sn(p*8.3+5.);g+=vec2(sn((p+vec2(e,0.))*8.3+5.)-b,sn((p+vec2(0.,e))*8.3+5.)-b)/e*.0075;
+    return g;
+  }
+  // small irregular pits of varied size: a bowl with a soft raised lip, as a slope only (no height change)
+  vec2 pitG(vec2 p,float cs,float sd){
+    vec2 ci=floor(p/cs),h=h2(ci+sd);
+    if(fract(h.x*17.31+h.y*3.7)>pits)return vec2(0.);
+    vec2 d=p-(ci+.5+(h-.5)*.45)*cs;float r=length(d);
+    float an=atan(d.y,d.x);
+    float R=cs*(.1+.2*h.y)*(1.+.22*sin(3.*an+h.x*6.28)+.12*sin(5.*an+h.y*9.));
+    float u=r/R;if(u>1.45||r<1e-4)return vec2(0.);
+    float sl=u<1.?u:1.05*cos(3.14159*(u-1.)/.45);
+    return d/r*sl*.9;
+  }
+  /* ---- sand layers. Each returns P: pixel coverage (amber density), h: height (m), g: height slope (m/m).
+     Fine: dense tiny grains, each an irregular two-lobed cluster, a few of them tiny pits. Shallow.
+     Coarse: big soft-edged patches raised or sunk, scattered with hard pebble stipple. Deep.
+     Everything is in world metres, so nothing stretches or crawls. ---- */
+  void fineGrid(vec2 q,float cs,float sd,inout float P,inout float h,inout vec2 g){
+    vec2 ci=floor(q/cs),r=h2(ci+sd);
+    if(r.x>.88)return;                                   // some cells empty: irregular spacing, no grid
+    vec2 d=q-(ci+.5+(r-.5)*.5)*cs;float rr=length(d);
+    float an=atan(d.y,d.x);
+    float R=cs*lfCl*(.25+.15*r.y)*(1.+.28*sin(2.*an+r.x*40.)+.16*sin(5.*an+r.y*31.));
+    vec2 o=vec2(cos(r.x*29.),sin(r.x*29.))*R*.95,d2=d-o;float r2=length(d2),R2=R*(.5+.35*fract(r.y*7.));
+    float u1=rr/R,u2=r2/R2,u=min(u1,u2);
+    if(u>=1.)return;
+    vec2 du=u1<u2?d/max(rr,1e-5)/R:d2/max(r2,1e-5)/R2;
+    float k=1.-u*u;vec2 gg=-2.*u*du;
+    if(fract(r.x*13.7+r.y*5.1)<.2){h-=k*.9;g-=gg*.9;P*=.15+.85*u*u;}   // tiny pit: a hole in the grains
+    else{h+=k;g+=gg;P=max(P,1.-smoothstep(.6,1.,u));}
+  }
+  void layerFine(vec2 q,out float P,out float h,out vec2 g){
+    P=0.;h=0.;g=vec2(0.);float cs=.16/lfSc;
+    fineGrid(q,cs,1.3,P,h,g);
+    fineGrid(q+cs*vec2(.5,.37),cs*.83,8.1,P,h,g);
+    if(lQ>1.5)fineGrid(q+cs*vec2(.21,.68),cs*.61,15.7,P,h,g);
+    float dp=.006*lfDp;h*=dp;g*=dp;
+  }
+  float cfbm(vec2 q){float a=sn(q)*.62+sn(q*2.13+7.1)*.3;if(lQ>.5)a+=sn(q*4.7-3.3)*.16;return a;}
+  float cShape(float f){float th=.42-.22*lcCl;return smoothstep(th,th+.22,f)-.85*smoothstep(th,th+.3,-f);}   // plateaus and hollows
+  float coarseH(vec2 q){return cShape(cfbm(q*.4*lcSc))*.05*lcDp;}
+  void layerCoarse(vec2 q,float fd,out float P,out float h,out vec2 g){
+    float s=.4*lcSc,e=.05;vec2 Q=q*s;
+    float h0=cShape(cfbm(Q));
+    h=h0;g=vec2(cShape(cfbm(Q+vec2(e,0.)))-h0,cShape(cfbm(Q+vec2(0.,e)))-h0)/e*s;
+    float up=max(h0,0.),dn=max(-h0,0.);
+    float dpt=.05*lcDp;h*=dpt;g*=dpt;
+    P=0.;
+    if(fd>0.){                                           // pebble stipple: denser and bigger on the raised patches, none in hollows
+      float cs=.3/lcSc;vec2 ci=floor(q/cs),r=h2(ci+4.4);
+      if(r.x<(.22+.6*up)*(1.-dn)){
+        vec2 d=q-(ci+.5+(r-.5)*.55)*cs;float rr=length(d);
+        float R=cs*lcCl*(.2+.18*r.y+.12*up);float u=rr/R;
+        if(u<1.){P=(1.-smoothstep(.55,1.,u))*fd;float pk=.015*lcDp*fd;h+=pk*(1.-u*u);g+=pk*(-2./R)*d/R;}
+      }
+    }
+    P=max(P,(.2+.5*up)*(1.-dn)*fd);                                     // the patches themselves read as a little denser sand
+  }
+  // both layers at one place: deeper relief wins where they overlap
+  void sandLayers(vec2 q,float fF,float fC,float fD,out float P,out float h,out vec2 g,out float hv){
+    float PF=0.,HF=0.,PC=0.,HC=0.;vec2 GF=vec2(0.),GC=vec2(0.);
+    if(fF>0.){layerFine(q,PF,HF,GF);}
+    if(fC>0.){layerCoarse(q,fD,PC,HC,GC);}
+    float wf=fF*lfBl,wc=fC*lcBl;
+    float t=smoothstep(-.004,.004,abs(HC)*wc-abs(HF)*wf);     // 1 where the coarse relief is the deeper one
+    float kf=wf*(1.-.85*t),kc=wc*(1.-.85*(1.-t));
+    P=max(PF*kf*lfBr,PC*kc*lcBr);h=HF*kf+HC*kc;g=GF*kf+GC*kc;
+    hv=HF/(.006*lfDp+1e-5)*kf+HC/(.065*lcDp+1e-5)*kc;           // for the height-map view, -1..1
+  }
+  // farthest dunes: dotted contour lines of the terrain height, evenly spaced dots
+  float contours(float dist){
+    float y=vW.y/2.5;                             // one contour every 2.5 world units of height
+    float fy=fwidth(y);
+    float k=clamp(log2(fy*max(9./lpx,4.)),0.,4.);             // keep contours at least ~9px apart
+    float k0=floor(k),kt=k-k0,sc=exp2(k0);
+    float yi=y/sc,pw=fy/sc;
+    float id=floor(yi+.5);
+    float perp=abs(fract(yi+.5)-.5)/max(pw,1e-4); // distance across the contour, in pixels
+    if(k0<4.&&mod(id,2.)>.5)perp/=max(1.-kt,1e-3);// contours the next level drops shrink away
+    vec2 rel=vW.xz-cameraPosition.xz;
+    float u=atan(rel.x,-rel.y)/6.28318*dN+mod(id,2.)*.5;   // dots evenly spaced by screen angle
+    float along=abs(fract(u)-.5)*(6.*dpr);
+    float r=1.15*dpr;
+    float dotc=1.-smoothstep(r-.6,r+.6,length(vec2(perp,along)));
+    return dotc*mix(1.,.35,smoothstep(500.,1450.,dist));   // dim gradually toward the horizon
+  }
+  void main(){
+    vec2 p=vW.xz;
+    // long, gentle, roughly parallel ripples: low-frequency warp only, slope of the warp stays under ~0.25
+    float ang=sn(p*.0015)*.35;
+    vec2 d=vec2(sin(ang),cos(ang));
+    float x=(dot(p,d)+sn(p*.006)*6.+sn(p*.02+3.)*1.6+sn(p*.045-7.)*.8)*.8913/lmSc;   // in line periods (~1.1 world units apart)
+    float along=dot(p,vec2(d.y,-d.x));
+    float fx=fwidth(x),fa=fwidth(along);          // taken before any branching
+    vec2 fwp=fwidth(p);
+    float m=log2(fx*max(14./lpx,5.));                         // >0 once lines are under 14px apart
+    float n=clamp(m,0.,2.);                       // all lines -> every 2nd -> every 4th
+    float br=clamp((m-2.)/2.,0.,1.);              // beyond that: dashes, then dots
+    x+=(sn(p*2.2)*.02+sn(p*6.)*.012)*(1.-clamp(m+1.,0.,1.));   // slight printed raggedness, near only
+    float l=clamp(dot(normalize(vN),normalize(L))*.9+.35,0.,1.);
+    float hw=mix(.12,.17,l);                      // ~30% orange, a little bolder facing the light
+    float n0=floor(n),tt=n-n0;
+    float lit=smoothstep(.42,.9,l);
+    float c=lines(x,n0,tt,hw,fx,along,fa,lit,br);
+    float cc=contours(length(vW-cameraPosition));   // computed always: it uses fwidth
+    c=mix(c,cc,smoothstep(0.,.7,br));             // near and middle (br=0) are untouched
+    c*=lmOn*lmBl*lmBr;                            // main layer: off, blend, brightness
+    float fpx=max(fwp.x,fwp.y);                   // metres of ground per pixel
+    // sand: grain + pits of two sizes, faded out before they would alias
+    float detail=sOn*(1.-smoothstep(.03,.075,fpx));
+    vec3 N0=normalize(vN);
+    vec2 gs=vec2(0.);
+    if(detail>0.&&lmOn>.5)gs=(grainG(p)*bump+(pitG(p,.9*lmCl,0.)+pitG(p,.42*lmCl,7.3)*.8)*pitD)*detail*lmDp*lmBl;
+    // sand layers: fine and coarse, each faded out (and skipped) before it would alias
+    float dist0=length(vW-cameraPosition);
+    float fF=lfOn*(1.-smoothstep(.12,.3,fpx*lfSc/.16));
+    float fC=lcOn*(1.-smoothstep(.04,.12,fpx*lcSc*.4));
+    float fD=1.-smoothstep(.12,.3,fpx*lcSc/.3);
+    float LP=0.,LH=0.,LV=0.;vec3 LB=vec3(0.);
+    if(fF>0.||fC>0.){
+      vec2 q=p;
+      if(lQ>1.5&&lcOn>.5&&dist0<9.){                    // high: real parallax depth near the camera
+        vec3 V=normalize(cameraPosition-vW);vec2 sh=V.xz/max(V.y,.3)*(1.-smoothstep(5.,9.,dist0));
+        q=p+sh*coarseH(p);q=p+sh*coarseH(q);
+      }
+      vec2 lg;sandLayers(q,fF,fC,fD,LP,LH,lg,LV);
+      LB=vec3(lg.x,0.,lg.y);
+      if(lQ>1.5&&N0.y<.92){                              // high: steep faces also get a side projection (triplanar)
+        float ws=1.-smoothstep(.72,.92,N0.y);float P2,H2,V2;vec2 g2;
+        bool ax=abs(N0.x)>abs(N0.z);
+        sandLayers(ax?vW.zy:vW.xy,fF,fC,fD,P2,H2,g2,V2);
+        vec3 B2=ax?vec3(0.,g2.y,g2.x):vec3(g2.x,g2.y,0.);
+        LP=mix(LP,P2,ws);LH=mix(LH,H2,ws);LV=mix(LV,V2,ws);LB=mix(LB,B2,ws);
+      }
+    }
+    float graze=mix(1.,2.4,1.-clamp(dot(N0,L),0.,1.));  // relief reads strongest when the light is low
+    vec3 Bw=LB*lRel*graze;Bw-=N0*dot(N0,Bw);              // surface gradient, kept in the surface
+    vec3 Nd=normalize(vec3(N0.x-gs.x*N0.y,N0.y,N0.z-gs.y*N0.y)-Bw);
+    float cav=clamp(-LH/.04,0.,1.)*lRel;                  // hollows: less of the soft fill reaches them
+    float v=max(c,LP);
+    if(lOn>.5){
+      float sh=floor(shadowAt(vW,N0)*4.+.5)/4.;  // shadow edges fade in steps
+      float dl=dot(Nd,L);
+      float lam=clamp(dl*2.+.3,0.,1.);
+      float hv=H(p)-.25*(H(p+vec2(16.,0.))+H(p-vec2(16.,0.))+H(p+vec2(0.,16.))+H(p-vec2(0.,16.)));
+      float fillA=fill*(.44+.3*clamp(-hv/2.5,0.,1.))*(1.-.55*cav);   // soft fill, a little more down in the valleys; less in hollows
+      float cs=cTerr>.5?1.-.85*cloudAt(vW.xz+L.xz*((600.-vW.y)/max(L.y,.1))):1.-.7*cCov;   // light through the cloud gaps
+      float direct=Li*sh*lam*cs;
+      float l2=Li2*clamp(dot(Nd,L2)*1.6+.2,0.,1.);               // small moon: faint, no shadows
+      float shade=clamp(fillA+(1.-fillA)*direct+l2,0.,1.);
+      vec3 V=normalize(cameraPosition-vW);
+      float spv=hi*pow(max(dot(Nd,normalize(L+V)),0.),mix(40.,3.,rough))*Li*sh*.6;   // mostly matte: faint, broad
+      float catchL=smoothstep(.18,.55,dl-dot(N0,L))*detail*Li*sh;                   // grain and pit rims facing the light
+      float rim=lHi*smoothstep(.06,.4,dl-dot(N0,L))*max(fF,fC)*Li*sh+lHi*.6*smoothstep(.06,.4,dot(Nd,L2)-dot(N0,L2))*max(fF,fC)*Li2*4.;   // raised grains catch the sun and both moons
+      float cov=max(c,LP);
+      v=cov*shade+(1.-cov)*clamp(catchL*.7+spv+rim,0.,1.);
+      if(lView>1.5)v=clamp(.35+1.6*(dot(Nd,L)-dot(N0,L))+.8*(dot(Nd,L2)-dot(N0,L2))*Li2*3.+rim-.3*cav,0.,1.);   // view: lighting detail only
+    }
+    if(lView>.5&&lView<1.5){gl_FragColor=vec4(vec3(ditherTone(clamp(.5+.48*LV,0.,1.)*max(fF,fC),thrW(p,fpx*.8))),1.);return;}   // view: height maps only
+    if(lView>1.5){gl_FragColor=vec4(vec3(ditherTone(clamp(v,0.,1.),thrW(p,fpx*.8))),1.);return;}   // (no haze, dust or shafts)
+    // distance: ripple lines thin out through sparser pixels and settle into the horizon haze
+    float dist=dist0;
+    v=mix(v,min(1.,hazeV*1.3+.14),hOn*.6*smoothstep(haze*.4,haze,dist));
+    float dd=dist/dustVis;v=mix(v,dustV,dustK*(1.-exp(-1.6*dd*dd)));
+    v+=shafts(cameraPosition,(vW-cameraPosition)/max(dist,1e-3),dist)*(1.-v);   // light shafts in the dust in front   // dust: thicker with distance, as sparse dim pixels
+    gl_FragColor=vec4(vec3(ditherTone(clamp(v,0.,1.),thrW(p,fpx*.8))),1.);
+  }`
+});
+const terrain=new THREE.Mesh(geo,tMat);
+terrain.frustumCulled=false;
+scene.add(terrain);
+
+/* ---------- heightmap: the ground as data, for any script to query (drawn or not) ----------
+   A square grid of heights around the player, one sample every STEP metres, on the same
+   vertices as the drawn ground mesh, so heightAt() is the height of the sand you see.
+     heightmap.heightAt(x,z)   ground height in metres at any world X/Z (same triangles as the mesh)
+     heightmap.exactAt(x,z)    the smooth height formula itself (what the player's feet use)
+     heightmap.resolution      metres between samples      .width/.depth  samples per side
+     heightmap.size            metres per side             .originX/.originZ  world X/Z of sample [0]
+     heightmap.data            Float32Array, row by row:  data[j*width+i] = height at (originX+i*res, originZ+j*res)
+     heightmap.min/.max        lowest/highest sample       .version  goes up on every change
+     heightmap.contains(x,z)   inside the sampled square?  (outside, heightAt still answers from the source)
+     heightmap.onChange(fn)    fn({reason,version,rect}) after every change; returns an unsubscribe function
+   When the terrain changes shape later:
+     heightmap.invalidate(x0,z0,x1,z1)  part of it changed: resample that rectangle
+     heightmap.setSource(fn)            the height function itself changed: resample everything
+   The square follows the player (follow() each frame): it only moves when you get a quarter of
+   the way to its edge, and then only the new strip is sampled.   */
+const heightmap=(()=>{
+  const RES=STEP,N=257,SPAN=(N-1)*RES;          // 257 x 257 samples, 1536 m square
+  let data=new Float32Array(N*N),spare=new Float32Array(N*N);
+  let source=H,ox=NaN,oz=NaN,version=0,min=0,max=0;
+  const subs=new Set();
+  function stats(){let lo=Infinity,hi=-Infinity;for(let k=0;k<data.length;k++){const h=data[k];if(h<lo)lo=h;if(h>hi)hi=h}min=lo;max=hi}
+  function changed(reason,rect){version++;stats();for(const f of subs)try{f({reason,version,rect})}catch(e){console.error(e)}}
+  // triangle-interpolate 4 corner heights exactly like the drawn mesh (and meshH) does
+  function tri(u,v,ha,hb,hc,hd){return u+v<=1?ha+u*(hd-ha)+v*(hb-ha):hc+(1-u)*(hb-hc)+(1-v)*(hd-hc)}
+  function fromSource(x,z){const u0=Math.floor(x/RES),v0=Math.floor(z/RES),x0=u0*RES,z0=v0*RES;
+    return tri(x/RES-u0,z/RES-v0,source(x0,z0),source(x0,z0+RES),source(x0+RES,z0+RES),source(x0+RES,z0))}
+  function heightAt(x,z){
+    const gx=(x-ox)/RES,gz=(z-oz)/RES,i=Math.floor(gx),j=Math.floor(gz);
+    if(!(i>=0&&j>=0&&i<N-1&&j<N-1))return fromSource(x,z);
+    const k=j*N+i;
+    return tri(gx-i,gz-j,data[k],data[k+N],data[k+N+1],data[k+1]);
+  }
+  // move the square so (x,z) sits in the middle; keep the overlap, sample only what is new
+  function recenter(x,z){
+    const nx=Math.round((x-SPAN/2)/RES)*RES,nz=Math.round((z-SPAN/2)/RES)*RES;
+    const di=Math.round((nx-ox)/RES),dj=Math.round((nz-oz)/RES),keep=Number.isFinite(di)&&Math.abs(di)<N&&Math.abs(dj)<N;
+    for(let j=0;j<N;j++){const sj=j+dj,row=j*N;
+      for(let i=0;i<N;i++){const si=i+di;
+        spare[row+i]=keep&&si>=0&&sj>=0&&si<N&&sj<N?data[sj*N+si]:source(nx+i*RES,nz+j*RES)}}
+    [data,spare]=[spare,data];ox=nx;oz=nz;
+    changed('move',{x0:ox,z0:oz,x1:ox+SPAN,z1:oz+SPAN});
+  }
+  function follow(x,z){if(!(Math.abs(x-(ox+SPAN/2))<SPAN/4&&Math.abs(z-(oz+SPAN/2))<SPAN/4))recenter(x,z)}
+  function invalidate(x0,z0,x1,z1){
+    if(x0===undefined){x0=ox;z0=oz;x1=ox+SPAN;z1=oz+SPAN}
+    const i0=Math.max(0,Math.floor((Math.min(x0,x1)-ox)/RES)),i1=Math.min(N-1,Math.ceil((Math.max(x0,x1)-ox)/RES));
+    const j0=Math.max(0,Math.floor((Math.min(z0,z1)-oz)/RES)),j1=Math.min(N-1,Math.ceil((Math.max(z0,z1)-oz)/RES));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)data[j*N+i]=source(ox+i*RES,oz+j*RES);
+    changed('reshape',{x0:ox+i0*RES,z0:oz+j0*RES,x1:ox+i1*RES,z1:oz+j1*RES});
+  }
+  function setSource(fn){if(typeof fn!=='function')throw new TypeError('setSource needs a function (x,z) => height');source=fn;invalidate()}
+  // check heightAt against the drawn ground at random spots inside the square: returns the worst gap in metres
+  function selfTest(n=20000){let worst=0;for(let k=0;k<n;k++){const x=ox+Math.random()*SPAN,z=oz+Math.random()*SPAN;
+    worst=Math.max(worst,Math.abs(heightAt(x,z)-fromSource(x,z)))}return{samples:n,worstGapMetres:worst}}
+  return{heightAt,exactAt:(x,z)=>source(x,z),contains:(x,z)=>x>=ox&&z>=oz&&x<=ox+SPAN&&z<=oz+SPAN,
+    follow,invalidate,setSource,selfTest,onChange(fn){subs.add(fn);return()=>subs.delete(fn)},
+    get data(){return data},get originX(){return ox},get originZ(){return oz},get min(){return min},get max(){return max},
+    get version(){return version},resolution:RES,width:N,depth:N,size:SPAN};
+})();
+
+/* ---------- crest outlines: a post pass that finds depth breaks ---------- */
+const rt=new THREE.WebGLRenderTarget(1,1);
+rt.depthTexture=new THREE.DepthTexture();rt.depthTexture.type=THREE.UnsignedIntType;
+const ocam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+const post=new THREE.Scene();
+rt.texture.minFilter=rt.texture.magFilter=THREE.NearestFilter;   // the scene is drawn small and blown up, pixel for pixel
+const pMat=new THREE.ShaderMaterial({
+  uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},px:{value:new THREE.Vector2()},rs:{value:new THREE.Vector2(1,1)},pd:{value:3},
+    nr:{value:cam.near},fr:{value:cam.far},bg:{value:new THREE.Color(0)},ink:{value:AMB.clone()},
+    olOn:{value:1},hQ:{value:2},visD:{value:2500},dustK:{value:0},hz:{value:0},hAmp:{value:1.2},hFq:{value:1},hBand:{value:.06},hDist:{value:.6},tm:{value:0},
+    pInv:{value:cam.projectionMatrixInverse},cW:{value:cam.matrixWorld}},
+  vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm;uniform vec3 bg,ink;uniform mat4 pInv,cW;varying vec2 vU;
+  vec2 uv;
+  float z(vec2 o){float d=texture2D(tD,uv+o).x;return nr*fr/(fr-d*(fr-nr));}
+  float brk(vec2 o,float z0){float a=z(o),b=z(-o);float j=a-z0,pv=max(z0-b,0.);return step(3.*pv+1.,j)*step(z0*.06,j);}
+  void main(){
+    vec2 f=floor(gl_FragCoord.xy/pd);
+    uv=(f+.5)/rs;
+    if(hz>.001){                                   // heat haze: an irregular ripple where the view skims the sand and the horizon
+      vec4 vp=pInv*vec4(uv*2.-1.,1.,1.);vec3 dir=normalize((cW*vec4(vp.xyz/vp.w,0.)).xyz);
+      float w;
+      if(texture2D(tD,uv).x>.99999){                // sky: only a thin band right above the dune skyline
+        w=step(texture2D(tD,uv-vec2(0.,px.y*hBand*40.)).x,.99999)*.8;
+      }else{                                        // sand: where the view skims it, more with distance
+        w=exp(-max(0.,-dir.y)/hBand)*mix(1.,smoothstep(25.,300.,z(vec2(0.))),hDist);
+      }
+      float a=sin(f.y*.9*hFq+tm*5.3+sin(f.x*.13*hFq+tm*1.7)*2.)+(hQ>1.5?.6*sin(f.y*1.7*hFq-tm*7.1+f.x*.05*hFq):0.);
+      float b=hQ>2.5?sin(f.y*.55*hFq+tm*3.7+f.x*.21*hFq)*.5:sin(f.y*.55*hFq+tm*3.7)*.35;
+      uv+=floor(vec2(a,b*.5)*w*hAmp*hz+.5)/rs;     // whole pixels: the shimmer stays crisp
+    }
+    vec4 C=texture2D(tC,uv);float v=max(C.r,max(C.g,C.b)),z0=z(vec2(0.));
+    if(z0<fr*.95&&C.a>.5){float e=max(max(brk(vec2(0.,px.y),z0),brk(vec2(px.x,0.),z0)),brk(vec2(-px.x,0.),z0));
+      // in dust, crest outlines fade with distance; the nearest stay faintly visible so you can find your way
+      v=max(v,olOn*e*mix(1.,clamp(exp(-z0/visD)*1.25,0.,1.)*(1.-.4*dustK),dustK));}
+    gl_FragColor=vec4(mix(bg,ink,clamp(v,0.,1.)),1.);   // ink amount -> the two colours of this time of day
+  }`,
+  depthTest:false,depthWrite:false
+});
+post.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),pMat));
+
+/* ---------- sky (rides with the camera) ---------- */
+const sky=new THREE.Group();scene.add(sky);
+const D=2400;
+function dirAt(az,el){return new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el))}
+
+// stars
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+// rk: rank for the density slider (the original stars rank below .35) · tw: own twinkle phase and speed
+let seed2=101;const rnd2=()=>(seed2=(seed2*16807)%2147483647)/2147483647;   // separate sequence: the rest of the sky is unchanged
+const sp=[],ss=[],sk=[],stw=[];
+function star(az,el,sz,rank){const v=dirAt(az,el).multiplyScalar(D);sp.push(v.x,v.y,v.z);ss.push(sz);sk.push(rank);stw.push(rnd2()*60,.5+rnd2()*2.6)}
+for(let i=0;i<420;i++){const el=Math.asin(rnd()*.98)*.95+.02;star(rnd()*Math.PI*2,el,2+rnd()**3*7,rnd2()*.35)}
+for(let c=0;c<6;c++){const az=rnd()*Math.PI*2,el=.15+rnd()*.7;for(let i=0;i<9;i++)star(az+(rnd()-.5)*.12,el+(rnd()-.5)*.08,2.5+rnd()*4,rnd2()*.35)}
+for(let i=0;i<900;i++){const el=Math.asin(rnd2()*.98)*.95+.02;star(rnd2()*Math.PI*2,el,1.5+rnd2()**3*5,.35+rnd2()*.65)}
+const sg=new THREE.BufferGeometry();
+sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+sg.setAttribute('sz',new THREE.Float32BufferAttribute(ss,1));
+sg.setAttribute('rk',new THREE.Float32BufferAttribute(sk,1));
+sg.setAttribute('tw',new THREE.Float32BufferAttribute(stw,2));
+const starMat=new THREE.ShaderMaterial({
+  uniforms:{...DU,col:{value:AMB},px:{value:1/3},tm:{value:0},dens:{value:.35},vis:{value:1}},
+  vertexShader:`attribute float sz,rk;attribute vec2 tw;uniform float px,tm,dens,vis;varying float vB,vS;varying vec2 vO;
+  void main(){float on=step(rk,dens)*vis;
+    float b=.64+.2*sin(tm*tw.y+tw.x)+.16*sin(tm*tw.y*2.71+tw.x*1.93);   // each on its own clock, never in step
+    vB=on*b;vS=max(1.,floor(sz*px*1.3+.5));gl_PointSize=on>.001?vS:0.;vO=floor(vec2(tw.x*7.,tw.x*13.));
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:glslDither+`uniform vec3 col;varying float vB,vS;varying vec2 vO;
+  void main(){if(vB<.01||length(gl_PointCoord-.5)>.5)discard;
+    float o=ditherTone(vB,thrAt(mod(floor(gl_PointCoord*vS)+vO,512.)));if(o<.01)discard;gl_FragColor=vec4(col*o,1.);}`,
+  depthWrite:false
+});
+const stars=new THREE.Points(sg,starMat);
+sky.add(stars);
+
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=g.strokeStyle='#ff961e';draw(g,w,h);const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;return t}
+const flat=t=>new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.5,depthWrite:false,side:THREE.DoubleSide});
+
+// starburst
+const burstTex=tex(1024,1024,(g,w)=>{
+  const c=w/2;
+  for(let i=0;i<900;i++){
+    const a=rnd()*Math.PI*2,len=c*(.12+rnd()**2.2*.85),wd=.6+rnd()*3.2;
+    g.beginPath();
+    g.moveTo(c+Math.cos(a+Math.PI/2)*wd,c+Math.sin(a+Math.PI/2)*wd);
+    g.lineTo(c+Math.cos(a)*len,c+Math.sin(a)*len);
+    g.lineTo(c-Math.cos(a+Math.PI/2)*wd,c-Math.sin(a+Math.PI/2)*wd);
+    g.fill();
+  }
+  g.beginPath();g.arc(c,c,c*.11,0,7);g.fill();
+});
+const burst=new THREE.Sprite(new THREE.SpriteMaterial({map:burstTex,alphaTest:.5,depthWrite:false}));
+burst.scale.set(560,560,1);
+burst.position.copy(burstDir).multiplyScalar(D);
+sky.add(burst);
+const burst2=burst.clone();burst2.material=burst.material.clone();burst2.material.rotation=1.1;burst2.scale.set(420,420,1);sky.add(burst2);
+
+// the beam, ragged, rising from the burst
+const beamTex=tex(64,2048,(g,w,h)=>{
+  for(let y=0;y<h;y+=2){
+    const k=y/h,wd=10+k*6+(rnd()-.5)*5;
+    g.fillRect(w/2-wd/2+(rnd()-.5)*2,y,wd,2.5);
+    if(rnd()<.05)g.fillRect(w/2+wd/2+rnd()*3,y,2,3);
+  }
+});
+const beamH=5200;
+const beam=new THREE.Mesh(new THREE.PlaneGeometry(34,beamH),flat(beamTex));
+beam.position.copy(burstDir).multiplyScalar(D);beam.position.y+=beamH/2-20;
+sky.add(beam);
+burst.visible=burst2.visible=beam.visible=SHOW_STAR;
+
+/* ---------- the pyramid (after the album cover): one stepped face, one smooth dark face ---------- */
+// it stands corner-on to the start, ~1.2 km ahead: stepped face on the left, smooth face on the right
+const SINK=.4;                                  // base sits just below the sand surface
+const shrine=new THREE.Group();shrine.position.set(PX,flatY-SINK,PZ);shrine.rotation.y=ROT;scene.add(shrine);
+// one shared template builds every pyramid: change it here and the far ones change too.
+// rows = number of steps on the stepped face, bricks = draw the brick joints (near detail only)
+function pyramidTemplate(rows,bricks){
+  const tri=[],ln=[];
+  const q=(a,b,c,d)=>tri.push(...a,...b,...c,...a,...c,...d);
+  const seg=(a,b)=>ln.push(...a,...b);
+  // base outline where the faces meet the sand
+  {const y=SINK+.06,w=PB*(1-y/PH);seg([-w,y,w],[w,y,w]);seg([w,y,w],[w,y,-w]);seg([w,y,-w],[-w,y,-w]);seg([-w,y,-w],[-w,y,w])}
+  // pyramid: four faces, amber edges
+  const A=[-PB,0,PB],B=[PB,0,PB],C=[PB,0,-PB],Dd=[-PB,0,-PB],T=[0,PH,0];
+  tri.push(...A,...B,...T, ...B,...C,...T, ...C,...Dd,...T, ...Dd,...A,...T);
+  seg(A,T);seg(B,T);seg(C,T);seg(Dd,T);
+  // the stepped face (+z, left of the corner you approach): rows of steps with staggered brick joints
+  const hw=h=>PB*(1-h/PH);
+  for(let i=0;i<rows;i++){
+    const h0=PH*i/rows,h1=PH*(i+1)/rows,z0=hw(h0),z1=hw(h1),w=hw(h0);
+    q([-w,h0,z0],[w,h0,z0],[w,h1,z0],[-w,h1,z0]);           // riser
+    q([-w,h1,z0],[w,h1,z0],[w,h1,z1],[-w,h1,z1]);           // tread
+    seg([-w,h1,z0],[w,h1,z0]);                              // step nose
+    if(!bricks)continue;
+    const bl=5.5,off=(i%2)*bl/2;                            // brick joints, offset every other row
+    for(let x=-w+off+bl;x<w-1;x+=bl)seg([x,h0,z0],[x,h1,z0]);
+  }
+  const g1=new THREE.BufferGeometry();g1.setAttribute('position',new THREE.Float32BufferAttribute(tri,3));
+  const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(ln,3));
+  return{faces:g1,edges:g2};
+}
+{
+  const T=pyramidTemplate(ROWS,true);
+  shrine.add(new THREE.Mesh(T.faces,new THREE.MeshBasicMaterial({color:0,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})));
+  shrine.add(new THREE.LineSegments(T.edges,new THREE.LineBasicMaterial({color:AMB})));
+}
+// the starburst sits just above the apex; the beam rises from the apex through it
+const BS=100,starY=PH*1.32;
+shrine.add(burst,burst2,beam);
+burst.position.set(0,starY,0);burst2.position.set(0,starY,0);burst2.scale.set(BS*.75,BS*.75,1);
+beam.scale.x=.26;beam.position.set(0,PH+beamH/2,0);
+/* ---------- far pyramids: copies of the same template on the horizon, smaller, dimmer, low detail ---------- */
+// [x, z, scale, turn]: NW, N-NE and E-NE of the start, 5-6 km out. Not reachable yet (no collision).
+const FAR=[[-3900,-3900,2.1,.5],[1900,-5000,1.8,-.3],[4900,-2000,2.3,1.1]];
+const DMAX=6000;                 // beyond this they are drawn shrunk toward you: same size on screen, inside the far plane
+const farT=pyramidTemplate(10,false);                  // a third of the steps, no brick joints
+// faces write alpha 0: the outline pass skips them, so their silhouettes don't get a full-bright crest outline
+const farFace=new THREE.MeshBasicMaterial({color:0,opacity:0,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+// the beam, softened: a blurred copy of the main beam's texture, mipmapped so a thin line doesn't shimmer
+const softBeamTex=(()=>{const c=document.createElement('canvas');c.width=64;c.height=1024;const g=c.getContext('2d');
+  g.filter='blur(5px)';g.drawImage(beamTex.image,0,0,64,1024);return new THREE.CanvasTexture(c)})();
+const farBeamGeo=new THREE.PlaneGeometry(1,beamH);
+const farPyr=FAR.map(([x,z,sc,turn])=>{
+  let y=0;for(const[a,b]of[[0,0],[1,1],[1,-1],[-1,1],[-1,-1]])y+=Hraw(x+a*PB*sc*.7,z+b*PB*sc*.7)/5;
+  const edgeMat=new THREE.ShaderMaterial({
+    uniforms:{col:{value:AMB},dim:{value:.4}},
+    vertexShader:`varying float vY;void main(){vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    // dimmer toward the base, as if seen through low haze
+    fragmentShader:`uniform vec3 col;uniform float dim;varying float vY;
+      void main(){gl_FragColor=vec4(col*dim*(.3+.7*smoothstep(0.,${(PH*.75).toFixed(1)},vY)),0.);}`
+  });
+  const g=new THREE.Group();g.rotation.y=turn;
+  g.add(new THREE.Mesh(farT.faces,farFace),new THREE.LineSegments(farT.edges,edgeMat));
+  const bm=new THREE.Mesh(farBeamGeo,new THREE.MeshBasicMaterial({map:softBeamTex,transparent:true,opacity:.4,depthWrite:false,side:THREE.DoubleSide}));
+  bm.position.y=PH+beamH/2;bm.renderOrder=1;           // drawn after the moon, so a beam never hides behind it
+  g.add(bm);scene.add(g);
+  return{g,bm,edgeMat,pos:new THREE.Vector3(x,y-3*sc,z),sc,turn};
+});
+const _v=new THREE.Vector3();
+function updateFar(){
+  const rpp=cam.fov*Math.PI/180/innerHeight;          // radians per screen pixel
+  for(const f of farPyr){
+    _v.subVectors(f.pos,cam.position);const d=_v.length(),k=d>DMAX?DMAX/d:1;
+    f.g.position.copy(cam.position).addScaledVector(_v,k);f.g.scale.setScalar(f.sc*k);
+    const haze=Math.min(1,Math.max(.35,1.45-d/7000));
+    f.edgeMat.uniforms.dim.value=.42*haze;
+    f.bm.material.opacity=.55*Math.min(1,Math.max(.55,1.35-d/12000));
+    // thinner than the main beam up close, but never under ~1 px so it stays visible from anywhere
+    f.bm.scale.x=Math.max(5.5,d*rpp*5.2)/f.sc;
+    f.bm.rotation.y=Math.atan2(cam.position.x-f.pos.x,cam.position.z-f.pos.z)-f.turn;
+  }
+}
+// the pyramid is solid: push the player back out of its footprint (the faces slope in, so the
+// footprint is a little smaller at the height of your feet when you jump)
+function pyrCollide(){
+  let [lx,lz]=pyrLocal(st.x,st.z);
+  const R=PB*Math.max(0,1-(feet-(flatY-SINK))/PH)+.7;
+  if(Math.max(Math.abs(lx),Math.abs(lz))>=R)return;
+  if(Math.abs(lx)>Math.abs(lz))lx=Math.sign(lx)*R;else lz=Math.sign(lz)*R;
+  st.x=PX+lx*PC+lz*PS;st.z=PZ-lx*PS+lz*PC;
+}
+
+
+/* ---------- the shelter: a geodesic glass dome of hexagons (and a few pentagons) over the spawn point ----------
+   A subdivided icosahedron turned into its hexagon dual (a Goldberg dome), radius 11 m, cut a little below the sand.
+   Amber struts, like the pyramid's edges. The glass is a sparse dither: it dims the view through it a little and
+   catches glints of the sun and both moons. One hexagon near the sand has no glass: the way in and out (it faces
+   the pyramid). Inside, the wind can't reach you, a glider, or the blowing sand.  */
+const SPAWN={x:30,z:120};
+const DOME=(()=>{
+  const R=11,F=4,cx=SPAWN.x,cz=SPAWN.z;
+  // icosahedron with a vertex straight up (so a pentagon crowns the dome)
+  const p=(1+Math.sqrt(5))/2,n0=Math.hypot(1,p),ca=p/n0,sa=-1/n0;
+  const IV=[[-1,p,0],[1,p,0],[-1,-p,0],[1,-p,0],[0,-1,p],[0,1,p],[0,-1,-p],[0,1,-p],[p,0,-1],[p,0,1],[-p,0,-1],[-p,0,1]]
+    .map(([x,y,z])=>[x*ca-y*sa,x*sa+y*ca,z]);
+  const IF=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  const nrm=v=>{const l=Math.hypot(...v);return[v[0]/l,v[1]/l,v[2]/l]};
+  const verts=[],vkey=new Map(),tris=[];
+  const vid=v=>{v=nrm(v);const k=v.map(c=>Math.round(c*1e5)).join();if(!vkey.has(k)){vkey.set(k,verts.length);verts.push(v)}return vkey.get(k)};
+  for(const[a,b,c]of IF){const A=IV[a],B=IV[b],C=IV[c],id=[];
+    for(let i=0;i<=F;i++){id[i]=[];for(let j=0;j<=F-i;j++)id[i][j]=vid([0,1,2].map(k=>A[k]+(B[k]-A[k])*i/F+(C[k]-A[k])*j/F))}
+    for(let i=0;i<F;i++)for(let j=0;j<F-i;j++){tris.push([id[i][j],id[i+1][j],id[i][j+1]]);if(j<F-i-1)tris.push([id[i+1][j],id[i+1][j+1],id[i][j+1]])}}
+  // dual: around each vertex, the centres of its triangles make one hexagon (pentagon at the 12 icosahedron corners)
+  const around=verts.map(()=>[]);tris.forEach((t,i)=>t.forEach(v=>around[v].push(i)));
+  const cen=tris.map(t=>nrm([0,1,2].map(k=>(verts[t[0]][k]+verts[t[1]][k]+verts[t[2]][k])/3)));
+  let polys=verts.map((v,vi)=>{
+    const u=nrm(Math.abs(v[1])<.9?[v[2],0,-v[0]]:[1,0,0]),w=[v[1]*u[2]-v[2]*u[1],v[2]*u[0]-v[0]*u[2],v[0]*u[1]-v[1]*u[0]];
+    return around[vi].map(i=>cen[i]).sort((a,b)=>Math.atan2(a[0]*w[0]+a[1]*w[1]+a[2]*w[2],a[0]*u[0]+a[1]*u[1]+a[2]*u[2])-Math.atan2(b[0]*w[0]+b[1]*w[1]+b[2]*w[2],b[0]*u[0]+b[1]*u[1]+b[2]*u[2]));
+  });
+  // the doorway: a hexagon whose lower edge sits near the equator, turned to face the pyramid
+  let door=null,best=1e9;
+  for(const q of polys){if(q.length!==6)continue;const lo=Math.min(...q.map(v=>v[1])),hi=Math.max(...q.map(v=>v[1]));
+    if(lo<-.02||lo>.2)continue;const sc=lo*3-(hi-lo);if(sc<best){best=sc;door=q}}
+  const dm=nrm(door.reduce((s,v)=>[s[0]+v[0],s[1]+v[1],s[2]+v[2]],[0,0,0]));
+  const tx=PX-cx,tz=PZ-cz,th=Math.atan2(tx,tz)-Math.atan2(dm[0],dm[2]),c=Math.cos(th),sn=Math.sin(th);
+  const rot=v=>[v[0]*c+v[2]*sn,v[1],-v[0]*sn+v[2]*c];
+  polys=polys.map(q=>q.map(rot));door=door.map(rot);
+  const dn=nrm(rot(dm));
+  // sit it so the doorway's sill is just under the sand outside it
+  const dLo=Math.min(...door.map(v=>v[1]));
+  const gD=Hraw(cx+dn[0]*R,cz+dn[2]*R),cy=gD-dLo*R-.15;
+  let gMin=gD;for(let a=0;a<24;a++){const b=a/24*Math.PI*2;gMin=Math.min(gMin,Hraw(cx+Math.sin(b)*R,cz+Math.cos(b)*R))}
+  const clipY=gMin-1.5-cy;                               // local height the shell is cut at (well under the sand)
+  const W=v=>[cx+v[0]*R,cy+v[1]*R,cz+v[2]*R];
+  const clip=q=>{const o=[];for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length],ia=a[1]>=clipY,ib=b[1]>=clipY;
+      if(ia)o.push(a);if(ia!==ib){const t=(clipY-a[1])/(b[1]-a[1]);o.push([a[0]+(b[0]-a[0])*t,clipY,a[2]+(b[2]-a[2])*t])}}return o};
+  const ln=[],gp=[],gn=[],gu=[],ek=new Set();
+  for(const q0 of polys){
+    const q=clip(q0.map(v=>[v[0]*R,v[1]*R,v[2]*R]));if(q.length<3)continue;
+    for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length];
+      if(Math.abs(a[1]-clipY)<1e-6&&Math.abs(b[1]-clipY)<1e-6)continue;
+      const k=[a,b].map(v=>v.map(x=>Math.round(x*100)).join()).sort().join('|');if(ek.has(k))continue;ek.add(k);
+      ln.push(cx+a[0],cy+a[1],cz+a[2],cx+b[0],cy+b[1],cz+b[2])}
+    const isDoor=q0.length===6&&q0.every((v,i)=>Math.abs(v[0]-door[i][0])<1e-9&&Math.abs(v[1]-door[i][1])<1e-9);
+    if(isDoor)continue;                                  // the missing pane
+    const m=q.reduce((s,v)=>[s[0]+v[0]/q.length,s[1]+v[1]/q.length,s[2]+v[2]/q.length],[0,0,0]),N=nrm(m);
+    const U=nrm(Math.abs(N[1])<.95?[N[2],0,-N[0]]:[1,0,0]),V2=[N[1]*U[2]-N[2]*U[1],N[2]*U[0]-N[0]*U[2],N[0]*U[1]-N[1]*U[0]];
+    for(let i=0;i<q.length;i++){for(const v of[m,q[i],q[(i+1)%q.length]]){
+      gp.push(cx+v[0],cy+v[1],cz+v[2]);gn.push(...N);gu.push(v[0]*U[0]+v[1]*U[1]+v[2]*U[2],v[0]*V2[0]+v[1]*V2[1]+v[2]*V2[2])}}
+  }
+  const grp=new THREE.Group();scene.add(grp);
+  const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(ln,3));
+  const struts=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:AMB}));struts.renderOrder=1;grp.add(struts);
+  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));
+  gg.setAttribute('normal',new THREE.Float32BufferAttribute(gn,3));gg.setAttribute('uv',new THREE.Float32BufferAttribute(gu,2));
+  const TU=tMat.uniforms;
+  const glassMat=new THREE.ShaderMaterial({
+    extensions:{derivatives:true},transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    uniforms:{...DU,L:TU.L,Li:TU.Li,L2:TU.L2,Li2:TU.Li2,fill:TU.fill,gK:{value:1}},
+    vertexShader:`varying vec3 vW,vN;varying vec2 vU;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normal;vU=uv;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader:glslDither+`uniform vec3 L,L2;uniform float Li,Li2,fill,gK;varying vec3 vW,vN;varying vec2 vU;
+    void main(){
+      vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;
+      float fr=pow(1.-max(dot(N,V),0.),3.);                         // glass seen edge-on reads denser
+      vec3 Rf=reflect(-V,N);float s1=max(dot(Rf,L),0.),s2=max(dot(Rf,L2),0.);
+      float v=(.035+.08*fill+fr*.3+pow(s1,6.)*Li*.22+pow(s1,70.)*Li*1.5+pow(s2,70.)*Li2*3.)*gK;   // glints: sun / main moon, small moon
+      vec2 fw=fwidth(vU);float fp=max(fw.x,fw.y);
+      float o=ditherTone(clamp(v,0.,1.),thrW(vU,fp*.8));
+      if(dOn<.5){gl_FragColor=vec4(vec3(o),.6);return;}
+      if(o>.5){gl_FragColor=vec4(vec3(o),1.);return;}
+      if(thrW(vU+vec2(17.3,5.1),fp*.8)<.13*gK)gl_FragColor=vec4(0.,0.,0.,1.);   // a sparse scatter of dark pixels: the glass dims the view a little
+      else discard;
+    }`});
+  const glass=new THREE.Mesh(gg,glassMat);glass.renderOrder=2;glass.frustumCulled=false;grp.add(glass);
+  // the doorway in its own flat frame, for "can you fit through"
+  const dc=door.reduce((s,v)=>[s[0]+v[0]*R/6,s[1]+v[1]*R/6,s[2]+v[2]*R/6],[0,0,0]);
+  const du=nrm([dn[2],0,-dn[0]]);
+  const d2=door.map(v=>[(v[0]*R-dc[0])*du[0]+(v[2]*R-dc[2])*du[2],v[1]*R-dc[1]]);
+  const dOff=dc[0]*dn[0]+dc[1]*dn[1]+dc[2]*dn[2];
+  function inDoor(u,y,m){                                // inside the hexagon, at least m from every edge
+    let ins=false;for(let i=0,j=5;i<6;j=i++){const a=d2[i],b=d2[j];
+      if((a[1]>y)!==(b[1]>y)&&u<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])ins=!ins;
+      const ex=b[0]-a[0],ey=b[1]-a[1],t=Math.max(0,Math.min(1,((u-a[0])*ex+(y-a[1])*ey)/(ex*ex+ey*ey)));
+      if(Math.hypot(u-a[0]-ex*t,y-a[1]-ey*t)<m)return false}
+    return ins}
+  const rs=y=>{const h=y-cy;return Math.abs(h)>=R?-1:Math.sqrt(R*R-h*h)};
+  return{R,cx,cz,cy,dn,group:grp,struts,glass,glassMat,rs,
+    inside:(x,y,z)=>(x-cx)**2+(y-cy)**2+(z-cz)**2<R*R,
+    // a body at x,z, its points at heights ys, fits through the doorway (within a metre of its plane)
+    passes(x,z,ys,m){const rx=x-cx,rz=z-cz;
+      if(Math.abs(rx*dn[0]+(ys[1]-cy)*dn[1]+rz*dn[2]-dOff)>1.2)return false;
+      const u=rx*du[0]+rz*du[2];
+      for(const y of ys)if(!inDoor(u,y-cy-dc[1],m))return false;return true},
+    door:{x:cx+dc[0],y:cy+dc[1],z:cz+dc[2],nx:dn[0],nz:dn[2]}};
+})();
+// the glass is solid: keep you on the side you are on, except through the doorway
+let domeIn=true,domeLX=SPAWN.x,domeLZ=SPAWN.z;
+function domeCollide(){
+  const D=DOME,dx=st.x-D.cx,dz=st.z-D.cz,r=Math.hypot(dx,dz);
+  if(Math.hypot(st.x-domeLX,st.z-domeLZ)>3)domeIn=r<D.rs(feet+1);   // jumped somewhere new (a load): which side?
+  domeLX=st.x;domeLZ=st.z;
+  if(r>D.R+1){domeIn=false;return}
+  const ys=[feet+.45,feet+1,feet+1.85-.9*crouchK];
+  if(D.passes(st.x,st.z,ys,.3)){domeIn=r<D.rs(feet+1);return}
+  let lim;
+  if(domeIn){lim=Infinity;for(const y of ys)lim=Math.min(lim,D.rs(y)-.35);if(lim>0&&r>lim){st.x=D.cx+dx*lim/r;st.z=D.cz+dz*lim/r}}
+  else{lim=0;for(const y of ys){const s=D.rs(y);if(s>0)lim=Math.max(lim,s+.35)}
+    if(r<lim){const k=r>1e-4?lim/r:0;st.x=D.cx+(r>1e-4?dx*k:D.dn[0]*lim);st.z=D.cz+(r>1e-4?dz*k:D.dn[2]*lim)}}
+  domeLX=st.x;domeLZ=st.z;
+}
+// gliders bounce off the glass too, and pass the doorway
+function domePushCube(b){
+  const D=DOME,dx=b.p.x-D.cx,dy=b.p.y-D.cy,dz=b.p.z-D.cz,r=Math.hypot(dx,dy,dz);
+  if(Math.abs(r-D.R)>HZ+.6){b.domeIn=r<D.R;return}
+  if(b.domeIn===undefined)b.domeIn=r<D.R;
+  if(D.passes(b.p.x,b.p.z,[b.p.y-.1,b.p.y,b.p.y+.1],HZ*.8))return;
+  const lim=b.domeIn?D.R-HZ-.05:D.R+HZ+.05;
+  if(b.domeIn?r>lim:r<lim){const nx=dx/r,ny=dy/r,nz=dz/r,k=lim/r;
+    b.p.x=D.cx+dx*k;b.p.y=D.cy+dy*k;b.p.z=D.cz+dz*k;
+    const vn=b.v.x*nx+b.v.y*ny+b.v.z*nz;if(b.domeIn?vn>0:vn<0){b.v.x-=nx*vn*1.3;b.v.y-=ny*vn*1.3;b.v.z-=nz*vn*1.3}}
+}
+
+// moon
+const moonTex=tex(256,256,(g,w)=>{
+  const c=w/2;g.beginPath();g.arc(c,c,c-4,0,7);g.fill();
+  g.globalCompositeOperation='destination-out';
+  for(let i=0;i<70;i++){
+    const a=rnd()*7,r=rnd()**.7*(c-22),x=c+Math.cos(a)*r,y=c+Math.sin(a)*r,s=2+rnd()**3*20;
+    g.beginPath();
+    for(let j=0;j<10;j++){const b=j/10*Math.PI*2,q=s*(.6+rnd()*.5);g.lineTo(x+Math.cos(b)*q,y+Math.sin(b)*q*.8)}
+    g.fill();
+  }
+  g.globalCompositeOperation='source-over';
+  g.beginPath();g.arc(c,c,c-4,0,7);g.lineWidth=9;g.stroke();
+});
+// sun and moons: a solid glowing core with a dithered halo, on a quad that always faces you
+function bodyMat(map,core){return new THREE.ShaderMaterial({
+  uniforms:{...DU,map:{value:map},core:{value:core},glow:{value:.7},vis:{value:1},k:{value:100}},
+  vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:glslDither+`uniform sampler2D map;uniform float core,glow,vis,k;varying vec2 vU;
+  void main(){vec2 q=vU*2.-1.;float r=length(q);
+    float c=r<core?step(.5,texture2D(map,q/core*.5+.5).a):0.;
+    float halo=r<core?0.:glow*.55*exp(-(r-core)/(.12+.1*glow))*(1.-smoothstep(.85,1.,r));
+    float o=ditherTone(max(c,halo)*vis,thrAt(mod(floor(vU*k),512.)));
+    if(o<.01)discard;gl_FragColor=vec4(vec3(o),1.);}`,
+  depthWrite:false})}
+const sunTex=tex(256,256,(g,w)=>{const c=w/2;g.beginPath();g.arc(c,c,c-4,0,7);g.fill();     // a low, sliced sun
+  g.globalCompositeOperation='destination-out';for(let i=0;i<6;i++)g.fillRect(0,c+14+i*i*2.6+i*10,w,2+i*1.7)});
+const moon2Tex=tex(128,128,(g,w)=>{const c=w/2;g.beginPath();g.arc(c,c,c-3,0,7);g.fill();
+  g.globalCompositeOperation='destination-out';
+  for(let i=0;i<9;i++){const a=rnd2()*7,r=rnd2()*(c-16);g.beginPath();g.arc(c+Math.cos(a)*r,c+Math.sin(a)*r,2+rnd2()*7,0,7);g.fill()}
+  g.globalCompositeOperation='source-over';g.beginPath();g.arc(c,c,c-3,0,7);g.lineWidth=5;g.stroke()});
+const quad=new THREE.PlaneGeometry(1,1);
+const BODIES=[];
+function body(map,coreSize,core){const m=new THREE.Mesh(quad,bodyMat(map,core));m.scale.setScalar(coreSize/core);m.frustumCulled=false;sky.add(m);BODIES.push(m);return m}
+const moon=body(moonTex,206,.42),moon2=body(moon2Tex,84,.42),sunM=body(sunTex,300,.45);
+for(const m of BODIES)m.renderOrder=-2;stars.renderOrder=-2;   // drawn before the sky dome, so clouds cover them
+
+// sky: darker overhead, lighter at the horizon, dithered on a grid fixed to the sky itself
+const domeMat=new THREE.ShaderMaterial({
+  uniforms:{...DU,...CU,lS:{value:new THREE.Vector3()},lM:{value:new THREE.Vector3()},lM2:{value:new THREE.Vector3()},iS:{value:0},iM:{value:0},iM2:{value:0},cBase:{value:.03},dustK:{value:0},dustV:{value:.15},top:{value:0},hor:{value:.04},sunD:{value:new THREE.Vector3(1,0,0)},warm:{value:0},K:{value:500}},
+  vertexShader:`varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:noise+glslDither+glslCloud+`uniform vec3 lS,lM,lM2;uniform float iS,iM,iM2,cBase,dustK,dustV,top,hor,warm,K;uniform vec3 sunD;varying vec3 vD;
+  void main(){vec3 d=normalize(vD);float el=max(d.y,0.);
+    float g=mix(hor,top,smoothstep(0.,.5,el));
+    float tow=max(dot(normalize(d.xz+1e-5),normalize(sunD.xz+1e-5)),0.);
+    g+=warm*tow*tow*tow*exp(-el*7.);                                    // dawn/dusk: brighter toward the sun
+    g=mix(g,dustV*(.7+.3*exp(-el*3.)),dustK*.9);                        // dust storm: the sky fills with it
+    g+=shafts(cameraPosition,d,1400.);
+    vec2 cell=mod(floor(d.xz/(1.+max(d.y,-.8))*K),512.);
+    float t=thrAt(cell);
+    if(d.y>.02&&cCov>.005){                                             // clouds: dark bodies, edges lit by sun and both moons
+      float dens=cloudAt(cameraPosition.xz+d.xz*(600./d.y))*smoothstep(.02,.2,d.y);
+      if(dens*1.8>thrAt(mod(cell+vec2(5.,3.),512.))){                    // irregular, dithered edge
+        float rim=smoothstep(.02,.3,dens)*(1.-smoothstep(.3,.75,dens));   // thin edges catch the light, thick middles stay dark
+        float lit=iS*(.25+1.2*pow(max(dot(d,lS),0.),4.))+iM*(.2+pow(max(dot(d,lM),0.),4.))+iM2*(.12+.5*pow(max(dot(d,lM2),0.),4.));
+        float c=cBase*(1.-.5*dens)+lit*(.06*(1.-dens)+.45*rim);
+        c=mix(c,dustV,dustK*.8);
+        gl_FragColor=vec4(vec3(ditherTone(clamp(c+shafts(cameraPosition,d,1400.)*.6,0.,1.),t)),1.);return;}
+    }
+    float o=ditherTone(clamp(g,0.,1.),t);
+    if(o<.01)discard;                                                    // empty sky: let the stars, sun and moons show
+    gl_FragColor=vec4(vec3(o),1.);}`,
+  side:THREE.BackSide,depthWrite:false});
+const dome=new THREE.Mesh(new THREE.SphereGeometry(3000,48,24),domeMat);dome.renderOrder=-1;dome.frustumCulled=false;sky.add(dome);
+
+/* ---------- one clock (FX.hour) moves the sun, both moons, the stars, the light and the two colours ---------- */
+const LAT=.95,LAT2=.7,SMALL_ORBIT=31;            // the small moon goes round once every 31 hours: some nights both are up
+const _sun=new THREE.Vector3(),_moon=new THREE.Vector3(),_moon2=new THREE.Vector3();
+const smooth=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k)};
+const PAL={nBg:new THREE.Color('#000000'),nInk:AMB.clone(),dBg:new THREE.Color('#2b0a07'),dInk:new THREE.Color('#c97a28'),
+  tBg:new THREE.Color('#3d0d08'),tInk:new THREE.Color('#e0782a')};
+const skyState={day:0,twi:0,light:'moon',both:false};
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function updateSky(dt,tm){
+  if(FX.running){FX.hour+=dt*24/(FX.dayMin*60);if(FX.hour>=24){FX.hour-=24;skyDays++}}
+  const T=skyDays*24+FX.hour,th=(FX.hour-6)/24*Math.PI*2,th2=(T-6)/SMALL_ORBIT*Math.PI*2-.94;
+  _sun.set(Math.cos(th),Math.sin(th)*Math.cos(LAT),-Math.sin(th)*Math.sin(LAT));   // rises east, low across the north, sets west
+  _moon.copy(_sun).negate();                                                      // main moon: opposite the sun
+  _moon2.set(Math.cos(th2),Math.sin(th2)*Math.cos(LAT2),-Math.sin(th2)*Math.sin(LAT2));
+  const wS=smooth(-.04,.16,_sun.y)*FX.sun,wM=smooth(-.04,.16,_moon.y)*FX.moon;
+  const U=tMat.uniforms,L=U.L.value;
+  L.copy(_sun).multiplyScalar(wS).addScaledVector(_moon,wM);            // one shadow-casting light, blended: no jumps
+  if(L.lengthSq()<1e-8)L.copy(_sun.y>0?_sun:_moon);
+  L.normalize();
+  // weather through the Lighting section: dust dims the bodies and their light, softens shadows, lifts the fill
+  // clouds: drift with the shared wind; cover softens shadows and takes some direct light
+  const Q=QUAL[FX.quality],cov=FX.cOn?Math.min(.97,weather.cloud*FX.cCover):0;
+  CU.cOff.value.x+=wind.dirX*(2+wind.air*1.2)*FX.cSpeed*dt;CU.cOff.value.y+=wind.dirZ*(2+wind.air*1.2)*FX.cSpeed*dt;
+  CU.cCov.value=cov;CU.cDen.value=FX.cDen;CU.cQ.value=Q.cQ;CU.shN.value=Q.shN;CU.shDen.value=FX.shDen;CU.shScat.value=FX.shScat;
+  tMat.uniforms.cTerr.value=Q.cTerr;pMat.uniforms.hQ.value=Q.heat;
+  const wl=Math.min(1,weather.dust/4*FX.wxLight),dim=Math.pow(Math.max(0,Math.min(1,1-(weather.dust-.5)/3.5)),1.2);
+  U.Li.value=Math.max(wS,wM)*(1-.6*wl)*(1-.35*cov*FX.wxLight);U.soft.value=1+3*wl+2.5*cov*FX.wxLight;
+  U.L2.value.copy(_moon2);U.Li2.value=smooth(-.04,.16,_moon2.y)*FX.moon2*.35*dim;
+  const day=smooth(-.08,.2,_sun.y),twi=1-smooth(.03,.24,Math.abs(_sun.y+.03));
+  U.fill.value=FX.fill*(1+.6*twi*(1-U.Li.value))*(1+.35*wl);          // twilight keeps the stripes readable
+  U.shQ.value=FX.shQ;U.bump.value=FX.bump;U.rough.value=FX.rough;U.hi.value=FX.hi;U.pits.value=FX.pits;U.pitD.value=FX.pitDepth;
+  {const on=FX.slOn,Q={low:0,medium:1,high:2};      // Sand layers (section off: the main layer exactly as before)
+   for(const k of ['lmBl','lmSc','lmDp','lmBr','lmCl'])U[k].value=on?FX[k]:1;U.lmOn.value=on?+FX.lmOn:1;
+   for(const k of ['lfBl','lfSc','lfDp','lfBr','lfCl','lcBl','lcSc','lcDp','lcBr','lcCl','lRel','lHi'])U[k].value=FX[k];
+   U.lfOn.value=on&&FX.lfOn?1:0;U.lcOn.value=on&&FX.lcOn?1:0;U.lQ.value=Q[FX.lQ];U.lView.value=on?+FX.lView:0;
+   pMat.uniforms.olOn.value=U.lmOn.value*Math.min(1,U.lmBl.value*U.lmBr.value)}
+  U.sOn.value=+FX.sOn;U.lOn.value=+FX.lOn;U.hOn.value=+FX.hOn;U.haze.value=FX.haze;
+  DU.dPat.value=FX.pattern;DU.dInt.value=FX.dither;DU.dDis.value=FX.dissolve;DU.dOn.value=+FX.dOn;
+  // sky gradient: night is near-black with a faint horizon; day a dim glow; dawn and dusk warmest toward the sun
+  const G=FX.tOn?FX.skyGrad:0,hor=G*(.06+.22*day+.18*twi);
+  domeMat.uniforms.hor.value=hor;domeMat.uniforms.top.value=G*.03*day;domeMat.uniforms.warm.value=G*.5*twi;domeMat.uniforms.sunD.value.copy(_sun);
+  U.hazeV.value=hor;
+  CU.sL.value.copy(L);CU.shK.value=FX.cOn&&FX.shOn?FX.shInt*weather.shaft*(.55+.2*weather.dust)*U.Li.value*1.6:0;   // shafts light the dust
+  {const D2=domeMat.uniforms;D2.lS.value.copy(_sun);D2.lM.value.copy(_moon);D2.lM2.value.copy(_moon2);
+   D2.iS.value=smooth(-.06,.1,_sun.y)*FX.sun;D2.iM.value=smooth(-.06,.1,_moon.y)*FX.moon;D2.iM2.value=smooth(-.06,.1,_moon2.y)*FX.moon2*.6;D2.cBase.value=.025+.08*day}
+  const dV=.055+.05*day;                 // dust is a darker tone: fewer, dimmer pixelsU.dustV.value=dV;U.dustK.value=weather.dustK;U.dustVis.value=weather.vis;
+  domeMat.uniforms.dustK.value=weather.dustK;domeMat.uniforms.dustV.value=dV;
+  const PP=pMat.uniforms;PP.visD.value=weather.vis;PP.dustK.value=weather.dustK;
+  PP.hz.value=weather.heat;PP.hAmp.value=FX.hhAmp;PP.hFq.value=FX.hhFreq;PP.hBand.value=FX.hhHeight*.02;PP.hDist.value=FX.hhDist;PP.tm.value=reduceMotion?0:tm%1000;
+  const ppr=LH/(cam.fov*Math.PI/180);domeMat.uniforms.K.value=ppr;     // sky grid: about one cell per pixel
+  for(const[m,dir,lvl]of[[moon,_moon,1],[moon2,_moon2,Math.min(1,.5+FX.moon2)],[sunM,_sun,1]]){
+    m.position.copy(dir).multiplyScalar(D);m.quaternion.copy(cam.quaternion);
+    m.visible=FX.bOn&&dir.y>-.15&&dim>.02;                             // severe storm: sun and both moons hidden
+    const u=m.material.uniforms;u.glow.value=FX.lOn?FX.glow*dim:0;u.vis.value=lvl*dim;u.k.value=m.scale.x/D*ppr;
+  }
+  starMat.uniforms.tm.value=reduceMotion?0:tm;starMat.uniforms.dens.value=FX.stars;
+  starMat.uniforms.vis.value=FX.bOn?(1-smooth(-.14,.02,_sun.y))*Math.max(0,1-weather.dust/2):0;
+  const P=pMat.uniforms;
+  P.bg.value.copy(PAL.nBg).lerp(PAL.dBg,day).lerp(PAL.tBg,twi*.7);
+  P.ink.value.copy(PAL.nInk).lerp(PAL.dInk,day).lerp(PAL.tInk,twi*.5);
+  skyState.day=day;skyState.twi=twi;skyState.light=wS>wM?'sun':wM>0?'main moon':'none';
+  skyState.both=_moon.y>0&&_moon2.y>0;skyState.small=_moon2.y>0;
+}
+
+/* ---------- wind: ONE shared source. Other systems only read wind.* ----------
+   wind.heading   compass degrees the wind blows TOWARD (0 = N, the way you face at the start; 90 = E)
+   wind.dirX/dirZ the same as a unit vector on the ground (x = east, z = south)
+   wind.strength  0..1 slow base strength      wind.gust  0..1 current gust burst
+   wind.level     0..1 strength + gust combined wind.speed m/s the sand travels at
+   wind.air       m/s the air itself pushes at (0 when calm or off): what cubes and sails feel   */
+const WIND={                        // ---- all the wind settings, in one place ----
+  startHeading:142,                 // degrees it blows toward at the start (142 = toward SE, as before)
+  driftSpeed:12,                    // max degrees per minute the direction turns (eases, wanders both ways)
+  strengthMin:.25,strengthMax:.8,   // range of the slow base strength, 0..1
+  strengthPeriod:120,               // seconds for one slow rise and fall of the base strength
+  gustsPerMinute:5,                 // average number of gusts
+  gustLength:[2.5,6],               // seconds, shortest..longest
+  gustPower:[.3,.9],                // how much a gust adds, weakest..strongest
+  speedCalm:4,speedFull:15          // m/s blown sand travels at level 0 and level 1
+};
+const wind={heading:WIND.startHeading,dirX:0,dirZ:0,strength:0,gust:0,level:0,speed:0,air:0,time:0,timeScale:1};
+// the debug sliders (V) write here; reset puts these back
+const ctl={on:true,dirAuto:true,strAuto:true,strength:.5,gustScale:1};
+const CTL0={...ctl},GPM0=WIND.gustsPerMinute;
+let gStart=-99,gLen=1,gPow=0,gNext=8;
+const lerp=(a,b,k)=>a+(b-a)*k;
+/* ---------- weather: ONE shared state that other systems read (like wind) ----------
+   weather.dust     0..4 storm level now (eases toward the target at FX.wSpeed levels per minute)
+   weather.windMul / gustMul   multipliers the wind applies to its strength and gusts
+   weather.vis      metres you can see through the dust     weather.dustK  0..1 how thick the dust haze is
+   weather.tempC    air temperature (follows the time of day)  weather.heat  0..1 heat shimmer strength
+   weather.duneMul  how much faster the dunes move (capped at 1.6: same tick count, so it stays cheap)   */
+const COND={
+  clear:   {label:'clear',              dust:0, wind:1,   gust:1,   heat:0,next:['light','windy','hot','overcast','clear']},
+  overcast:{label:'overcast',           dust:0, wind:1.1, gust:1.1, heat:0,cloud:.66,next:['clear','heavyOvercast','light']},
+  heavyOvercast:{label:'heavy overcast (light shafts)',dust:.4,wind:1.25,gust:1.3,heat:0,cloud:.74,shaft:1,next:['overcast','moderate']},
+  light:   {label:'light dust',         dust:1, wind:1.15,gust:1.15,heat:0,next:['clear','windy','moderate']},
+  windy:   {label:'windy',              dust:.5,wind:1.5, gust:1.6, heat:0,next:['clear','light','moderate']},
+  moderate:{label:'moderate dust storm',dust:2, wind:1.7, gust:1.7, heat:0,next:['light','windy','heavy']},
+  heavy:   {label:'heavy dust storm',   dust:3, wind:2,   gust:2.1, heat:0,next:['moderate','severe','moderate']},
+  severe:  {label:'severe dust storm',  dust:4, wind:2.3, gust:2.5, heat:0,next:['heavy']},
+  hot:     {label:'hot, heat haze',     dust:0, wind:.6,  gust:.6,  heat:1,next:['clear','light']}};
+for(const[k,c]of Object.entries({clear:.08,light:.2,windy:.25,moderate:.35,heavy:.4,severe:.4,hot:0}))COND[k].cloud=c;
+for(const c of Object.values(COND))c.shaft=c.shaft||0;
+const weather={target:'clear',cloud:.08,shaft:0,dust:0,windMul:1,gustMul:1,heatBoost:0,vis:2500,dustK:0,tempC:14,heat:0,duneMul:1,nextChange:120};
+function updateWeather(dt){
+  const on=FX.wOn,auto=FX.wMode==='auto';
+  if(on&&auto){
+    if((weather.nextChange-=dt)<=0){              // auto: drift to a neighbouring condition every 1-3 minutes
+      const opts=COND[weather.target].next.filter(k=>k!=='hot'||skyState.day>.5);
+      weather.target=opts[Math.random()*opts.length|0]||'clear';FX.cond=weather.target;FX.dust=COND[weather.target].dust;
+      weather.nextChange=60+Math.random()*120}
+  }else if(on)weather.target=FX.cond;
+  const tc=on?COND[weather.target]:COND.clear,tDust=on?(auto?tc.dust:FX.dust):0;
+  const step=FX.wSpeed/60*dt,kk=1-Math.exp(-FX.wSpeed*dt/25);
+  weather.dust+=Math.max(-step,Math.min(step,tDust-weather.dust));
+  weather.windMul+=((on?tc.wind*FX.windMul:1)-weather.windMul)*kk;
+  weather.gustMul+=((on?tc.gust*FX.gustMul:1)-weather.gustMul)*kk;
+  weather.heatBoost+=((on?tc.heat:0)-weather.heatBoost)*kk;
+  weather.cloud+=((on?tc.cloud:COND.clear.cloud)-weather.cloud)*kk;weather.shaft+=((on?tc.shaft:0)-weather.shaft)*kk;
+  const d=weather.dust;
+  weather.vis=Math.exp(lerp(Math.log(2500),Math.log(FX.visMin),Math.pow(d/4,.8)));
+  weather.dustK=Math.min(1,d/1.2)*(.6+.38*d/4);
+  weather.duneMul=Math.min(1.6,1+.15*d);
+  const curve=Math.pow(Math.max(0,Math.sin((FX.hour-7.5)/13*Math.PI)),1.3);   // 0 at night, peak ~14:00
+  weather.tempC=14+(FX.hhTemp+6*weather.heatBoost-14)*curve;
+  weather.heat=FX.hhOn?FX.hhInt*smooth(30,50,weather.tempC)*(1-smooth(.3,2.5,d))*(1-.6*weather.cloud):0;  // weaker in dust and cloud
+}
+function updateWind(dt){
+  const ds=dt*wind.timeScale,T=wind.time+=ds,TAU=Math.PI*2;
+  // direction: the turn RATE is a slow smooth wave, so the heading eases and never jumps
+  if(ctl.dirAuto){const rate=.6*Math.sin(T*.013)+.4*Math.sin(T*.0047+2);            // -1..1
+    wind.heading=(wind.heading+rate*WIND.driftSpeed/60*ds+360)%360}
+  const a=wind.heading*Math.PI/180;wind.dirX=Math.sin(a);wind.dirZ=-Math.cos(a);
+  // base strength: two slow waves between min and max
+  const w=.5+.5*(.7*Math.sin(TAU*T/WIND.strengthPeriod)+.3*Math.sin(TAU*T/(WIND.strengthPeriod*.37)+1));
+  wind.strength=ctl.strAuto?lerp(WIND.strengthMin,WIND.strengthMax,w):ctl.strength;
+  // gusts: random bursts on top, each with a smooth swell and a longer fade (no hard edges)
+  if(T>=gNext){gStart=T;gLen=lerp(WIND.gustLength[0],WIND.gustLength[1],Math.random());
+    gPow=lerp(WIND.gustPower[0],WIND.gustPower[1],Math.random());
+    gNext=T+Math.max(gLen+1,60/WIND.gustsPerMinute*(.4+Math.random()*1.2))}
+  const u=(T-gStart)/gLen;
+  wind.gust=u>0&&u<1?Math.min(1,gPow*ctl.gustScale*Math.sin(Math.PI*Math.pow(u,.7))**2):0;
+  wind.strength=Math.min(1,wind.strength*weather.windMul);wind.gust=Math.min(1,wind.gust*weather.gustMul);   // weather
+  if(!ctl.on)wind.strength=wind.gust=0;
+  wind.level=Math.min(1,wind.strength+wind.gust*.6);
+  wind.speed=ctl.on?lerp(WIND.speedCalm,WIND.speedFull,wind.level)*(1+.12*weather.dust):0;
+  wind.air=wind.level*WIND.speedFull*(1+.12*weather.dust);
+}
+
+/* ---------- wind debug (V): compass strip, wind marker, numbers; - and = change the wind's time speed ---------- */
+let wdbgOn=false;const TSTEPS=[1,2,5,10,30,60];
+const wdbgEl=document.getElementById('wdbg'),wtx=document.getElementById('wtx'),wcv=document.getElementById('wcv'),wc=wcv.getContext('2d');
+const COMP=['N','NE','E','SE','S','SW','W','NW'];
+function drawWindDebug(){
+  const W=wcv.width,Hh=wcv.height,view=((-st.yaw*180/Math.PI)%360+360)%360,span=180;   // strip shows 180 degrees
+  const X=a=>W/2+((((a-view)%360)+540)%360-180)/span*W;
+  wc.clearRect(0,0,W,Hh);wc.fillStyle=wc.strokeStyle='#5dff8a';wc.lineWidth=2;wc.font='600 22px Syne,sans-serif';wc.textAlign='center';
+  for(let a=0;a<360;a+=15){const x=X(a);if(x<-20||x>W+20)continue;
+    const big=a%45===0;wc.beginPath();wc.moveTo(x,Hh);wc.lineTo(x,Hh-(big?18:9));wc.stroke();
+    if(big)wc.fillText(COMP[a/45],x,Hh-26)}
+  wc.beginPath();wc.moveTo(W/2-9,0);wc.lineTo(W/2+9,0);wc.lineTo(W/2,12);wc.fill();             // where you look
+  // the wind marker: the direction it blows TOWARD (pinned to the edge when it is behind you)
+  let x=X(wind.heading);const off=x<0||x>W;x=Math.max(14,Math.min(W-14,x));
+  wc.lineWidth=4;wc.beginPath();wc.moveTo(x,6);wc.lineTo(x,Hh-6);wc.stroke();
+  wc.beginPath();if(off&&x<W/2){wc.moveTo(4,Hh/2);wc.lineTo(24,Hh/2-12);wc.lineTo(24,Hh/2+12)}
+  else if(off){wc.moveTo(W-4,Hh/2);wc.lineTo(W-24,Hh/2-12);wc.lineTo(W-24,Hh/2+12)}
+  else{wc.moveTo(x-12,Hh/2-8);wc.lineTo(x+12,Hh/2-8);wc.lineTo(x,Hh/2+10)}
+  wc.fill();
+  const from=COMP[Math.round(((wind.heading+180)%360)/45)%8],to=COMP[Math.round(wind.heading/45)%8];
+  wtx.textContent=`wind from ${from} → ${to} (${wind.heading.toFixed(0)}°) · strength ${wind.strength.toFixed(2)} · gust ${wind.gust.toFixed(2)} · level ${wind.level.toFixed(2)} · ${wind.speed.toFixed(1)} m/s · time ×${wind.timeScale} ( - = )\n`+
+    `pushing you ${Math.hypot(pw.x,pw.z).toFixed(1)} m/s${held&&!fly.on?' · sail '+sailA.toFixed(1)+' m/s²':''} · gliders ${cubes.length}/${CUBE.max} (${cubes.filter(c=>c.asleep).length} resting)`+
+    (held||fly.on?`\nglider: ${fly.state} · airspeed ${air.speed.toFixed(1)} m/s · lift ${(air.ratio*100).toFixed(0)}% · vertical air ${air.up.toFixed(2)} m/s · wind on wing ${air.ws.toFixed(1)} m/s · bank ${(fly.bank*57.3).toFixed(0)}°${fly.on?' · '+air.agl.toFixed(1)+' m up':''}`:'');
+  syncPanel();
+  const S=dune.S;$('dtx').textContent=!S.on?'moving dunes: waiting for the first tick':
+    `${DUNE.running?'running':'PAUSED'} · tick ${dune.ms.toFixed(1)} ms · ${S.W}×${S.W} points at ${S.cs} m · sand moving ${S.q.toFixed(2)}\n`+
+    `avg elevation ${S.avg.toFixed(1)} m · ${S.peaks.length} peaks, avg ${Number.isFinite(S.avgPeak)?S.avgPeak.toFixed(1):'–'} m · biggest change ${S.maxD.toFixed(2)} m · net sand ${S.net>=0?'+':''}${S.net.toFixed(0)} m³`;
+}
+// sliders: they write ctl / WIND / wind directly, so every system that reads wind.* changes at once
+const $=id=>document.getElementById(id);
+const sDir=$('sDir'),sStr=$('sStr'),sGP=$('sGP'),sGF=$('sGF'),cDir=$('cDir'),cStr=$('cStr'),cOn=$('cOn'),wpan=$('wpan');
+let dragging=null;
+function scheduleGust(){const g=WIND.gustsPerMinute;gNext=g>0?wind.time+60/g*(.2+Math.random()*.6):Infinity}
+function syncPanel(){
+  if(dragging!==sDir)sDir.value=Math.round(wind.heading)%360;
+  if(dragging!==sStr)sStr.value=wind.strength.toFixed(2);
+  if(dragging!==sGP)sGP.value=ctl.gustScale;if(dragging!==sGF)sGF.value=WIND.gustsPerMinute;
+  cDir.checked=ctl.dirAuto;cStr.checked=ctl.strAuto;cOn.checked=ctl.on;
+  $('oDir').textContent=`${Math.round(wind.heading)%360}° → ${COMP[Math.round(wind.heading/45)%8]}`;
+  $('oStr').textContent=wind.strength.toFixed(2);$('oGP').textContent='×'+ctl.gustScale.toFixed(2);$('oGF').textContent=WIND.gustsPerMinute;
+}
+wpan.addEventListener('pointerdown',e=>{if(e.target.type==='range')dragging=e.target});
+addEventListener('pointerup',()=>dragging=null);
+sDir.addEventListener('input',()=>{ctl.dirAuto=false;wind.heading=+sDir.value});      // setting it stops the drift
+sStr.addEventListener('input',()=>{ctl.strAuto=false;ctl.strength=+sStr.value});      // and holds the strength
+sGP.addEventListener('input',()=>ctl.gustScale=+sGP.value);
+sGF.addEventListener('input',()=>{WIND.gustsPerMinute=+sGF.value;scheduleGust()});
+cDir.addEventListener('change',()=>ctl.dirAuto=cDir.checked);
+cStr.addEventListener('change',()=>{ctl.strAuto=cStr.checked;ctl.strength=wind.strength});
+cOn.addEventListener('change',()=>ctl.on=cOn.checked);
+$('wReset').addEventListener('click',()=>{Object.assign(ctl,CTL0);WIND.gustsPerMinute=GPM0;wind.heading=WIND.startHeading;scheduleGust()});
+// let go of focus after each change, so Space / arrows go back to walking and jumping
+wpan.addEventListener('change',e=>e.target.blur());wpan.addEventListener('click',e=>{if(e.target.tagName==='BUTTON')e.target.blur()});
+
+/* ---------- drifting sand: thin streaks blown off nearby dune crests ----------
+   One LineSegments draw call, ~700 grains updated on the CPU. G toggles it, to compare FPS.
+   Every grain lives at a height ABOVE THE GROUND, read from the shared heightmap: it spawns at
+   ground + PART.offset (± PART.spread), hops on that height, and its drawn height eases toward
+   ground + hop at PART.follow, so it rides up over crests and dips into valleys without snapping,
+   never below the sand. Reading the heightmap means it follows any change to the dunes by itself.   */
+const PART={offset:.45,       // m above the sand a grain spawns at                    (slider)
+  spread:.3,                  // ± m of random spread around that                       (slider)
+  follow:8,                   // 1/s how tightly grains follow the ground's rise and fall (slider)
+  floor:.03,                  // m: a grain never goes lower than this above the sand
+  tint:false};                // debug: colour grains by their height above the sand    (checkbox)
+const PART0={...PART};
+const NDR=5000,NP=1200;               // one pool: slots 0..1199 crest puffs (as before), the rest storm streams
+const dPos=new Float32Array(NDR*6),dCol=new Float32Array(NDR*6);
+const P=new Float32Array(NDR*3),V=new Float32Array(NDR*3),life=new Float32Array(NDR),maxL=new Float32Array(NDR),gF=new Float32Array(NDR);
+const AG=new Float32Array(NDR),VY=new Float32Array(NDR),ST=new Uint8Array(NDR);   // ST: 1 = storm stream grain   // hop height above the sand · drawn vertical speed (for the streak)
+const dGeo=new THREE.BufferGeometry();
+dGeo.setAttribute('position',new THREE.BufferAttribute(dPos,3).setUsage(THREE.DynamicDrawUsage));
+dGeo.setAttribute('color',new THREE.BufferAttribute(dCol,3).setUsage(THREE.DynamicDrawUsage));
+const drift=new THREE.LineSegments(dGeo,new THREE.LineBasicMaterial({vertexColors:true,depthWrite:false}));
+drift.frustumCulled=false;scene.add(drift);
+let dNext=0,sNext=NP,sLive=0,spawnAcc=0,streamAcc=0,driftOn=true;
+const gH=(x,z)=>heightmap.heightAt(x,z);
+function puff(cx,cz,wx,wz){
+  // look for a crest: the top of a windward slope, with the ground dropping away just downwind
+  for(let k=0;k<12;k++){
+    const a=Math.random()*Math.PI*2,r=6+Math.random()*95,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+    const h=gH(x,z);
+    if(DUNE.running&&dune.S.on&&dune.S.eMax>0){                // dunes moving: puff where sand is really being lifted
+      if(Math.random()*dune.S.eMax>dune.erosionAt(x,z))continue}
+    else if(h<gH(x-wx*10,z-wz*10)+.3||h<gH(x+wx*6,z+wz*6)+.05)continue;   // otherwise: off crests
+    const n=7+(Math.random()*8|0);
+    for(let j=0;j<n;j++){
+      const i=dNext;dNext=(dNext+1)%NP;
+      const o=(Math.random()-.5)*6,px=x-wz*o,pz=z+wx*o;
+      ST[i]=0;AG[i]=Math.max(PART.floor,PART.offset+(Math.random()*2-1)*PART.spread);   // its own height above the sand here
+      P[i*3]=px;P[i*3+1]=gH(px,pz)+AG[i];P[i*3+2]=pz;VY[i]=0;
+      gF[i]=(.8+Math.random()*.4)*FX.uSpeed;const v=wind.speed*gF[i];       // faster in stronger wind
+      V[i*3]=wx*v;V[i*3+1]=.4+Math.random()*1.1;V[i*3+2]=wz*v;
+      maxL[i]=life[i]=(.8+Math.random()*1.6)*(.75+.5*wind.level)*FX.uLife;   // and they stay up longer: farther
+    }
+    return;
+  }
+}
+// storm stream: a ribbon of grains strung out along the wind, at a height that grows with the storm
+function stream(cx,cz,wx,wz){
+  const R=Math.min(140,Math.max(25,weather.vis*1.4)),a=Math.random()*Math.PI*2,r=6+Math.sqrt(Math.random())*(R-6);   // never right on top of you
+  const x=cx+Math.cos(a)*r-wx*R*.35,z=cz+Math.sin(a)*r-wz*R*.35;          // upwind-biased: streams pour past you
+  const n=Math.max(1,Math.round((6+Math.random()*10)*FX.uDens)),h0=.15+Math.random()**2*(.6+weather.dust*1.6);
+  for(let j=0;j<n;j++){
+    const i=sNext;sNext=sNext+1>=NDR?NP:sNext+1;sLive=Math.max(sLive,1);
+    const along=j*(.6+Math.random()*.7),side=(Math.random()-.5)*1.2,px=x+wx*along-wz*side,pz=z+wz*along+wx*side;
+    ST[i]=1;AG[i]=Math.max(PART.floor,h0+(Math.random()-.5)*.4);
+    P[i*3]=px;P[i*3+1]=gH(px,pz)+AG[i];P[i*3+2]=pz;VY[i]=0;
+    gF[i]=(.85+Math.random()*.35)*FX.uSpeed;const v=wind.speed*gF[i];
+    V[i*3]=wx*v;V[i*3+1]=(Math.random()-.5)*.3;V[i*3+2]=wz*v;
+    maxL[i]=life[i]=(2+Math.random()*2.5)*FX.uLife;
+  }
+}
+const _tc=[0,0,0];
+function updateDrift(dt,t,cx,cz){
+  const wx=wind.dirX,wz=wind.dirZ,g=wind.level,ease=1-Math.exp(-2*dt),fk=1-Math.exp(-PART.follow*dt),tint=PART.tint;
+  const tintTop=Math.max(.5,PART.offset+PART.spread+1);   // tint scale: blue on the sand ... pale at the top of a hop
+  spawnAcc+=g*g*90*dt;                                   // up to ~90 crest searches a second in a strong gust (~30 hit)
+  while(spawnAcc>=1){spawnAcc--;puff(cx,cz,wx,wz)}
+  if(FX.uOn&&FX.wOn&&weather.dust>.05){streamAcc+=FX.uRate*QUAL[FX.quality].dust*Math.pow(weather.dust,1.6)*14*dt;   // storms: streams, more as it grows
+    while(streamAcc>=1){streamAcc--;stream(cx,cz,wx,wz)}}else streamAcc=0;
+  const end=sLive>0?NDR:NP;let live=0;                 // the storm part of the pool is touched only while it has grains up
+  for(let i=0;i<end;i++){
+    const o=i*6;
+    if(i>=NP&&life[i]>0)live++;
+    if(life[i]<=0){dCol[o]=dCol[o+1]=dCol[o+2]=dCol[o+3]=dCol[o+4]=dCol[o+5]=0;continue}
+    life[i]-=dt;
+    if(ST[i])V[i*3+1]=(V[i*3+1]+(Math.random()-.5)*2.4*dt)*Math.exp(-1.2*dt);else V[i*3+1]-=1.1*dt;   // stream grains ride the air
+    V[i*3]+=(wx*wind.speed*gF[i]-V[i*3])*ease;V[i*3+2]+=(wz*wind.speed*gF[i]-V[i*3+2])*ease;   // carried by the wind as it turns
+    const x=P[i*3]+=V[i*3]*dt,z=P[i*3+2]+=V[i*3+2]*dt;
+    // the hop happens in height above the sand; landing on it, the grain skims along
+    if(!ST[i]&&DUNE.running&&dune.S.dMax>0){const st2=dune.depositAt(x,z)/dune.S.dMax;          // over settling sand: drop and fade
+      if(st2>.15){V[i*3+1]-=2.5*st2*dt;life[i]-=1.5*st2*dt}}
+    let ag=AG[i]+=V[i*3+1]*dt;if(ag<PART.floor){ag=AG[i]=PART.floor;if(V[i*3+1]<0)V[i*3+1]=0}
+    const gr=gH(x,z),y0=P[i*3+1];
+    let y=y0+(gr+ag-y0)*fk;                            // ease toward ground + hop: rides over crests, dips into hollows
+    if(y<gr+PART.floor)y=gr+PART.floor;                // but never under the sand
+    P[i*3+1]=y;VY[i]=dt>0?(y-y0)/dt:0;
+    if(DOME.inside(x,y,z)){life[i]=0;dCol[o]=dCol[o+1]=dCol[o+2]=dCol[o+3]=dCol[o+4]=dCol[o+5]=0;continue}   // no blowing sand under the dome
+    const k=(ST[i]?.16*(1+wind.gust):.28*(1+1.5*wind.gust))*FX.uSize;   // streak length: longer in gusts
+    dPos[o]=x;dPos[o+1]=y;dPos[o+2]=z;
+    dPos[o+3]=x-V[i*3]*k;dPos[o+4]=y-VY[i]*k;dPos[o+5]=z-V[i*3+2]*k;
+    const f=Math.sqrt(Math.sin(Math.PI*Math.max(0,life[i])/maxL[i]))*(ST[i]?.45+.35*g:.55+.45*g);   // fade in/out; storm dust a darker tone
+    let r=AMB.r,gg=AMB.g,b=AMB.b;
+    if(tint){rampCol((y-gr)/tintTop,_tc);r=_tc[0]/255;gg=_tc[1]/255;b=_tc[2]/255}  // debug: colour = height above the sand
+    dCol[o]=r*f;dCol[o+1]=gg*f;dCol[o+2]=b*f;          // bright head...
+    dCol[o+3]=r*f*.15;dCol[o+4]=gg*f*.15;dCol[o+5]=b*f*.15;   // ...fading toward the tail
+  }
+  sLive=live;
+  for(const a of[dGeo.attributes.position,dGeo.attributes.color]){a.updateRange.offset=0;a.updateRange.count=end*6;a.needsUpdate=true}
+  dGeo.setDrawRange(0,end*2);
+}
+
+/* ---------- footprints: a fading trail of prints, left and right, lying on the sand ---------- */
+// one instanced draw call; a ring of NPR prints, the oldest reused first, so the cost never grows
+const NPR=240,PR_LIFE=40;
+const prGeo=new THREE.PlaneGeometry(.17,.36);prGeo.rotateX(-Math.PI/2);    // toe toward local -z
+const prT=new Float32Array(NPR).fill(-1e9),prSide=new Float32Array(NPR).fill(1);
+prGeo.setAttribute('aT',new THREE.InstancedBufferAttribute(prT,1));
+prGeo.setAttribute('aSide',new THREE.InstancedBufferAttribute(prSide,1));
+const prMat=new THREE.ShaderMaterial({
+  extensions:{derivatives:true},
+  uniforms:{col:{value:AMB},now:{value:0},life:{value:PR_LIFE}},
+  vertexShader:`attribute float aT,aSide;uniform float now,life;varying vec2 vU;varying float vF,vS;
+  void main(){vU=uv;vS=aSide;vF=clamp(1.-(now-aT)/life,0.,1.);
+    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform vec3 col;varying vec2 vU;varying float vF,vS;
+  void main(){
+    vec2 p=vU*2.-1.;p.x*=vS;                                   // mirror left and right prints
+    float d=min(length((p-vec2(.1,.3))/vec2(.78,.62)),length((p-vec2(0.,-.62))/vec2(.62,.34)));   // sole + heel
+    float aw=fwidth(d);
+    float inside=1.-smoothstep(1.-aw,1.+aw,d);
+    float rim=smoothstep(.7-aw,.7+aw,d);
+    if(inside*vF<.01)discard;
+    gl_FragColor=vec4(col*rim,inside*vF);                      // black hollow with an amber rim, fading out
+  }`,
+  transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4
+});
+const prints=new THREE.InstancedMesh(prGeo,prMat,NPR);prints.frustumCulled=false;scene.add(prints);
+{const m=new THREE.Matrix4();for(let i=0;i<NPR;i++)prints.setMatrixAt(i,m)}
+// height of the drawn ground mesh itself (6 m triangles), so prints never sink under it
+function meshH(x,z){
+  const u0=Math.floor(x/STEP),v0=Math.floor(z/STEP),x0=u0*STEP,z0=v0*STEP,u=x/STEP-u0,v=z/STEP-v0;
+  const ha=H(x0,z0),hb=H(x0,z0+STEP),hc=H(x0+STEP,z0+STEP),hd=H(x0+STEP,z0);
+  return u+v<=1?ha+u*(hd-ha)+v*(hb-ha):hc+(1-u)*(hb-hc)+(1-v)*(hd-hc);
+}
+let prNext=0,prLeft=false;
+const _m=new THREE.Matrix4(),_X=new THREE.Vector3(),_Y=new THREE.Vector3(),_Z=new THREE.Vector3(),_F=new THREE.Vector3();
+function footprint(x,z,yaw,now){
+  prLeft=!prLeft;const side=prLeft?-1:1;
+  const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
+  const px=x+rx*side*.13,pz=z+rz*side*.13,e=.6;
+  _Y.set(H(px-e,pz)-H(px+e,pz),2*e,H(px,pz-e)-H(px,pz+e)).normalize();     // follow the slope
+  _F.set(fx,0,fz);_F.addScaledVector(_Y,-_F.dot(_Y)).normalize();
+  _X.crossVectors(_F,_Y);_Z.copy(_F).negate();
+  _m.makeBasis(_X,_Y,_Z).setPosition(px,meshH(px,pz)+.04,pz);
+  const i=prNext;prNext=(prNext+1)%NPR;
+  prints.setMatrixAt(i,_m);prints.instanceMatrix.needsUpdate=true;
+  prT[i]=now;prSide[i]=side;prGeo.attributes.aT.needsUpdate=true;prGeo.attributes.aSide.needsUpdate=true;
+}
+
+/* ---------- gliders: E picks up / drops, B spawns, N clears, left click throws. Black wing, thin amber edges ----------
+   A loose glider is a rigid body (a thin box): 8 corners touch the drawn ground mesh, corners push into other
+   gliders, friction, tumbling, and it rests (sleeps) when still. In the air a loose wing is a flat plate: the air
+   pushes across its face, so a thrown glider sails down instead of dropping. The glider you hold is the wing you
+   fly with: see GLIDE and glide() below.   */
+const CUBE={max:20,reach:3.4,gravity:12,friction:.6,bounce:.15,
+  windScale:1,          // loose gliders: how much wind they catch (only strong wind and gusts beat friction)
+  wake:5,               // m/s² of wind that wakes a resting glider
+  throwSpeed:11};       // m/s a left click throws the held glider forward, on top of your own speed
+const HX=1.3,HY=.05,HZ=.45,EXT=[HX,HY,HZ],BR=Math.hypot(HX,HY,HZ);   // half span, half thickness, half chord (m)
+const AREA=4*HX*HZ,EDGE=.08;                                          // face area (m²) · how much the edges catch
+const INV_I=4.5/(HX*HX+HY*HY+HZ*HZ);   // mass 1; a box's inertia averaged over its 3 axes (2/9 · Σ half²)
+const SAIL={catch:.05,  // push per m² of wing facing the wind, per (m/s)² of wind
+  gripGround:1,gripFree:4,               // how fast the push fades: holding a glider, not holding one
+  maxPush:9};                            // m/s the wind alone can push you along the ground
+/* ---- the glide: every number in one place. Sliders in the V panel write the ones marked (slider) ---- */
+const GLIDE={
+  windMul:1,           // ×  wind the glider feels, on top of the world's wind settings      (slider)
+  lift:1,              // ×  lift coefficient                                              (slider)
+  drag:1,              // ×  drag coefficient                                              (slider)
+  aoaGain:.6,          // angle-of-attack sensitivity: wing angle per radian you look up    (slider)
+  maxLoad:2,           // max lift, in multiples of gravity                                (slider)
+  maxSpeed:40,         // m/s you can never fly faster than                                 (slider)
+  airRes:.004,         // your body's air resistance, glider or not (per m/s of airspeed)   (slider)
+  gravity:14,          // m/s², whenever your feet are off the sand, jumps too (14 = before) (slider)
+  response:4,          // 1/s steering responsiveness: how fast the wing pitches and banks  (slider)
+  takeoff:1,           // ×  your ground velocity carried into the air                      (slider)
+  gust:1,              // ×  how much of each gust reaches the wing                         (slider)
+  updraft:1.1,         // ridge lift: m/s per m/s of wind, per unit of slope it climbs       (slider)
+  downdraft:.4,        // gentle sink behind crests, same units                             (slider)
+  ridgeHeight:.04,     // ridge lift grows 4% per m the slope stands above the land ~40 m round it (wind speeds up over high ground)
+  KL:.14,KD:.14,       // lift / drag per (m/s)² of airspeed, times the coefficients below
+  CLa:4.5,stall:.32,   // lift per radian of wing angle · the critical angle where the wing stalls (~18°)
+  stallSharp:.06,      // rad past the critical angle over which lift collapses (small = sharp)
+  stallRecover:11,     // m/s of airspeed you need back (by diving) before the wing answers your pull again
+  stallDive:-2.5,      // m/s: and you must actually be diving (sinking at least this fast) to recover
+  stallDrop:-.12,      // wing angle (from trim) the nose falls to while stalled
+  stallNose:.9,        // rad/s your view is pulled nose-down while stalled
+  cd0:.12,cdi:.2,      // drag at zero lift · drag that comes with lift (× CL²): glide ratio ~3 in still air
+  trim:.1,             // wing angle to the air (rad) when you look straight ahead (~6°)
+  keel:.15,            // how strongly the wing lines itself up with the air (it flies nose-first)
+  maxBank:.75,         // rad: steepest bank the wing will roll into to turn
+  bankGain:1.4,        // bank per radian between where you look and where you're flying
+  draftFade:30,        // m above the sand where rising / sinking air has faded to a third
+  runBuild:2.5,runAccel:.9,   // sprinting with a glider on the flat: up to 2.5 m/s faster, gained at .9 m/s²
+  slopeAccel:6,runMax:6,      // and downhill speeds you up (m/s² per unit of slope), up to 6 m/s extra
+  jump:5.5,            // m/s up from a jump, added to whatever the slope was already giving you
+  turn:1.3,            // rad/s that A / D turn your look (and so your bank) in the air
+  step:1/120};         // s: fixed physics step for flight, so a flight is the same at any frame rate
+const GLIDE0={...GLIDE};
+// the wing: black faces, amber outline, two ribs and a spar so it reads as a wing
+const cubeGeo=new THREE.BoxGeometry(2*HX,2*HY,2*HZ);
+const cubeEdge=(()=>{const p=[...new THREE.EdgesGeometry(cubeGeo).attributes.position.array];
+  for(const x of[-.65,0,.65])p.push(x,HY,-HZ,x,HY,HZ);p.push(-HX,HY,-HZ*.4,HX,HY,-HZ*.4);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));return g})();
+const cubeFace=new THREE.MeshBasicMaterial({color:0,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+const cubeLine=new THREE.LineBasicMaterial({color:AMB});
+const cubes=[];let held=null,sailA=0;
+const pw={x:0,z:0};     // how fast the wind (or a landing slide) is carrying you (m/s), on top of walking
+const pv={x:0,y:0,z:0}; // your whole velocity this frame (for throws and drops)
+const promptEl=document.getElementById('prompt');let flashMsg='',flashT=0;
+function flash(m){flashMsg=m;flashT=1.8}
+function spawnCube(dist=2.5){
+  if(cubes.length>=CUBE.max){flash(`max ${CUBE.max} gliders · N clears them`);return}
+  const g=new THREE.Group();g.add(new THREE.Mesh(cubeGeo,cubeFace),new THREE.LineSegments(cubeEdge,cubeLine));
+  const x=st.x-Math.sin(st.yaw)*dist,z=st.z-Math.cos(st.yaw)*dist;
+  let y=meshH(x,z)+HZ+1.2;                                      // drop it onto any glider already there
+  for(const c of cubes)if(Math.hypot(c.p.x-x,c.p.z-z)<BR*1.5)y=Math.max(y,c.p.y+.5);
+  g.position.set(x,y,z);
+  g.quaternion.setFromEuler(new THREE.Euler((Math.random()-.5)*.5,st.yaw+(Math.random()-.5)*.8,(Math.random()-.5)*.5,'YXZ'));
+  scene.add(g);
+  cubes.push({g,p:g.position,q:g.quaternion,m:new THREE.Matrix4(),v:new THREE.Vector3(),
+    w:new THREE.Vector3((Math.random()-.5)*.6,0,(Math.random()-.5)*.6),im:1,ii:INV_I,still:0,asleep:false});
+}
+function clearCubes(){for(const c of cubes)scene.remove(c.g);cubes.length=0;held=null}
+function wake(b){b.asleep=false;b.still=0}
+
+// height + normal of the drawn ground triangle under (x,z): gliders rest on what you see
+const _gn=new THREE.Vector3();
+function meshHN(x,z,n){
+  const u0=Math.floor(x/STEP),v0=Math.floor(z/STEP),x0=u0*STEP,z0=v0*STEP,u=x/STEP-u0,v=z/STEP-v0;
+  const ha=H(x0,z0),hb=H(x0,z0+STEP),hc=H(x0+STEP,z0+STEP),hd=H(x0+STEP,z0);
+  if(u+v<=1){n.set(-(hd-ha)/STEP,1,-(hb-ha)/STEP).normalize();return ha+u*(hd-ha)+v*(hb-ha)}
+  n.set(-(hc-hb)/STEP,1,-(hc-hd)/STEP).normalize();return hc+(1-u)*(hb-hc)+(1-v)*(hd-hc);
+}
+// area of a wing facing a horizontal direction: its face when tilted into it, edges otherwise
+const _M=new THREE.Matrix4();
+function faceArea(b,dx,dz){const e=_M.makeRotationFromQuaternion(b.q).elements;
+  return 4*(HY*HZ*Math.abs(e[0]*dx+e[2]*dz)+HX*HZ*Math.abs(e[4]*dx+e[6]*dz)+HX*HY*Math.abs(e[8]*dx+e[10]*dz))}
+
+// one contact: body a gets impulse +J along n at offset ra, body b (or the ground, b=null) gets -J
+const _va=new THREE.Vector3(),_vb=new THREE.Vector3(),_rv=new THREE.Vector3(),_c1=new THREE.Vector3(),_c2=new THREE.Vector3(),_t=new THREE.Vector3(),_j=new THREE.Vector3();
+let subH=1/240;
+function applyImp(b,r,jx,jy,jz){if(!b.im)return;b.v.x+=jx*b.im;b.v.y+=jy*b.im;b.v.z+=jz*b.im;
+  _j.set(jx,jy,jz);_c2.crossVectors(r,_j).multiplyScalar(b.ii);b.w.add(_c2)}
+function relVel(a,ra,b,rb){_va.crossVectors(a.w,ra).add(a.v);if(b){_vb.crossVectors(b.w,rb).add(b.v);_va.sub(_vb)}return _rv.copy(_va)}
+function contact(a,ra,b,rb,n,mu){
+  const vn=relVel(a,ra,b,rb).dot(n);if(vn>=0)return 0;
+  _c1.crossVectors(ra,n);let k=a.im+a.ii*_c1.lengthSq();
+  if(b){_c1.crossVectors(rb,n);k+=b.im+b.ii*_c1.lengthSq()}
+  if(k<=0)return 0;
+  const j=-(1+(vn<-1.5?CUBE.bounce:0))*vn/k;
+  applyImp(a,ra,n.x*j,n.y*j,n.z*j);b&&applyImp(b,rb,-n.x*j,-n.y*j,-n.z*j);
+  // friction, against the sliding part of the motion at that point
+  relVel(a,ra,b,rb);_t.copy(_rv).addScaledVector(n,-_rv.dot(n));const vt=_t.length();
+  if(vt>1e-5){_t.multiplyScalar(1/vt);
+    _c1.crossVectors(ra,_t);let kt=a.im+a.ii*_c1.lengthSq();if(b){_c1.crossVectors(rb,_t);kt+=b.im+b.ii*_c1.lengthSq()}
+    const jt=Math.min(vt/kt,mu*(j+CUBE.gravity*subH*.25));
+    applyImp(a,ra,-_t.x*jt,-_t.y*jt,-_t.z*jt);b&&applyImp(b,rb,_t.x*jt,_t.y*jt,_t.z*jt)}
+  return j;
+}
+const _r=new THREE.Vector3(),_rb=new THREE.Vector3(),_nMax=new THREE.Vector3(),_n=new THREE.Vector3();
+function corner(b,k,out){const e=b.m.elements,sx=k&1?HX:-HX,sy=k&2?HY:-HY,sz=k&4?HZ:-HZ;
+  return out.set(e[0]*sx+e[4]*sy+e[8]*sz,e[1]*sx+e[5]*sy+e[9]*sz,e[2]*sx+e[6]*sy+e[10]*sz)}
+function groundContacts(b){
+  const e=b.m.elements,low=b.p.y-(Math.abs(e[1])*HX+Math.abs(e[5])*HY+Math.abs(e[9])*HZ);
+  if(low>meshH(b.p.x,b.p.z)+1)return false;                 // clearly in the air: skip the corner tests
+  let maxD=0;
+  for(let k=0;k<8;k++){
+    corner(b,k,_r);const d=meshHN(b.p.x+_r.x,b.p.z+_r.z,_gn)-(b.p.y+_r.y);
+    if(d<=0)continue;
+    contact(b,_r,null,null,_gn,CUBE.friction);
+    if(d>maxD){maxD=d;_nMax.copy(_gn)}
+  }
+  if(maxD>0)b.p.addScaledVector(_nMax,maxD*.8);
+  return maxD>0;
+}
+// a's corners that are inside b: push them out through b's nearest face
+function cornersInto(a,b){
+  const e=b.m.elements;
+  for(let k=0;k<8;k++){
+    corner(a,k,_r);const dx=a.p.x+_r.x-b.p.x,dy=a.p.y+_r.y-b.p.y,dz=a.p.z+_r.z-b.p.z;
+    const l0=e[0]*dx+e[1]*dy+e[2]*dz,l1=e[4]*dx+e[5]*dy+e[6]*dz,l2=e[8]*dx+e[9]*dy+e[10]*dz;
+    const p0=HX-Math.abs(l0),p1=HY-Math.abs(l1),p2=HZ-Math.abs(l2);
+    if(p0<=0||p1<=0||p2<=0)continue;
+    const ax=p0<p1&&p0<p2?0:p1<p2?1:2,pen=[p0,p1,p2][ax],sg=Math.sign([l0,l1,l2][ax])||1;
+    _n.set(e[ax*4]*sg,e[ax*4+1]*sg,e[ax*4+2]*sg);
+    _rb.set(dx,dy,dz);a.touch=b.touch=true;
+    // a resting glider acts as solid ground until something hits it hard enough to wake it
+    if(b.asleep){const j=contact(a,_r,null,null,_n,.5);a.p.addScaledVector(_n,pen*.8*a.im);if(j>.6)wake(b);continue}
+    if(a.asleep){_n.negate();const j=contact(b,_rb,null,null,_n,.5);b.p.addScaledVector(_n,pen*.8*b.im);if(j>.6)wake(a);continue}
+    contact(a,_r,b,_rb,_n,.5);
+    const s=a.im+b.im;if(s>0){a.p.addScaledVector(_n,pen*.8*a.im/s);b.p.addScaledVector(_n,-pen*.8*b.im/s)}
+  }
+}
+// the pyramid is solid for gliders too (checked at the glider's centre)
+function pyrPushCube(b){
+  let[lx,lz]=pyrLocal(b.p.x,b.p.z);
+  const R=PB*Math.max(0,1-(b.p.y-HY-(flatY-SINK))/PH)+HZ;
+  if(Math.max(Math.abs(lx),Math.abs(lz))>=R)return;
+  let nx,nz;
+  if(Math.abs(lx)>Math.abs(lz)){const s=Math.sign(lx);lx=s*R;nx=s*PC;nz=-s*PS}else{const s=Math.sign(lz);lz=s*R;nx=s*PS;nz=s*PC}
+  b.p.x=PX+lx*PC+lz*PS;b.p.z=PZ-lx*PS+lz*PC;
+  const vn=b.v.x*nx+b.v.z*nz;if(vn<0){b.v.x-=nx*vn*1.2;b.v.z-=nz*vn*1.2}
+}
+// air on a loose wing: a flat plate. The air moving past pushes mostly across its face, a little along its edges
+function windOnCube(b,h){
+  const e=b.m.elements,nx=e[4],ny=e[5],nz=e[6];
+  const wa=DOME.inside(b.p.x,b.p.y,b.p.z)?0:wind.air;   // sheltered under the dome
+  const rx=wind.dirX*wa-b.v.x,ry=-b.v.y,rz=wind.dirZ*wa-b.v.z,rm=Math.hypot(rx,ry,rz);
+  const rn=rx*nx+ry*ny+rz*nz,c=CUBE.windScale*SAIL.catch,kn=c*AREA*rn*rm,ke=c*EDGE*rm;
+  const fx=nx*kn+(rx-nx*rn)*ke,fy=ny*kn+(ry-ny*rn)*ke,fz=nz*kn+(rz-nz*rn)*ke;
+  b.v.x+=fx*h;b.v.y+=fy*h;b.v.z+=fz*h;
+  return Math.hypot(fx,fy,fz);
+}
+
+/* ---------- glider controller: the whole flight model, as one module ----------
+   Reads:  wind.*      the shared wind (never writes it); the glider feels it × GLIDE.windMul, gusts × GLIDE.gust
+           heightmap   dune slopes for rising air (windward faces) and sinking air (behind crests)
+           takeoff()   the player's measured velocity on the last frame on the sand, from the movement code
+   Owns:   fly (velocity in the air, the wing's attitude) and air (what the wing feels, for HUDs)
+   States: walk · run (building speed) · takeoff · glide · stall · fall (no lift / let go) · land
+   Forces, per unit mass, on a fixed 120 Hz step:
+     lift  ⟂ airflow, ∝ airspeed² × CL(angle of attack), tilted by the bank (that's how you turn)
+     drag  against the airflow, ∝ airspeed² × CD;  keel: lines the wing up with the air
+     body  your own air resistance;  gravity  always
+   Headwind / tailwind / crosswind / updraft / downdraft are not special cases: they are just the
+   airflow = your velocity − the moving air, and every force follows from it.   */
+const fly={on:false,vx:0,vy:0,vz:0,psi:0,aoa:.1,theta:0,bank:0,acc:0,t:0,state:'walk',landT:0,stalled:false,stallT:0,run:0};
+const air={speed:0,aoa:0,up:0,liftUp:0,ratio:0,agl:0,gamma:0,stalled:false,wx:0,wz:0,ws:0,head:0,cross:0};
+const angDiff=(a,b)=>{let d=(a-b)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return d};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// the wind as the wing feels it: the steady part plus GLIDE.gust of the gust part, × GLIDE.windMul
+function gliderWind(){
+  const base=Math.min(wind.air,wind.strength*WIND.speedFull),gusty=Math.max(0,wind.air-base);
+  air.ws=GLIDE.windMul*(base+GLIDE.gust*gusty);air.wx=wind.dirX*air.ws;air.wz=wind.dirZ*air.ws;
+  if(domeIn&&DOME.inside(st.x,feet+1,st.z)){air.ws=air.wx=air.wz=0}   // sheltered
+}
+// vertical air: wind climbing the dune slope just upwind of you rises; wind dropping off a crest sinks
+// ridge lift: wind meeting a windward slope is pushed up; the air above you rose off the face just upwind of you.
+// More with stronger wind, steeper slopes and higher ground (slope + height both from the shared heightmap).
+// Lee sides: a gentle sink. Fades with height above the sand.
+function draft(x,z,agl){
+  if(air.ws<.05)return 0;
+  const hm=heightmap,dx=wind.dirX,dz=wind.dirZ,back=10+Math.max(0,agl),s=15,fade=Math.exp(-Math.max(0,agl)/GLIDE.draftFade);
+  const px=x-dx*back,pz=z-dz*back;
+  const sl=(hm.heightAt(px+dx*s,pz+dz*s)-hm.heightAt(px-dx*s,pz-dz*s))/(2*s);
+  if(sl<=0)return air.ws*sl*GLIDE.downdraft*fade;
+  const rel=hm.heightAt(px,pz)-(hm.heightAt(px+40,pz)+hm.heightAt(px-40,pz)+hm.heightAt(px,pz+40)+hm.heightAt(px,pz-40))/4;
+  return air.ws*sl*GLIDE.updraft*(1+Math.max(0,rel)*GLIDE.ridgeHeight)*fade;
+}
+// all air forces at one moment, as acceleration into out[0..2]. wing=false: just your body (no lift at all)
+function airForces(x,z,agl,vx,vy,vz,wing,out){
+  const G=GLIDE,up=draft(x,z,agl);
+  const ax=vx-air.wx,ay=vy-up,az=vz-air.wz,V=Math.hypot(ax,ay,az),iV=1/Math.max(V,1e-3);
+  const b=G.airRes*V;out[0]=-ax*b;out[1]=-ay*b;out[2]=-az*b;     // body drag, glider or not
+  air.speed=V;air.up=up;air.agl=agl;
+  if(!wing){air.ratio=0;air.liftUp=0;air.stalled=false;return}
+  const psi=fly.psi,a=fly.aoa,A=Math.abs(a);
+  const fx=-Math.sin(psi),fz=-Math.cos(psi),rx=Math.cos(psi),rz=-Math.sin(psi);
+  const vf=ax*fx+az*fz,vr=ax*rx+az*rz;
+  air.gamma=Math.atan2(ay,Math.max(.5,Math.abs(vf)));
+  let CL,CD;
+  if(A<=G.stall){CL=G.CLa*a;CD=G.cd0+G.cdi*CL*CL}
+  else{const k=Math.min(1,(A-G.stall)/G.stallSharp),s2=Math.sin(a);  // past the critical angle: lift drops sharply, drag soars
+    CL=(1-k)*G.CLa*G.stall*Math.sign(a)+k*.7*Math.sin(2*a);CD=G.cd0+G.cdi*CL*CL+1.3*s2*s2*k}
+  const fb=clamp(vf*iV/.3,0,1);CL*=fb;CD+=1-fb;                    // air from behind or the side: no lift, just drag
+  CL*=G.lift;CD*=G.drag;
+  // lift: ⟂ the airflow, in the wing's plane, rolled by the bank.  n0 = right × airflow (|n0| ≈ V)
+  let L=G.KL*V*CL;const Lm=G.maxLoad*G.gravity*iV;L=clamp(L,-Lm,Lm);
+  const n0x=-rz*ay,n0y=rz*ax-rx*az,n0z=rx*ay;
+  const sx=(ay*n0z-az*n0y)*iV,sy=(az*n0x-ax*n0z)*iV,sz=(ax*n0y-ay*n0x)*iV;   // airfloŵ × n0: points right
+  const cb=Math.cos(fly.bank),sb=Math.sin(fly.bank);
+  const lx=(n0x*cb-sx*sb)*L,ly=(n0y*cb-sy*sb)*L,lz=(n0z*cb-sz*sb)*L;
+  const D=G.KD*V*CD,kl=G.keel*V*vr;
+  out[0]+=lx-ax*D-rx*kl;out[1]+=ly-ay*D;out[2]+=lz-az*D-rz*kl;
+  air.aoa=a;air.stalled=fly.stalled||A>G.stall;air.liftUp=ly;air.ratio=ly/Math.max(.1,G.gravity);
+}
+// the wing's attitude: angle of attack from your look, heading follows the airflow, bank steers toward your look
+function attitude(h){
+  const G=GLIDE,k=1-Math.exp(-G.response*h);
+  let want=G.trim+clamp(st.pitch,-.75,.8)*G.aoaGain;
+  // stall: once past the critical angle the nose drops and stays down (you can't pull up) until you've dived
+  // back to stallRecover airspeed; your view is pulled down with it
+  if(fly.on&&held){
+    if(!fly.stalled&&Math.abs(fly.aoa)>G.stall){fly.stalled=true;fly.stallT=0}
+    if(fly.stalled){fly.stallT+=h;
+      if(fly.stallT>.6&&air.speed>=G.stallRecover&&(fly.vy<=G.stallDive||fly.stallT>2.5)&&want<G.stall)fly.stalled=false;
+      else{want=Math.min(want,G.trim+G.stallDrop);if(st.pitch>-.45)st.pitch=Math.max(-.45,st.pitch-G.stallNose*h)}}
+  }else fly.stalled=false;
+  fly.aoa+=(want-fly.aoa)*k;
+  if(fly.on&&held){
+    const hx=fly.vx-air.wx,hz=fly.vz-air.wz;
+    if(hx*hx+hz*hz>1)fly.psi+=angDiff(Math.atan2(-hx,-hz),fly.psi)*(1-Math.exp(-6*h));   // flies nose-first into the air
+    const want=clamp(angDiff(st.yaw,fly.psi)*G.bankGain,-G.maxBank,G.maxBank);
+    fly.bank+=(want-fly.bank)*k;
+  }else{fly.psi+=angDiff(st.yaw,fly.psi)*k;fly.bank+=(0-fly.bank)*k}
+  fly.theta+=((fly.on&&held?air.gamma:0)+fly.aoa-fly.theta)*k;           // drawn: along your path, plus that angle
+}
+const _fa=[0,0,0];
+// one fixed physics step in the air: forces → velocity → position; touching the sand ends the flight
+function flyStep(h){
+  gliderWind();attitude(h);
+  const g0=H(st.x,st.z);
+  airForces(st.x,st.z,feet-g0,fly.vx,fly.vy,fly.vz,!!held,_fa);
+  fly.vx+=_fa[0]*h;fly.vy+=(_fa[1]-GLIDE.gravity)*h;fly.vz+=_fa[2]*h;
+  const V=Math.hypot(fly.vx,fly.vy,fly.vz);if(V>GLIDE.maxSpeed){const s=GLIDE.maxSpeed/V;fly.vx*=s;fly.vy*=s;fly.vz*=s}
+  st.x+=fly.vx*h;st.z+=fly.vz*h;feet+=fly.vy*h;fly.t+=h;
+  const g=H(st.x,st.z);
+  return feet<g||feet<=g&&fly.vy<=0;
+}
+const glider={
+  // leave the ground with the velocity you actually had (× takeoff) plus the jump
+  takeoff(vx,vy,vz,jumped){
+    fly.on=true;fly.t=0;fly.acc=0;
+    fly.vx=vx*GLIDE.takeoff;fly.vz=vz*GLIDE.takeoff;fly.vy=vy+(jumped?GLIDE.jump:0);
+    const hx=fly.vx-air.wx,hz=fly.vz-air.wz;if(hx*hx+hz*hz>1)fly.psi=Math.atan2(-hx,-hz);
+  },
+  // advance by dt in fixed steps; returns true on touchdown
+  update(dt){
+    fly.acc=Math.min(fly.acc+dt,.25);
+    while(fly.acc>=GLIDE.step-1e-9){fly.acc-=GLIDE.step;if(flyStep(GLIDE.step)){fly.on=false;return true}}
+    return false;
+  },
+  // on the sand: keep the wing's attitude moving and say what it would lift right now (HUD, "potential lift")
+  ground(dt,vx,vz){
+    gliderWind();attitude(dt);
+    if(held)airForces(st.x,st.z,0,vx,0,vz,true,_fa);else{air.ratio=0;air.speed=Math.hypot(vx-air.wx,vz-air.wz)}
+  },
+  // sprinting with a glider builds speed: a little on the flat, a lot downhill; uphill and stopping bleed it.
+  // Returns the extra m/s on top of the normal 9 m/s sprint.
+  runBoost(dt,run,forward){
+    const G=GLIDE;
+    if(held&&!fly.on&&run&&forward){
+      const dx=-Math.sin(st.yaw),dz=-Math.cos(st.yaw),sl=(heightmap.heightAt(st.x+dx*2,st.z+dz*2)-heightmap.heightAt(st.x-dx*2,st.z-dz*2))/4;
+      fly.run+=((fly.run<G.runBuild?G.runAccel:0)-G.slopeAccel*sl)*dt;
+      if(sl>=0&&fly.run>G.runBuild)fly.run-=1.5*dt;
+      fly.run=clamp(fly.run,-3,G.runMax);
+    }else fly.run+=(0-fly.run)*(1-Math.exp(-3*dt));
+    return fly.run;
+  },
+  // in the air, A / D turn your look and the wing banks after it
+  steer(dt,turnIn){if(held&&turnIn)st.yaw+=turnIn*GLIDE.turn*dt},
+  // on the sand, the held glider catches the wind and pushes you (drag of the air past you, against your grip)
+  groundPush(dt){
+    sailA=0;
+    if(held){
+      const rx=air.wx-pw.x,rz=air.wz-pw.z,rm=Math.hypot(rx,rz);
+      const k=SAIL.catch*faceArea(held,wind.dirX,wind.dirZ)*rm;
+      sailA=k*rm;pw.x+=rx*k*dt;pw.z+=rz*k*dt;
+    }
+    const f=Math.exp(-(held?SAIL.gripGround:SAIL.gripFree)*dt);pw.x*=f;pw.z*=f;
+    const m=Math.hypot(pw.x,pw.z);if(m>SAIL.maxPush){pw.x*=SAIL.maxPush/m;pw.z*=SAIL.maxPush/m}
+    st.x+=pw.x*dt;st.z+=pw.z*dt;
+  },
+  // head/tail/crosswind relative to where you're going (or facing, when still): + head, + from the left
+  relate(vx,vz){
+    let m=Math.hypot(vx,vz),dx=vx/m,dz=vz/m;if(!(m>.5)){dx=-Math.sin(st.yaw);dz=-Math.cos(st.yaw)}
+    air.head=-(air.wx*dx+air.wz*dz);air.cross=air.wx*dz-air.wz*dx;
+  },
+  state(onGround,run,speed){
+    if(fly.on)return fly.t<.3?'takeoff':!held?'fall':fly.stalled||air.stalled?'stall':air.ratio<.5?'fall':'glide';
+    if(fly.landT>0)return'land';
+    return held&&run&&speed>9.5?'run':'walk';
+  }
+};
+
+// the held glider: above and a little ahead of your head, pitched and banked like the wing
+const _hq=new THREE.Quaternion(),_he=new THREE.Euler(0,0,0,'YXZ'),_pq=new THREE.Quaternion(),_hp=new THREE.Vector3();
+function poseHeld(dt,t,eyeY){
+  const b=held,fx=-Math.sin(fly.psi),fz=-Math.cos(fly.psi),fl=reduce?0:Math.sin(t*9)*.04*wind.gust;
+  _hp.copy(b.p);
+  b.p.set(st.x+fx*1.05,eyeY+.62,st.z+fz*1.05);
+  const gy=meshH(b.p.x,b.p.z)+HZ;if(b.p.y<gy)b.p.y=gy;
+  b.v.subVectors(b.p,_hp).multiplyScalar(1/Math.max(dt,1e-3));
+  if(b.v.lengthSq()>60*60)b.v.set(pv.x,pv.y,pv.z);                       // just picked up: don't fling it later
+  _pq.copy(b.q);
+  b.q.setFromEuler(_he.set(fly.theta,fly.psi,fly.bank+fl));
+  _pq.invert().premultiply(b.q);const s=(_pq.w<0?-2:2)/Math.max(dt,1e-3);b.w.set(_pq.x*s,_pq.y*s,_pq.z*s);
+  b.m.makeRotationFromQuaternion(b.q);
+}
+function aimedCube(){
+  const cp=Math.cos(st.pitch),dx=-Math.sin(st.yaw)*cp,dy=Math.sin(st.pitch),dz=-Math.cos(st.yaw)*cp,o=cam.position;
+  let best=null,bd=CUBE.reach;
+  for(const b of cubes){
+    if(b===held)continue;
+    const e=_M.makeRotationFromQuaternion(b.q).elements;let t0=-Infinity,t1=Infinity;
+    for(let i=0;i<3&&t0<=t1;i++){
+      const ax=e[i*4],ay=e[i*4+1],az=e[i*4+2],po=ax*(o.x-b.p.x)+ay*(o.y-b.p.y)+az*(o.z-b.p.z),dd=ax*dx+ay*dy+az*dz,h=EXT[i]+.06;
+      if(Math.abs(dd)<1e-8){if(Math.abs(po)>h)t0=Infinity;continue}
+      let a=(-h-po)/dd,c=(h-po)/dd;if(a>c)[a,c]=[c,a];t0=Math.max(t0,a);t1=Math.min(t1,c);
+    }
+    if(t0<=t1&&t1>0&&Math.max(t0,0)<bd){bd=Math.max(t0,0);best=b}
+  }
+  return best;
+}
+function release(b){b.im=1;b.ii=INV_I;wake(b)}
+function toggleHold(){
+  if(held){const b=held;held=null;release(b);return}                  // drop: keeps your speed and its swing
+  const b=aimedCube();if(!b)return;
+  held=b;wake(b);b.im=b.ii=0;
+  fly.psi=st.yaw;fly.aoa=GLIDE.trim+clamp(st.pitch,-.75,.8)*GLIDE.aoaGain;fly.theta=fly.aoa;fly.bank=0;
+}
+function throwHeld(){
+  if(!held)return;const b=held;held=null;release(b);
+  const cp=Math.cos(st.pitch),T=CUBE.throwSpeed;
+  b.v.set(pv.x-Math.sin(st.yaw)*cp*T,pv.y+Math.sin(st.pitch)*T+1.5,pv.z-Math.cos(st.yaw)*cp*T);
+  b.w.set((Math.random()-.5)*.6,(Math.random()-.5)*1.2,(Math.random()-.5)*.6);
+}
+function updateCubes(dt,t,wvx,wvz){
+  if(flashT>0)flashT-=dt;
+  if(!cubes.length){promptEl.classList.toggle('on',flashT>0);promptEl.textContent=flashMsg;return}
+  // you shove loose gliders you walk into (flat ones you just step over)
+  const pvx=wvx+pw.x,pvz=wvz+pw.z,ps=Math.hypot(pvx,pvz),RR=.35+HZ*1.15;
+  for(const b of cubes){
+    if(b===held)continue;
+    const dx=b.p.x-st.x,dz=b.p.z-st.z,d=Math.hypot(dx,dz);
+    if(d>=RR||d<1e-4||b.p.y-HY>feet+1.9-.9*crouchK||b.p.y+HZ<feet+.3)continue;
+    const nx=dx/d,nz=dz/d;b.p.x+=nx*(RR-d);b.p.z+=nz*(RR-d);
+    const vn=b.v.x*nx+b.v.z*nz,want=Math.max(1,ps);if(vn<want){b.v.x+=nx*(want-vn);b.v.z+=nz*(want-vn)}
+    wake(b);
+  }
+  const N=4,h=subH=dt/N;
+  for(let s=0;s<N;s++){
+    for(const b of cubes){
+      if(b===held)continue;                           // posed each frame by poseHeld
+      if(b.asleep){
+        if(wind.air>4&&!DOME.inside(b.p.x,b.p.y,b.p.z)&&CUBE.windScale*SAIL.catch*faceArea(b,wind.dirX,wind.dirZ)*wind.air**2>CUBE.wake)wake(b);else continue}
+      b.v.y-=CUBE.gravity*h;b.wA=windOnCube(b,h);
+      b.v.multiplyScalar(1-.05*h);b.w.multiplyScalar(1-.6*h);
+      b.p.addScaledVector(b.v,h);
+      _pq.set(b.w.x*h*.5,b.w.y*h*.5,b.w.z*h*.5,0).multiply(b.q);
+      b.q.set(b.q.x+_pq.x,b.q.y+_pq.y,b.q.z+_pq.z,b.q.w+_pq.w).normalize();
+      b.m.makeRotationFromQuaternion(b.q);
+    }
+    for(const b of cubes){
+      if(b===held||b.asleep)continue;
+      b.touch=groundContacts(b);pyrPushCube(b);domePushCube(b);
+    }
+    for(let i=0;i<cubes.length;i++)for(let j=i+1;j<cubes.length;j++){
+      const a=cubes[i],b=cubes[j];if(a.asleep&&b.asleep)continue;
+      const d2=a.p.distanceToSquared(b.p);if(d2>(2*BR)**2)continue;
+      cornersInto(a,b);cornersInto(b,a);
+      // centres almost on top of each other: corners alone can miss it, so push the centres apart
+      if(d2<(HZ*.8)**2){
+        const d=Math.sqrt(d2)||1e-3,s=a.im+b.im;_n.subVectors(a.p,b.p).multiplyScalar(1/d);if(d2<1e-6)_n.set(0,1,0);
+        if(s>0){const pen=HZ*.8-d;a.p.addScaledVector(_n,pen*a.im/s);b.p.addScaledVector(_n,-pen*b.im/s)}
+        _r.set(0,0,0);_rb.set(0,0,0);contact(a,_r,b,_rb,_n,.3);if(a.asleep)wake(a);if(b.asleep)wake(b);
+      }
+    }
+    // rest when still and touching something (ground or another glider), so piles cost nothing
+    for(const b of cubes){
+      if(b===held||b.asleep)continue;
+      if(b.touch&&b.v.lengthSq()<.25){const f=1-3*h;b.v.multiplyScalar(f);b.w.multiplyScalar(f)}   // settle slow contacts
+      if(b.touch&&b.v.lengthSq()<.03&&b.w.lengthSq()<.08&&b.wA<CUBE.wake){if((b.still+=h)>.3){b.asleep=true;b.v.set(0,0,0);b.w.set(0,0,0)}}
+      else b.still=0;
+    }
+  }
+  const aim=held?null:aimedCube();
+  promptEl.textContent=flashT>0?flashMsg:held?'E  drop  ·  click  throw':aim?'E  pick up':'';
+  promptEl.classList.toggle('on',!!promptEl.textContent);
+}
+
+/* ---------- player ---------- */
+const st={x:SPAWN.x,z:SPAWN.z,yaw:Math.atan2(-DOME.dn[0],-DOME.dn[2]),pitch:.05};   // inside the shelter, facing its doorway
+let vy=0,feet=H(st.x,st.z),onGround=true,bob=0,landDip=0,camRoll=0;
+const slide={x:0,z:0},gv={x:0,y:0,z:0};   // landing slide · your velocity on the last frame on the sand
+const keys={};
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'||(e.ctrlKey&&started&&!/^(Key[CVXZ]|KeyR)$/.test(e.code)))e.preventDefault();if(e.code==='Tab'){e.preventDefault();if(!e.repeat)setInsp(true)}if(e.code==='KeyM')toggleSound();if(e.code==='KeyG'){driftOn=!driftOn;drift.visible=driftOn}
+  if(e.repeat)return;
+  if(e.code==='KeyZ'&&started&&!paused)zCrouch=!zCrouch;
+  if(e.code==='KeyE')toggleHold();if(e.code==='KeyB')spawnCube();if(e.code==='KeyN')clearCubes();if(e.code==='KeyK')toggleMap();
+  if(e.code==='KeyV'){if(wdbgOn)closeDbg();else openDbg(paused&&!exited?'pause':'game')}
+  if(wdbgOn&&(e.code==='Equal'||e.code==='Minus')){const i=TSTEPS.indexOf(wind.timeScale)+(e.code==='Equal'?1:-1);wind.timeScale=TSTEPS[Math.max(0,Math.min(TSTEPS.length-1,i))]}});
+addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Tab')setInsp(false)});
+// middle mouse: hold to crouch, like Ctrl. While playing, the browser's own middle click (auto-scroll, paste) is blocked
+addEventListener('mousedown',e=>{if(e.button!==1||!started)return;e.preventDefault();if(!paused)keys.MouseMiddle=1},true);
+addEventListener('mouseup',e=>{if(e.button!==1)return;keys.MouseMiddle=0;if(started)e.preventDefault()},true);
+addEventListener('auxclick',e=>{if(e.button===1&&started)e.preventDefault()},true);
+// Ctrl+W is the browser's close-tab shortcut and a page can't block it: while crouching, ask before leaving
+addEventListener('beforeunload',e=>{if(started&&(keys.ControlLeft||keys.ControlRight)){e.preventDefault();e.returnValue=''}});
+/* crouch: hold Ctrl. crouchK eases 0 (standing) to 1 (crouched); eye 2 m -> 1 m, body 1.9 m -> 1 m */
+let crouchK=0,zCrouch=false;                    // Z: crouch stays on until Z again, or a jump
+function headroomBlocked(){                       // a glider resting above you stops you standing up
+  const RR=.35+HZ*1.15;                           // anything between crouched head height and standing head height
+  for(const b of cubes){if(b===held)continue;
+    if(Math.hypot(b.p.x-st.x,b.p.z-st.z)<RR&&b.p.y-HY>=feet+.9&&b.p.y-HY<feet+1.95)return true}
+  return false}
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0;setInsp(false)});
+
+const intro=document.getElementById('intro');
+let locked=false,started=false;
+function begin(){
+  intro.classList.add('off');started=true;startSound();
+  if(matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}
+}
+intro.addEventListener('click',begin);
+cv.addEventListener('click',()=>{if(started&&!locked&&!wdbgOn&&matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}});
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===cv);
+/* ---------- Esc menu: opens whenever the mouse is released, pauses the game ---------- */
+let paused=false,exited=false;
+const escEl=document.getElementById('esc'),exitEl=document.getElementById('exitScr'),toastEl=document.getElementById('toast');
+function showMenu(on){escEl.classList.toggle('on',on);document.getElementById('mConfirm').hidden=true;if(on)document.getElementById('mResume').focus()}
+function setPaused(p){paused=p;for(const k in keys)keys[k]=0;try{ac&&(p?ac.suspend():ac.resume())}catch(e){}}
+function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove('on'),1600)}
+function relock(){if(matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}else{showMenu(false);setPaused(false)}}
+/* debug menu: opening it frees the mouse for its controls; while it is open the pause menu never appears */
+let dbgFrom='game';
+function openDbg(from){
+  dbgFrom=from;wdbgOn=true;wdbgEl.classList.add('on');
+  if(from==='pause')showMenu(false);
+  if(document.pointerLockElement)document.exitPointerLock();
+}
+function closeDbg(){
+  wdbgOn=false;wdbgEl.classList.remove('on');wind.timeScale=1;
+  if(dbgFrom==='pause'&&paused&&!exited)showMenu(true);         // opened from Settings: back to the pause menu
+}                                                                // opened in game: click the scene to look again
+document.addEventListener('pointerlockchange',()=>{
+  if(locked){showMenu(false);setPaused(false);dbgFrom='game'}      // clicking back in (or Resume) closes it
+  else if(started&&!exited&&!wdbgOn){setPaused(true);showMenu(true)}});
+addEventListener('keydown',e=>{if(e.code!=='Escape'||exited)return;
+  if(wdbgOn)closeDbg();
+  else if(paused&&!escEl.classList.contains('on'))showMenu(true)});
+document.getElementById('mResume').addEventListener('click',relock);
+document.getElementById('mSave').addEventListener('click',()=>saveGame());
+document.getElementById('mSettings').addEventListener('click',()=>openDbg('pause'));
+document.getElementById('mNew').addEventListener('click',()=>{document.getElementById('mConfirm').hidden=false;document.getElementById('mNo').focus()});
+document.getElementById('mNo').addEventListener('click',()=>{document.getElementById('mConfirm').hidden=true});
+document.getElementById('mYes').addEventListener('click',()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.reload()});
+document.getElementById('mExit').addEventListener('click',()=>{exited=true;setPaused(true);showMenu(false);exitEl.classList.add('on');exitEl.focus()});
+function backFromExit(){exited=false;exitEl.classList.remove('on');applySave(readSave());relock()}
+exitEl.addEventListener('click',backFromExit);exitEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')backFromExit()});
+document.addEventListener('mousemove',e=>{if(locked){if(inspOn)orbit(e.movementX,e.movementY);else look(e.movementX,e.movementY,.0022)}});
+cv.addEventListener('mousedown',e=>{if(e.button===0&&locked&&held&&!inspOn)throwHeld()});      // left click throws
+addEventListener('wheel',e=>{if(!inspOn)return;e.preventDefault();orb.td=clamp(orb.td*Math.exp(e.deltaY*.0012),40,900)},{passive:false});
+function look(dx,dy,k){st.yaw-=dx*k;st.pitch=Math.max(-1.45,Math.min(1.45,st.pitch-dy*k))}
+
+// drag-look and touch joystick
+const joy=document.getElementById('joy'),knob=joy.firstElementChild;
+let jx=0,jy=0,joyId=null,lookId=null,lx=0,ly=0,j0x=0,j0y=0;
+cv.addEventListener('pointerdown',e=>{
+  if(!started)return;
+  if(e.pointerType==='touch'&&e.clientX<innerWidth*.45&&joyId===null){joyId=e.pointerId;j0x=e.clientX;j0y=e.clientY}
+  else if(!locked&&lookId===null){lookId=e.pointerId;lx=e.clientX;ly=e.clientY}
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerId===joyId){let dx=e.clientX-j0x,dy=e.clientY-j0y;const m=Math.hypot(dx,dy),r=50;if(m>r){dx*=r/m;dy*=r/m}jx=dx/r;jy=dy/r;knob.style.transform=`translate(${dx}px,${dy}px)`}
+  else if(e.pointerId===lookId){if(inspOn)orbit(e.clientX-lx,e.clientY-ly);else look(e.clientX-lx,e.clientY-ly,e.pointerType==='touch'?.005:.004);lx=e.clientX;ly=e.clientY}
+});
+const up=e=>{if(e.pointerId===joyId){joyId=null;jx=jy=0;knob.style.transform=''}if(e.pointerId===lookId)lookId=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+/* ---------- sound: wind + sand steps ---------- */
+let ac=null,master=null,muted=false,stepGain=null,noiseBuf=null,windGain=null,windBP=null,humGain=null,sndT=0;
+// two volume buses under master: music = the pyramid's hum (the only tonal layer), effects = wind, steps, glide rush
+let musicBus=null,sfxBus=null,rushGain=null,rushBP=null;const VOL={music:1,sfx:1};
+function startSound(){
+  if(ac)return;
+  try{
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    master=ac.createGain();master.gain.value=muted?0:.5;master.connect(ac.destination);
+    musicBus=ac.createGain();musicBus.gain.value=VOL.music;musicBus.connect(master);
+    sfxBus=ac.createGain();sfxBus.gain.value=VOL.sfx;sfxBus.connect(master);
+    noiseBuf=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);
+    const d=noiseBuf.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=(b+.02*(Math.random()*2-1))/1.02;d[i]=b*3.5}
+    const src=ac.createBufferSource();src.buffer=noiseBuf;src.loop=true;
+    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=.8;
+    const wg=windGain=ac.createGain();wg.gain.value=.2;windBP=bp;
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.07;lg.gain.value=260;lfo.connect(lg);lg.connect(bp.frequency);
+    src.connect(bp);bp.connect(wg);wg.connect(sfxBus);src.start();lfo.start();
+    // air rushing past while you glide: rises with airspeed, silent on the ground
+    const rs=ac.createBufferSource();rs.buffer=noiseBuf;rs.loop=true;rushBP=ac.createBiquadFilter();rushBP.type='bandpass';rushBP.frequency.value=700;rushBP.Q.value=.6;
+    rushGain=ac.createGain();rushGain.gain.value=0;rs.connect(rushBP);rushBP.connect(rushGain);rushGain.connect(sfxBus);rs.start(0,1.3);
+    // the pyramid's hum: a low drone of slightly detuned tones, gently pulsing, silent until you get close
+    humGain=ac.createGain();humGain.gain.value=0;
+    const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;
+    const trem=ac.createGain();trem.gain.value=.8;
+    const tl=ac.createOscillator(),tg=ac.createGain();tl.frequency.value=.17;tg.gain.value=.2;tl.connect(tg);tg.connect(trem.gain);tl.start();
+    for(const[f,a,ty]of[[55,.5,'sine'],[55.4,.4,'sine'],[82.5,.18,'sine'],[110,.22,'triangle'],[165.3,.06,'triangle']]){
+      const o=ac.createOscillator(),og=ac.createGain();o.type=ty;o.frequency.value=f;og.gain.value=a;o.connect(og);og.connect(lp);o.start();
+    }
+    lp.connect(trem);trem.connect(humGain);humGain.connect(musicBus);
+    ac.resume&&ac.resume();
+  }catch(e){ac=null}
+}
+function step(run){
+  if(!ac||muted)return;
+  const s=ac.createBufferSource();s.buffer=noiseBuf;
+  const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=1400+Math.random()*900;
+  const g=ac.createGain(),t=ac.currentTime;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((run?.5:.32)*(1-.65*crouchK),t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);
+  s.connect(f);f.connect(g);g.connect(sfxBus);s.start(t,Math.random()*3,.25);
+}
+// called every frame; nudges the wind with the same gusts that blow the sand, and the hum with distance
+function updateSound(t){
+  if(!ac||t-sndT<.1)return;sndT=t;
+  const now=ac.currentTime;
+  const shel=domeIn&&DOME.inside(st.x,feet+1,st.z)?.35:1;   // muffled under the dome
+  windGain.gain.setTargetAtTime(((ctl.on?.08:0)+.24*wind.strength+.3*wind.gust)*shel,now,.5);       // swells with strength, more in gusts
+  windBP.frequency.setTargetAtTime((300+260*wind.strength+340*wind.gust)*(shel<1?.6:1),now,.8);  // and gets brighter
+  const d=Math.max(0,Math.hypot(st.x-PX,st.z-PZ)-PB),k=Math.max(0,1-d/950);
+  humGain.gain.setTargetAtTime(.2*k*k,now,.6);                  // silent at the start, grows as you close in
+  const r=fly.on?Math.min(1,air.speed/28):0;rushGain.gain.setTargetAtTime(.55*r*r,now,.25);rushBP.frequency.setTargetAtTime(500+900*r,now,.3);
+}
+function toggleSound(){muted=!muted;if(master)master.gain.value=muted?0:.5}
+
+/* ---------- moving dunes: wind erodes, carries and deposits sand, so the dunes themselves migrate ----------
+   A small heightmap simulation, run a few times a second on a square region around you. It READS the shared
+   heightmap (terrain) and wind.* (direction, strength, gusts) and WRITES only SAND.d, the moved-sand layer
+   (see H()), then tells the heightmap which rectangle changed, so minimaps, gliders, particles and the drawn
+   sand all follow. It never touches the particle system: particles only ask it where sand is moving.
+   One tick (all rates are per second, × DUNE.speed, × the tick length):
+     1 shelter   cells in the wind shadow of something upwind (below a 15° line off its top) are sheltered
+     2 erosion   exposed cells lose sand: more on windward slopes and crests, more in strong wind and gusts
+     3 transport each cell's lost sand hops downwind DUNE.distance at a time; at each hop a share settles:
+                 all of it in a wind shadow, more on lee (downhill) slopes, less on windward (uphill) ones
+                 (sand blown out of the downwind edge comes back in upwind: the region is a closed loop, so no
+                 sand is made or lost, and its edge band only lets sand pass through)
+     4 avalanche slopes steeper than sand's angle of repose (~33°) slide down: that builds the slip face
+     5 smooth    the moved-sand layer (never the original dunes) is relaxed a little to stop spikes
+   Volume is kept: sand only moves. Loads that can't settle anywhere (everything full) go back where they came from.   */
+const DUNE={
+  erosion:1,           // ×  how fast exposed sand is picked up                       (slider)
+  deposition:.35,      // share of the carried sand that settles at each hop (open ground) (slider)
+  distance:12,         // m  sand travels per hop                                     (slider)
+  slide:.5,            // redistribution: how fast over-steep sand slides down (0..1)  (slider)
+  maxDisp:8,           // m  the most sand can be added or removed anywhere              (slider)
+  smooth:.15,          // relaxing of the moved-sand layer, 0..1 per second            (slider)
+  speed:1,             // ×  dune migration speed (time-lapse)                        (slider)
+  gust:1,              // ×  how much gusts add to sand movement                      (slider)
+  hz:8,                // simulation ticks per second                                 (slider)
+  res:12,              // m  between simulation points (6, 12, 18, 24)                  (slider)
+  radius:200,          // m  half-size of the simulated square around you
+  rate:.012,           // m/s of sand lifted from a fully exposed crest at full wind × erosion
+  hops:6,              // the most hops a load of sand makes before it all settles
+  shadow:Math.tan(15*Math.PI/180), repose:Math.tan(33*Math.PI/180),
+  running:true,view:'elevation'};
+const DUNE0={...DUNE};
+const dune=(()=>{
+  let acc=0,ticks=0,lastMs=0;
+  // the last tick's fields, on the simulation grid, kept for the debug views and the particles
+  const S={M:0,MG:0,W:0,step:1,ci0:0,cj0:0,ero:new Float32Array(0),dep:new Float32Array(0),peaks:[],avg:0,avgPeak:0,net:0,maxD:0,q:0,on:false};
+  let h=new Float32Array(0),dh=new Float32Array(0),shel=new Uint8Array(0),slope=new Float32Array(0),mn=new Float32Array(0),wts=new Float32Array(0);
+  // keep SAND on the heightmap's grid: when the heightmap moves, slide the layer with it (sand beyond it is forgotten)
+  function attach(){
+    const hm=heightmap;SAND.ox=hm.originX;SAND.oz=hm.originZ;uploadAll();
+    hm.onChange(e=>{
+      if(e.reason!=='move')return;
+      const N=SAND.N,di=Math.round((hm.originX-SAND.ox)/SAND.res),dj=Math.round((hm.originZ-SAND.oz)/SAND.res);
+      if(di||dj){const o=SAND.d.slice();SAND.d.fill(0);
+        for(let j=0;j<N;j++){const sj=j+dj;if(sj<0||sj>=N)continue;for(let i=0;i<N;i++){const si=i+di;if(si>=0&&si<N)SAND.d[j*N+i]=o[sj*N+si]}}}
+      SAND.ox=hm.originX;SAND.oz=hm.originZ;uploadAll();
+    });
+  }
+  function uploadAll(){sandTex.needsUpdate=true;tMat.uniforms.uDg.value.set(SAND.ox,SAND.oz,SAND.N,SAND.res)}
+  // how hard the wind is moving sand right now: nothing in a breeze, fast in strong wind, more in gusts
+  function windQ(){
+    if(!ctl.on)return 0;
+    const lvl=Math.min(1.6,wind.strength+DUNE.gust*wind.gust*.6);
+    return Math.pow(Math.max(0,lvl-.15),1.5);
+  }
+  function tick(dt){
+    const t0=performance.now(),hm=heightmap,N=hm.width,R=hm.resolution;
+    if(!Number.isFinite(SAND.ox))return;
+    const step=Math.max(1,Math.round(DUNE.res/R)),cs=step*R;              // grid step in heightmap cells · metres
+    const M=Math.floor(DUNE.radius/cs),W=2*M+1;                            // region: W×W simulation points
+    const L=DUNE.distance/cs,MG=Math.ceil(L*DUNE.hops)+2,WW=W+2*MG;          // plus an upwind margin that supplies sand
+    // centre on you, snapped to the step so the grid doesn't shimmer as you walk
+    const gi=Math.round((st.x-hm.originX)/R/step)*step,gj=Math.round((st.z-hm.originZ)/R/step)*step;
+    const ci0=gi-M*step,cj0=gj-M*step;                                    // heightmap index of region point (0,0)
+    if(h.length!==WW*WW){h=new Float32Array(WW*WW);shel=new Uint8Array(WW*WW);slope=new Float32Array(WW*WW)}
+    if(dh.length!==W*W){dh=new Float32Array(W*W);S.ero=new Float32Array(W*W);S.dep=new Float32Array(W*W)}
+    const d=hm.data,at=(a,b)=>{const i=Math.min(N-1,Math.max(0,ci0+(a-MG)*step)),j=Math.min(N-1,Math.max(0,cj0+(b-MG)*step));return d[j*N+i]};
+    for(let b=0;b<WW;b++)for(let a=0;a<WW;a++)h[b*WW+a]=at(a,b);
+    const wx=wind.dirX,wz=wind.dirZ,q=windQ();S.q=q;
+    const hs=(fa,fb)=>{fa=Math.max(0,Math.min(WW-1.001,fa));fb=Math.max(0,Math.min(WW-1.001,fb));      // bilinear, in grid units
+      const a=Math.floor(fa),b=Math.floor(fb),u=fa-a,v=fb-b,k=b*WW+a;
+      return (h[k]*(1-u)+h[k+1]*u)*(1-v)+(h[k+WW]*(1-u)+h[k+WW+1]*u)*v};
+    // 1 shelter + slope along the wind, everywhere incl. the margin
+    const K=Math.ceil(60/cs);
+    for(let b=0;b<WW;b++)for(let a=0;a<WW;a++){
+      const k=b*WW+a,hk=h[k];
+      slope[k]=(hs(a+wx,b+wz)-hs(a-wx,b-wz))/(2*cs);                     // + : ground rises downwind (windward face)
+      let s=0;for(let n=1;n<=K;n++){if(hs(a-wx*n,b-wz*n)-n*cs*DUNE.shadow>hk){s=1;break}}
+      shel[k]=s;
+    }
+    // local mean (for crests): a coarse box average, once per point
+    if(mn.length!==WW*WW)mn=new Float32Array(WW*WW);
+    for(let b=0;b<WW;b++)for(let a=0;a<WW;a++){let s=0,c=0;
+      for(let y=Math.max(0,b-4);y<=Math.min(WW-1,b+4);y+=2)for(let x=Math.max(0,a-4);x<=Math.min(WW-1,a+4);x+=2){s+=h[y*WW+x];c++}
+      mn[b*WW+a]=s/c}
+    const mean=(fa,fb)=>mn[Math.min(WW-1,Math.max(0,Math.round(fb)))*WW+Math.min(WW-1,Math.max(0,Math.round(fa)))];
+    dh.fill(0);S.ero.fill(0);S.dep.fill(0);
+    const k0=DUNE.speed*DUNE.erosion*DUNE.rate*q*dt*weather.duneMul;   // storms: a little more sand lifted (capped ×1.6)
+    const inR=(a,b)=>a>=MG&&b>=MG&&a<MG+W&&b<MG+W;
+    // region weight: fades to 0 at the edge (so the edge doesn't tear) and on the pyramid's pad
+    if(wts.length!==W*W)wts=new Float32Array(W*W);
+    for(let b=0;b<W;b++)for(let a=0;a<W;a++){const e=Math.min(a,W-1-a,b,W-1-b)/(W*.12);
+      const x=hm.originX+(ci0+a*step)*R,z=hm.originZ+(cj0+b*step)*R,[lx,lz]=pyrLocal(x,z),m=Math.max(Math.abs(lx),Math.abs(lz));
+      wts[b*W+a]=Math.min(1,Math.max(0,e))*Math.min(1,Math.max(0,(m-FL_OUT)/40))}
+    const wt=(a,b)=>wts[(b-MG)*W+(a-MG)];
+    const deposit=(fa,fb,amt)=>{                                            // bilinear splat into the region
+      const a=Math.floor(fa),b=Math.floor(fb),u=fa-a,v=fb-b;let left=0;
+      for(const[x,y,w]of[[a,b,(1-u)*(1-v)],[a+1,b,u*(1-v)],[a,b+1,(1-u)*v],[a+1,b+1,u*v]]){
+        const m=amt*w;if(!inR(x,y)){left+=m;continue}
+        const r=(y-MG)*W+(x-MG),dl=SAND.d[(cj0+(y-MG)*step)*N+ci0+(x-MG)*step]+dh[r];
+        if(dl>=DUNE.maxDisp||wt(x,y)<=0){left+=m;continue}                 // full here: it carries on
+        const kept=m*wt(x,y);dh[r]+=kept;S.dep[r]+=kept;left+=m-kept;   // the edge band mostly lets it pass
+      }
+      return left;
+    };
+    if(q>0&&k0>0){
+      const wrap=f=>MG+((f-MG)%W+W)%W;                                    // closed loop: out downwind = in upwind
+      for(let b=MG;b<MG+W;b++)for(let a=MG;a<MG+W;a++){
+        const k=b*WW+a;if(shel[k])continue;
+        const sl=slope[k],rel=h[k]-mean(a,b);
+        let e=k0*(.35+Math.max(0,sl)*6+Math.max(0,rel)*.15);              // 2 erosion: windward faces and crests most
+        const w=wt(a,b);if(e<=0||w<=0)continue;const r=(b-MG)*W+(a-MG);
+        const dl=SAND.d[(cj0+(b-MG)*step)*N+ci0+(a-MG)*step]+dh[r];
+        e=Math.min(e*w,Math.max(0,dl+DUNE.maxDisp));if(e<=0)continue;      // never below -maxDisp
+        dh[r]-=e;S.ero[r]+=e;
+        // 3 transport: hop downwind, settling a share each time
+        let fa=a,fb=b,amt=e;
+        for(let n=1;n<=DUNE.hops*2&&amt>1e-9;n++){
+          fa=wrap(fa+wx*L);fb=wrap(fb+wz*L);
+          const ka=Math.min(WW-1,Math.round(fb))*WW+Math.min(WW-1,Math.round(fa)),s2=slope[ka],rl=Math.max(0,h[ka]-mean(fa,fb));
+          let p=shel[ka]?1:DUNE.deposition*(1+3*Math.max(0,-s2*3))/(1+4*Math.max(0,s2*3))/(1+rl*.15);   // lee & hollows keep it, crests shed it
+          if(n>=DUNE.hops)p=1;
+          p=Math.min(1,p);const set=amt*p;amt-=set;amt+=deposit(Math.min(fa,MG+W-1.001),Math.min(fb,MG+W-1.001),set);
+        }
+        if(amt>1e-9){dh[r]+=amt;S.ero[r]-=amt}                             // nowhere to settle: it stays put
+      }
+    }
+    // 4 avalanche: over-steep slopes slide down (both ways, along x and z), a few passes
+    if(DUNE.slide>0)for(let pass=0;pass<2;pass++)for(let b=0;b<W;b++)for(let a=0;a<W;a++){
+      const r=b*W+a,hr=h[(b+MG)*WW+a+MG]+dh[r];
+      for(const[x,y]of[[a+1,b],[a,b+1]]){if(x>=W||y>=W)continue;
+        const r2=y*W+x,h2=h[(y+MG)*WW+x+MG]+dh[r2],diff=hr-h2,lim=DUNE.repose*cs;
+        if(Math.abs(diff)<=lim)continue;
+        const mv=DUNE.slide*(Math.abs(diff)-lim)/2*Math.min(1,dt*DUNE.speed*8)*Math.sign(diff)*Math.min(wt(a+MG,b+MG),wt(x+MG,y+MG));
+        dh[r]-=mv;dh[r2]+=mv;
+      }
+    }
+    // apply to SAND.d (upsampled to every heightmap point when step>1), then 5 smooth the layer, clamp, publish
+    const gi0=ci0,gj0=cj0,span=(W-1)*step;
+    for(let j=0;j<=span;j++){const J=gj0+j;if(J<0||J>=N)continue;const fb=j/step,b=Math.min(W-2,Math.floor(fb)),v=fb-b;
+      for(let i=0;i<=span;i++){const I=gi0+i;if(I<0||I>=N)continue;const fa=i/step,a=Math.min(W-2,Math.floor(fa)),u=fa-a;
+        const r=b*W+a,v0=dh[r]*(1-u)+dh[r+1]*u,v1=dh[r+W]*(1-u)+dh[r+W+1]*u;SAND.d[J*N+I]+=v0*(1-v)+v1*v}}
+    const sm=Math.min(.5,DUNE.smooth*dt*DUNE.speed);
+    let net=0,mx=0;
+    if(sm>0){                                   // smoothing as equal-and-opposite exchanges between neighbours:
+      const src=SAND.d.slice(),d2=SAND.d,k4=sm*.25;  // same strength as before, but the total sand never changes
+      const j0=Math.max(0,gj0),j1=Math.min(N-1,gj0+span),i0=Math.max(0,gi0),i1=Math.min(N-1,gi0+span);
+      for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*N+i;
+        if(i<i1){const f=(src[k+1]-src[k])*k4;d2[k]+=f;d2[k+1]-=f}
+        if(j<j1){const f=(src[k+N]-src[k])*k4;d2[k]+=f;d2[k+N]-=f}}}
+    for(let j=Math.max(0,gj0);j<=Math.min(N-1,gj0+span);j++)for(let i=Math.max(0,gi0);i<=Math.min(N-1,gi0+span);i++){
+      const k=j*N+i;let v=SAND.d[k];if(v>DUNE.maxDisp)v=DUNE.maxDisp;else if(v<-DUNE.maxDisp)v=-DUNE.maxDisp;SAND.d[k]=v;net+=v;mx=Math.max(mx,Math.abs(v))}
+    sandTex.needsUpdate=true;
+    const x0=hm.originX+gi0*R,z0=hm.originZ+gj0*R;
+    heightmap.invalidate(x0,z0,x0+span*R,z0+span*R);                      // the heightmap (and everything on it) follows
+    for(const c of cubes)if(c!==held&&c.asleep&&Math.abs(c.p.x-st.x)<DUNE.radius&&Math.abs(c.p.z-st.z)<DUNE.radius)wake(c);
+    // stats for the debug view: averages, dune peaks (local maxima clearly above their surroundings)
+    let sum=0,peaks=[];for(let b=0;b<W;b++)for(let a=0;a<W;a++)sum+=h[(b+MG)*WW+a+MG];
+    S.avg=sum/(W*W);
+    const pr=Math.max(2,Math.round(30/cs));
+    for(let b=pr;b<W-pr;b++)for(let a=pr;a<W-pr;a++){const v=h[(b+MG)*WW+a+MG];if(v<S.avg+3)continue;let top=true;
+      for(let y=-pr;y<=pr&&top;y++)for(let x=-pr;x<=pr;x++){if((x||y)&&h[(b+y+MG)*WW+a+x+MG]>v){top=false;break}}
+      if(top)peaks.push([hm.originX+(ci0+a*step)*R,hm.originZ+(cj0+b*step)*R,v])}
+    S.peaks=peaks;S.avgPeak=peaks.length?peaks.reduce((s,p)=>s+p[2],0)/peaks.length:NaN;
+    let eM=0,dM=0;for(let r=0;r<W*W;r++){if(S.ero[r]>eM)eM=S.ero[r];if(S.dep[r]>dM)dM=S.dep[r]}S.eMax=eM/dt;S.dMax=dM/dt;
+    S.M=M;S.W=W;S.MG=MG;S.step=step;S.ci0=ci0;S.cj0=cj0;S.net=net*R*R;S.maxD=mx;S.on=true;S.cs=cs;S.dt=dt;
+    ticks++;lastMs=performance.now()-t0;
+  }
+  // world position → this tick's simulation point (or -1)
+  function cell(x,z){if(!S.on)return-1;const hm=heightmap,R=hm.resolution,
+    a=Math.round(((x-hm.originX)/R-S.ci0)/S.step),b=Math.round(((z-hm.originZ)/R-S.cj0)/S.step);
+    return a>=0&&b>=0&&a<S.W&&b<S.W?b*S.W+a:-1}
+  return{
+    attach,S,
+    update(dt){if(!DUNE.running)return;acc+=dt;const T=1/DUNE.hz;if(acc>=T){const n=Math.min(acc,.5);acc=0;tick(n)}},
+    step(){tick(1/DUNE.hz)},
+    reset(){SAND.d.fill(0);sandTex.needsUpdate=true;heightmap.invalidate();S.ero.fill(0);S.dep.fill(0)},
+    // m/s of sand being lifted / settling at (x,z) in the last tick (0 outside the region): what particles read
+    erosionAt(x,z){const r=cell(x,z);return r<0?0:S.ero[r]/Math.max(1e-6,S.dt||.1)},
+    depositAt(x,z){const r=cell(x,z);return r<0?0:S.dep[r]/Math.max(1e-6,S.dt||.1)},
+    get ticks(){return ticks},get ms(){return lastMs}
+  };
+})();
+
+/* ---------- debug minimap (K): reads the heightmap, owns nothing ----------
+   North (-z) up, you in the middle, arrow = where you face. Colour = elevation from the heightmap's
+   lowest (deep blue) to highest (pale) sample; thin dark lines every 5 m of height.   */
+const MAP={radius:240,contour:5};               // metres shown each side of you · metres between contour lines
+const RAMP=[[0,20,28,60],[.22,43,90,142],[.42,47,156,132],[.62,207,194,90],[.82,229,121,42],[1,255,243,226]];
+const mmapEl=document.getElementById('mmap'),mcv=document.getElementById('mcv'),mc=mcv.getContext('2d');
+const mlo=document.getElementById('mlo'),mhi=document.getElementById('mhi'),mtx=document.getElementById('mtx');
+const MC=Math.ceil(MAP.radius/heightmap.resolution)+1,MW=MC*2+1;     // cells each way, image width in cells
+const mimg=document.createElement('canvas');mimg.width=mimg.height=MW;
+const mctx=mimg.getContext('2d'),mpx=mctx.createImageData(MW,MW);
+let mapOn=false,mapCI=NaN,mapCJ=NaN,mapVer=-1,mapTxtT=0,mapUpT=0;
+function toggleMap(){mapOn=!mapOn;mmapEl.classList.toggle('on',mapOn);mapVer=-1}
+function rampCol(k,out){k=Math.max(0,Math.min(1,k));let a=0;while(a<RAMP.length-2&&k>RAMP[a+1][0])a++;
+  const A=RAMP[a],B=RAMP[a+1],f=(k-A[0])/(B[0]-A[0]);for(let c=0;c<3;c++)out[c]=A[c+1]+(B[c+1]-A[c+1])*f;return out}
+const _rc=[0,0,0];
+// rebuild the coloured picture: one pixel per heightmap sample around the player's cell
+function paintMap(ci,cj){
+  const hm=heightmap,d=hm.data,N=hm.width,lo=hm.min,span=Math.max(1e-6,hm.max-hm.min),px=mpx.data,CI=MAP.contour;
+  const at=(i,j)=>i>=0&&j>=0&&i<N&&j<hm.depth?d[j*N+i]:NaN;
+  for(let y=0;y<MW;y++)for(let x=0;x<MW;x++){
+    const i=ci-MC+x,j=cj-MC+y,h=at(i,j),o=(y*MW+x)*4;
+    if(h!==h){px[o]=px[o+1]=px[o+2]=0;px[o+3]=255;continue}          // outside the sampled square
+    const b=Math.floor(h/CI),line=Math.floor(at(i+1,j)/CI)!==b||Math.floor(at(i,j+1)/CI)!==b;
+    const m=line?.55:1,view=DUNE.view;
+    if(view==='change'){                         // moved sand: orange = lowered (eroded), teal = raised (deposited)
+      const v=Math.max(-1,Math.min(1,SAND.d[j*N+i]/Math.max(.5,DUNE.maxDisp*.4))),g=40+40*(h-lo)/span;
+      if(v<0){px[o]=g+(255-g)*-v;px[o+1]=g+(110-g)*-v;px[o+2]=g*(1+v)}else{px[o]=g*(1-v);px[o+1]=g+(220-g)*v;px[o+2]=g+(200-g)*v}
+      px[o]*=m;px[o+1]*=m;px[o+2]*=m;px[o+3]=255;continue}
+    if(view==='updraft'){                        // ridge lift for the glider, 10 m up: green rising, purple sinking
+      if((x|y)&1){const q=o-((y&1)*MW+(x&1))*4;px[o]=px[q];px[o+1]=px[q+1];px[o+2]=px[q+2];px[o+3]=255;continue}   // 2×2 blocks: a quarter the work
+      const wxp=hm.originX+i*hm.resolution,wzp=hm.originZ+j*hm.resolution,u=draft(wxp,wzp,10),g=(35+60*(h-lo)/span)*m;
+      const v=Math.max(-1,Math.min(1,u/4));
+      if(v>=0){px[o]=g*(1-v);px[o+1]=g+(255-g)*v;px[o+2]=g+(110-g)*v}else{px[o]=g+(200-g)*-v;px[o+1]=g*(1+v);px[o+2]=g+(255-g)*-v}
+      px[o+3]=255;continue}
+    if(view==='activity'){                       // this tick: red = eroding now, blue = depositing now, on grey relief
+      const g=(50+90*(h-lo)/span)*m,S=dune.S;let er=0,dp=0;
+      if(S.on){const a=Math.round((i-S.ci0)/S.step),bb=Math.round((j-S.cj0)/S.step);
+        if(a>=0&&bb>=0&&a<S.W&&bb<S.W){const r=bb*S.W+a;er=S.eMax>0?Math.min(1,S.ero[r]/S.dt/S.eMax*1.5):0;dp=S.dMax>0?Math.min(1,S.dep[r]/S.dt/S.dMax*1.5):0}}
+      px[o]=g+(255-g)*er;px[o+1]=g*(1-er)*(1-dp*.3)+dp*120;px[o+2]=g*(1-er)+(255-g)*dp;px[o+3]=255;continue}
+    rampCol((h-lo)/span,_rc);
+    px[o]=_rc[0]*m;px[o+1]=_rc[1]*m;px[o+2]=_rc[2]*m;px[o+3]=255;
+  }
+  mctx.putImageData(mpx,0,0);
+}
+function drawMinimap(t){
+  const hm=heightmap,R=hm.resolution,gx=(st.x-hm.originX)/R,gz=(st.z-hm.originZ)/R,ci=Math.round(gx),cj=Math.round(gz);
+  if(DUNE.view==='updraft'&&t-mapUpT>.3){mapUpT=t;mapVer=-1}            // updrafts change with the wind: refresh 3× a second
+  if(ci!==mapCI||cj!==mapCJ||hm.version!==mapVer){paintMap(ci,cj);mapCI=ci;mapCJ=cj;mapVer=hm.version}
+  const W=mcv.width,ppm=W/(2*MAP.radius),cell=R*ppm;                   // canvas px per metre / per cell
+  mc.imageSmoothingEnabled=true;mc.fillStyle='#000';mc.fillRect(0,0,W,W);
+  // sample (ci,cj) is the image's centre pixel; shift by the player's offset inside that cell so the map glides
+  mc.drawImage(mimg,W/2-(MC+.5+(gx-ci))*cell,W/2-(MC+.5+(gz-cj))*cell,MW*cell,MW*cell);
+  const toS=(x,z)=>[W/2+(x-st.x)*ppm,W/2+(z-st.z)*ppm];
+  // pyramid outline, for a landmark
+  mc.strokeStyle='#000';mc.lineWidth=2;mc.beginPath();
+  for(let k=0;k<5;k++){const lx=(k&2?-PB:PB),lz=((k+1)&2?-PB:PB);           // corners in pyramid space, back to world (inverse of pyrLocal)
+    const[sx,sy]=toS(PX+lx*PC+lz*PS,PZ-lx*PS+lz*PC);k?mc.lineTo(sx,sy):mc.moveTo(sx,sy)}
+  mc.stroke();
+  if(DUNE.view==='change'||DUNE.view==='activity')drawDuneOverlay(toS,ppm,W);
+  if(DUNE.view==='updraft')drawWindBadge(W);
+  // you: dot + facing arrow (forward is (-sin yaw, -cos yaw) on the ground)
+  const fx=-Math.sin(st.yaw),fz=-Math.cos(st.yaw),c=W/2,L=26;
+  mc.fillStyle='#fff';mc.strokeStyle='#000';mc.lineWidth=3;
+  mc.beginPath();mc.moveTo(c+fx*L,c+fz*L);mc.lineTo(c-fz*9-fx*6,c+fx*9-fz*6);mc.lineTo(c-fx*1,c-fz*1);mc.lineTo(c+fz*9-fx*6,c-fx*9-fz*6);mc.closePath();
+  mc.stroke();mc.fill();
+  mc.fillStyle='#5dff8a';mc.font='bold 22px system-ui,sans-serif';mc.textAlign='center';mc.textBaseline='top';
+  mc.strokeText('N',c,6);mc.fillText('N',c,6);
+  if(t-mapTxtT>.15){mapTxtT=t;                                          // numbers 6x a second are plenty
+    const q=hm.heightAt(st.x,st.z),mh=meshH(st.x,st.z),deg=((-st.yaw*180/Math.PI)%360+360)%360;
+    mlo.textContent=hm.min.toFixed(0)+' m';mhi.textContent=hm.max.toFixed(0)+' m';
+    mtx.textContent=`x ${st.x.toFixed(1)}  z ${st.z.toFixed(1)}  facing ${deg.toFixed(0)}°
+heightmap ${q.toFixed(3)} m
+drawn sand ${mh.toFixed(3)} m   gap ${Math.abs(q-mh).toFixed(3)}
+your feet ${feet.toFixed(3)} m   gap ${Math.abs(q-feet).toFixed(3)}${onGround?'':'  (airborne)'}
+grid ${hm.width}×${hm.depth} · ${hm.resolution} m · ${hm.size} m · v${hm.version}`+
+(DUNE.view!=='elevation'?`\nview: ${DUNE.view==='change'?'orange lowered · teal raised':DUNE.view==='updraft'?'green rising · purple sinking air (10 m up, wind '+air.ws.toFixed(1)+' m/s)':'red eroding · blue depositing'}`:'')}
+}
+// dune debug on the minimap: the simulated square, sand-transport arrows, dune peaks, the wind
+function drawDuneOverlay(toS,ppm,W){
+  const S=dune.S,hm=heightmap,R=hm.resolution;if(!S.on)return;
+  const x0=hm.originX+S.ci0*R,z0=hm.originZ+S.cj0*R,span=(S.W-1)*S.step*R,[ax,ay]=toS(x0,z0);
+  mc.strokeStyle='#5dff8a';mc.lineWidth=2;mc.setLineDash([8,6]);mc.strokeRect(ax,ay,span*ppm,span*ppm);mc.setLineDash([]);
+  // transport arrows: which way sand is moving, longer when more is moving
+  const wx=wind.dirX,wz=wind.dirZ,len=8+40*Math.min(1,S.q*1.6);
+  mc.strokeStyle='#ffffffcc';mc.lineWidth=2;
+  for(let z=z0+30;z<z0+span;z+=60)for(let x=x0+30;x<x0+span;x+=60){
+    const[sx,sy]=toS(x,z),ex=sx+wx*len,ey=sy+wz*len;
+    mc.beginPath();mc.moveTo(sx,sy);mc.lineTo(ex,ey);mc.moveTo(ex,ey);mc.lineTo(ex-wx*7+wz*5,ey-wz*7-wx*5);mc.moveTo(ex,ey);mc.lineTo(ex-wx*7-wz*5,ey-wz*7+wx*5);mc.stroke()}
+  // peaks
+  mc.fillStyle='#fff';mc.strokeStyle='#000';mc.lineWidth=2;
+  for(const[x,z]of S.peaks){const[sx,sy]=toS(x,z);mc.beginPath();mc.moveTo(sx,sy-9);mc.lineTo(sx-8,sy+6);mc.lineTo(sx+8,sy+6);mc.closePath();mc.stroke();mc.fill()}
+  drawWindBadge(W);
+}
+function drawWindBadge(W){
+  const wx=wind.dirX,wz=wind.dirZ;
+  // wind: arrow + strength in the corner
+  const cx=W-46,cy=W-46;mc.fillStyle='#000a';mc.fillRect(cx-40,cy-40,80,80);
+  mc.strokeStyle='#5dff8a';mc.lineWidth=4;mc.beginPath();mc.moveTo(cx-wx*26,cy-wz*26);mc.lineTo(cx+wx*26,cy+wz*26);
+  mc.lineTo(cx+wx*12+wz*10,cy+wz*12-wx*10);mc.moveTo(cx+wx*26,cy+wz*26);mc.lineTo(cx+wx*12-wz*10,cy+wz*12+wx*10);mc.stroke();
+  mc.fillStyle='#5dff8a';mc.font='bold 18px system-ui,sans-serif';mc.textAlign='center';mc.textBaseline='top';
+  mc.fillText(wind.strength.toFixed(2)+(wind.gust>.05?' +g':''),cx,cy+22);
+}
+
+/* ---------- 3D inspection (hold TAB): a small 3D model of the heightmap around you ----------
+   Reads heightmap.data (rebuilt when you change cell or the heightmap changes shape: version), owns nothing.
+   The mouse orbits its camera round your position while TAB is down; your own view stays where it was.   */
+const INSP={radius:240,exag:2};                 // metres shown each side of you · height exaggeration
+const IC=Math.ceil(INSP.radius/heightmap.resolution),IW=IC*2+1,IRES=heightmap.resolution;
+const iScene=new THREE.Scene(),iCam=new THREE.PerspectiveCamera(45,1,1,5000),iRoot=new THREE.Group();iScene.add(iRoot);
+const iGeo=new THREE.PlaneGeometry(2*IC*IRES,2*IC*IRES,IW-1,IW-1);iGeo.rotateX(-Math.PI/2);   // vertex (i,j) = row j, column i
+iGeo.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(IW*IW*3),3));
+const iMesh=new THREE.Mesh(iGeo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
+const iWire=new THREE.Mesh(iGeo,new THREE.MeshBasicMaterial({color:0,wireframe:true,transparent:true,opacity:.22}));
+iMesh.frustumCulled=iWire.frustumCulled=false;iRoot.add(iMesh,iWire);
+const GREEN=0x5dff8a;
+const iMark=new THREE.Group();iRoot.add(iMark);                   // you: an arrow pointing where you face
+{const c=new THREE.Mesh(new THREE.ConeGeometry(1,2.6,4),new THREE.MeshBasicMaterial({color:GREEN}));c.rotation.x=-Math.PI/2;iMark.add(c)}
+const iPoleGeo=new THREE.BufferGeometry();iPoleGeo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0,0,0],3));
+const iPole=new THREE.Line(iPoleGeo,new THREE.LineBasicMaterial({color:GREEN}));iPole.frustumCulled=false;iRoot.add(iPole);   // drop line to the sand
+const orb={yaw:0,pitch:.6,dist:320,ty:0,tp:.6,td:320};
+let inspOn=false,iCI=NaN,iCJ=NaN,iVer=-1,iTxtT=0;
+const inspEl=document.getElementById('insp'),itx=document.getElementById('itx');
+function setInsp(on){if(on===inspOn)return;inspOn=on;inspEl.classList.toggle('on',on);document.body.classList.toggle('insp',on);
+  if(on){orb.yaw=orb.ty=st.yaw;iVer=-1}}                       // start behind you, looking the way you face
+function orbit(dx,dy){orb.ty-=dx*.006;orb.tp=clamp(orb.tp+dy*.006,.05,1.5)}
+function buildInsp(ci,cj){
+  const hm=heightmap,d=hm.data,N=hm.width,lo=hm.min,span=Math.max(1e-6,hm.max-hm.min);
+  const pos=iGeo.attributes.position.array,col=iGeo.attributes.color.array,E=INSP.exag;
+  const at=(i,j)=>{i=clamp(i,0,N-1);j=clamp(j,0,hm.depth-1);return d[j*N+i]};
+  for(let j=0;j<IW;j++)for(let i=0;i<IW;i++){
+    const gi=ci-IC+i,gj=cj-IC+j,h=at(gi,gj),v=j*IW+i;
+    pos[v*3+1]=h*E;
+    // shade by the slope (light from the north-west, up high) so the shape reads in 3D
+    const nx=(at(gi-1,gj)-at(gi+1,gj))*E,nz=(at(gi,gj-1)-at(gi,gj+1))*E,ny=2*IRES,l=Math.hypot(nx,ny,nz);
+    const sh=.45+.55*Math.max(0,(-.45*nx+.8*ny-.4*nz)/l);
+    rampCol((h-lo)/span,_rc);col[v*3]=_rc[0]/255*sh;col[v*3+1]=_rc[1]/255*sh;col[v*3+2]=_rc[2]/255*sh;
+  }
+  iGeo.attributes.position.needsUpdate=true;iGeo.attributes.color.needsUpdate=true;
+}
+function renderInsp(dt,t){
+  const hm=heightmap,ci=Math.round((st.x-hm.originX)/IRES),cj=Math.round((st.z-hm.originZ)/IRES);
+  if(ci!==iCI||cj!==iCJ||hm.version!==iVer){buildInsp(ci,cj);iCI=ci;iCJ=cj;iVer=hm.version}
+  const E=INSP.exag,base=hm.heightAt(st.x,st.z);
+  iRoot.position.set(0,-base*E,0);                                 // you at the origin, the ground under you at y=0
+  iMesh.position.set(hm.originX+ci*IRES-st.x,0,hm.originZ+cj*IRES-st.z);iWire.position.copy(iMesh.position);
+  const k=1-Math.exp(-10*dt);orb.yaw+=(orb.ty-orb.yaw)*k;orb.pitch+=(orb.tp-orb.pitch)*k;orb.dist+=(orb.td-orb.dist)*k;
+  const s=orb.dist/22,fy=feet*E;
+  iMark.position.set(0,fy+s*1.2,0);iMark.rotation.y=st.yaw;iMark.scale.setScalar(s);
+  const pp=iPoleGeo.attributes.position.array;pp[1]=base*E;pp[4]=fy+s*1.2;iPoleGeo.attributes.position.needsUpdate=true;
+  const cy=fy-base*E,cp=Math.cos(orb.pitch);
+  iCam.position.set(Math.sin(orb.yaw)*cp*orb.dist,cy+Math.sin(orb.pitch)*orb.dist,Math.cos(orb.yaw)*cp*orb.dist);
+  iCam.lookAt(0,cy,0);
+  const S=Math.round(Math.min(innerWidth,innerHeight)*.62),x=Math.round((innerWidth-S)/2),y=Math.round((innerHeight-S)/2);
+  R.setScissorTest(true);R.setScissor(x,y,S,S);R.setViewport(x,y,S,S);R.render(iScene,iCam);
+  R.setScissorTest(false);R.setViewport(0,0,innerWidth,innerHeight);
+  if(t-iTxtT>.2){iTxtT=t;itx.textContent=`height ×${E} · ${(2*INSP.radius)} m across · ${(feet-base).toFixed(1)} m above the sand · heightmap v${hm.version}`}
+}
+
+/* ---------- glider HUD: only while you hold one ---------- */
+const glhud=document.getElementById('glhud');let glT=0;
+function drawGlideHud(t){
+  const on=!!held;glhud.classList.toggle('on',on);if(!on||t-glT<.1)return;glT=t;
+  const pct=Math.round(air.ratio*100),deg=(air.aoa*180/Math.PI).toFixed(0);
+  const hw=air.head>=0?`headwind ${air.head.toFixed(1)}`:`tailwind ${(-air.head).toFixed(1)}`;
+  const cw=Math.abs(air.cross)<.3?'':` · crosswind ${Math.abs(air.cross).toFixed(1)} from the ${air.cross>0?'left':'right'}`;
+  const dr=Math.abs(air.up)<.05?'':` · ${air.up>0?'updraft +':'downdraft '}${air.up.toFixed(1)}`;
+  glhud.textContent=(fly.on
+    ?`${fly.state.toUpperCase()} · airspeed ${air.speed.toFixed(1)} m/s · lift ${pct}% of weight · wing ${deg}° · ${air.agl.toFixed(1)} m up`
+    :`${fly.state.toUpperCase()} · ground ${Math.hypot(pv.x,pv.z).toFixed(1)} m/s · airspeed ${air.speed.toFixed(1)} · lift ${pct}% of weight · wing ${deg}° · Space to launch`)
+    +`\n${hw}${cw}${dr} m/s`;
+}
+
+/* ---------- debug-menu sliders for the glider and the sound (V) ---------- */
+const SL=[
+  ['g_windMul','go_windMul',GLIDE,'windMul',v=>'×'+v.toFixed(2)],
+  ['g_lift','go_lift',GLIDE,'lift',v=>'×'+v.toFixed(2)],
+  ['g_drag','go_drag',GLIDE,'drag',v=>'×'+v.toFixed(2)],
+  ['g_aoaGain','go_aoaGain',GLIDE,'aoaGain',v=>v.toFixed(2)],
+  ['g_maxLoad','go_maxLoad',GLIDE,'maxLoad',v=>v.toFixed(1)+' g'],
+  ['g_maxSpeed','go_maxSpeed',GLIDE,'maxSpeed',v=>v.toFixed(0)+' m/s'],
+  ['g_airRes','go_airRes',GLIDE,'airRes',v=>v.toFixed(3)],
+  ['g_gravity','go_gravity',GLIDE,'gravity',v=>v.toFixed(1)+' m/s²'],
+  ['g_response','go_response',GLIDE,'response',v=>v.toFixed(1)+' /s'],
+  ['g_takeoff','go_takeoff',GLIDE,'takeoff',v=>'×'+v.toFixed(2)],
+  ['g_gust','go_gust',GLIDE,'gust',v=>'×'+v.toFixed(2)],
+  ['g_updraft','go_updraft',GLIDE,'updraft',v=>v.toFixed(2)],
+  ['g_downdraft','go_downdraft',GLIDE,'downdraft',v=>v.toFixed(2)],
+  ['d_erosion','do_erosion',DUNE,'erosion',v=>'×'+v.toFixed(2)],['d_deposition','do_deposition',DUNE,'deposition',v=>Math.round(v*100)+'% / hop'],
+  ['d_distance','do_distance',DUNE,'distance',v=>v.toFixed(0)+' m / hop'],['d_slide','do_slide',DUNE,'slide',v=>v.toFixed(2)],
+  ['d_maxDisp','do_maxDisp',DUNE,'maxDisp',v=>'± '+v.toFixed(0)+' m'],['d_smooth','do_smooth',DUNE,'smooth',v=>v.toFixed(2)],
+  ['d_speed','do_speed',DUNE,'speed',v=>'×'+v.toFixed(1)],['d_gust','do_gust',DUNE,'gust',v=>'×'+v.toFixed(2)],
+  ['d_hz','do_hz',DUNE,'hz',v=>v.toFixed(0)+' / s'],['d_res','do_res',DUNE,'res',v=>v.toFixed(0)+' m'],
+  ['p_offset','po_offset',PART,'offset',v=>v.toFixed(2)+' m'],['p_spread','po_spread',PART,'spread',v=>'± '+v.toFixed(2)+' m'],['p_follow','po_follow',PART,'follow',v=>v.toFixed(1)+' /s'],
+  ['sMus','oMus',VOL,'music',v=>Math.round(v*100)+'%'],['sSfx','oSfx',VOL,'sfx',v=>Math.round(v*100)+'%']];
+function applyVol(){if(musicBus)musicBus.gain.value=VOL.music;if(sfxBus)sfxBus.gain.value=VOL.sfx}
+function showSliders(){for(const[si,oi,obj,key,fmt]of SL){$(si).value=obj[key];$(oi).textContent=fmt(obj[key])}}
+for(const[si,oi,obj,key,fmt]of SL)$(si).addEventListener('input',e=>{obj[key]=+e.target.value;$(oi).textContent=fmt(obj[key]);applyVol()});
+$('gReset').addEventListener('click',()=>{Object.assign(GLIDE,GLIDE0);showSliders()});
+showSliders();
+$('pTint').addEventListener('change',e=>PART.tint=e.target.checked);
+$('dView').addEventListener('change',e=>{DUNE.view=e.target.value;mapVer=-1;if(DUNE.view!=='elevation'&&!mapOn)toggleMap()});
+$('dRun').addEventListener('click',e=>{DUNE.running=!DUNE.running;e.target.textContent=DUNE.running?'pause':'resume'});
+$('dStep').addEventListener('click',()=>dune.step());
+$('dReset').addEventListener('click',()=>dune.reset());
+$('dDefaults').addEventListener('click',()=>{const r=DUNE.running,v=DUNE.view;Object.assign(DUNE,DUNE0,{running:r,view:v});showSliders()});
+$('pReset').addEventListener('click',()=>{Object.assign(PART,PART0);$('pTint').checked=false;showSliders()});
+
+/* ---------- V menu, top: Dithering · Sand · Sky & Time · Sun & Moons · Lighting · Distance ----------
+   each section: an on/off toggle, its sliders, and 3 preset slots kept in localStorage.
+   empty slot: click saves · filled slot: click loads · Shift+click overwrites · right-click clears */
+const pct=v=>Math.round(v*100)+'%',xf=v=>'×'+v.toFixed(2),f2=v=>v.toFixed(2);
+const fmtHour=v=>{const m=Math.round(v*60)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const FXS=[
+  {id:'dither',title:'Dithering',tog:'dOn',rows:[['pattern','pattern',0,1,.05,v=>v<.03?'Bayer':v>.97?'clustered':Math.round((1-v)*100)+'% Bayer'],
+    ['dither','intensity',0,1,.05,pct],['px','pixel size',1,8,.25,v=>v.toFixed(2)+' px'],['dissolve','dissolve threshold',.3,1,.01,pct]]},
+  {id:'sand',title:'Sand',tog:'sOn',rows:[['bump','bump',0,2.5,.05,xf],['rough','roughness',.05,1,.05,f2],['hi','highlights',0,1,.05,pct],
+    ['pits','pit density',0,1,.01,pct],['pitDepth','pit depth',0,2,.05,xf]]},
+  {id:'time',title:'Sky & Time',tog:'tOn',extra:['running'],rows:[['hour','time',0,23.99,.05,fmtHour],['dayMin','cycle speed',.5,30,.5,v=>v+' min / day'],
+    ['skyGrad','sky gradient',0,1,.05,pct]]},
+  {id:'bodies',title:'Sun & Moons',tog:'bOn',rows:[['sun','sun',0,1.5,.05,f2],['moon','main moon',0,1.5,.05,f2],['moon2','small moon',0,1,.05,f2],
+    ['stars','star density',0,1,.01,pct]]},
+  {id:'light',title:'Lighting',tog:'lOn',rows:[['fill','ambient fill',0,1,.05,pct],['shQ','shadow quality',0,40,1,v=>v?v+' steps':'off'],['glow','glow',0,1.5,.05,f2],
+    ['wxLight','weather effect',0,1.5,.05,xf]]},
+  {id:'dist',title:'Distance',tog:'hOn',rows:[['haze','haze distance',200,2000,25,v=>v+' m']]},
+  {id:'weather',title:'Weather',tog:'wOn',foot:'wxt',rows:[['wMode','mode',[['auto','auto (drifts)'],['manual','manual']]],
+    ['cond','condition',Object.entries(COND).map(([k,c])=>[k,c.label]),v=>{FX.dust=COND[v].dust;FX.wMode='manual'}],
+    ['dust','dust level',0,4,.05,v=>v.toFixed(2),()=>FX.wMode='manual'],['wSpeed','transition speed',.05,20,.05,v=>v.toFixed(2)+' lvl/min'],
+    ['windMul','wind',0,2,.05,xf],['gustMul','gusts',0,3,.05,xf],['visMin','visibility (level 4)',15,200,5,v=>v+' m']]},
+  {id:'dustp',title:'Dust',tog:'uOn',rows:[['uDens','density',.2,3,.05,xf],['uSize','size',.3,3,.05,xf],['uSpeed','speed',.3,2.5,.05,xf],
+    ['uLife','lifetime',.3,3,.05,xf],['uRate','emission rate',0,3,.05,xf]]},
+  {id:'clouds',title:'Clouds & Light Shafts',tog:'cOn',rows:[['cCover','coverage',0,2,.05,xf],['cDen','density',0,1,.05,pct],['cSpeed','speed',0,4,.05,xf],
+    ['shOn','light shafts','bool'],['shDen','shaft density',0,1,.05,pct],['shInt','shaft intensity',0,2,.05,xf],['shScat','scattering',0,1,.05,pct]]},
+  {id:'layers',title:'Sand Layers',tog:'slOn',rows:[
+    ['lmOn','main: stripes and outlines','bool'],['lmBl','main · blend',0,1,.05,pct],['lmSc','main · scale',.5,2,.05,xf],['lmDp','main · relief depth',0,3,.05,xf],['lmBr','main · brightness',0,1.5,.05,xf],['lmCl','main · cluster size',.5,2,.05,xf],
+    ['lfOn','fine sand','bool'],['lfBl','fine · blend',0,1,.05,pct],['lfSc','fine · scale',.5,2,.05,xf],['lfDp','fine · relief depth',0,3,.05,xf],['lfBr','fine · brightness',0,1.5,.05,xf],['lfCl','fine · cluster size',.5,1.6,.05,xf],
+    ['lcOn','coarse sand','bool'],['lcBl','coarse · blend',0,1,.05,pct],['lcSc','coarse · scale',.5,2,.05,xf],['lcDp','coarse · relief depth',0,3,.05,xf],['lcBr','coarse · brightness',0,1.5,.05,xf],['lcCl','coarse · cluster size',.5,1.6,.05,xf],
+    ['lRel','overall relief',0,3,.05,xf],['lHi','highlights',0,2,.05,xf],
+    ['lQ','relief quality',[['low','low'],['medium','medium'],['high','high (parallax, triplanar)']]],
+    ['lView','view',[['0','normal'],['1','height maps only'],['2','lighting detail only']]]]},
+  {id:'xhair',title:'Crosshair',tog:'xOn',rows:[['xSize','size',5,61,1,v=>v+' px'],
+    ['xShape','shape',[['cross','cross'],['gap','cross with gap'],['dot','dot'],['circle','circle'],['circdot','circle and dot'],['x','diagonal cross'],['chev','chevron'],['bracket','corners']]],
+    ['xCol','colour','color'],['xThick','thickness',1,8,1,v=>v+' px']]},
+  {id:'quality',title:'Quality',rows:[['quality','clouds · shafts · dust · heat',[['low','low'],['medium','medium'],['high','high']]]]},
+  {id:'heat',title:'Heat haze',tog:'hhOn',rows:[['hhInt','intensity',0,2,.05,xf],['hhAmp','amplitude',0,4,.1,v=>v.toFixed(1)+' px'],['hhFreq','frequency',.2,3,.05,xf],
+    ['hhTemp','temperature',30,60,1,v=>v+' °C peak'],['hhHeight','height above ground',.5,10,.25,v=>v.toFixed(2)+' m'],['hhDist','distance influence',0,1,.05,pct]]}];
+const PKEY='amberDunes.ditherPresets';
+let PRE={};try{PRE=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){PRE={}}
+const savePre=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PRE))}catch(e){}};
+const fxCtl=[];
+let xhDirty=true;
+function showFX(){
+  for(const c of fxCtl){const v=FX[c.key];if(c.last===v)continue;c.last=v;                  // touch the page only when something changed
+    if(c.key[0]==='x'&&c.key[1]<'a')xhDirty=true;
+    if(c.cb)c.cb.checked=!!v;else if(c.sel)c.sel.value=v;else if(c.col)c.col.value=v;else{if(dragging!==c.inp)c.inp.value=v;c.out.textContent=c.fmt(v)}}
+  const wt=`now: ${COND[weather.target].label}${Math.abs(weather.dust-(FX.wMode==='auto'?COND[weather.target].dust:FX.dust))>.02?' (changing)':''} · dust ${weather.dust.toFixed(2)} · clouds ${Math.round(weather.cloud*100)}% · see ${Math.round(weather.vis)} m · ${weather.tempC.toFixed(0)} °C · shimmer ${weather.heat.toFixed(2)}`;
+  if($('wxt').textContent!==wt)$('wxt').textContent=wt;
+  const run=FX.running?'pause':'resume';if($('tRun').textContent!==run)$('tRun').textContent=run;
+  const st=`${skyState.twi>.5?(FX.hour<12?'dawn':'dusk'):skyState.day>.5?'day':'night'} · lit by ${skyState.light}${skyState.small?' · small moon up':''}`;
+  if($('ttx').textContent!==st)$('ttx').textContent=st;
+  if(xhDirty&&uiReady)paintUI();
+}
+function applyFX(o){const px=FX.px;Object.assign(FX,o);if(FX.px!==px)resize();showFX()}
+{
+  const fxpan=$('fxpan');
+  for(const sec of FXS){
+    if(!Array.isArray(PRE[sec.id]))PRE[sec.id]=[null,null,null];
+    const keysOf=()=>[...(sec.tog?[sec.tog]:[]),...sec.rows.map(r=>r[0]),...(sec.extra||[])];
+    const head=document.createElement('div');head.className='sec fxsec';
+    head.innerHTML=`<span>${sec.title}</span>${sec.tog?`<label><input type="checkbox" aria-label="${sec.title} on or off">on</label>`:''}<span class="pre"></span>`;
+    if(sec.tog){const cb=head.querySelector('input');cb.addEventListener('change',()=>{FX[sec.tog]=cb.checked});fxCtl.push({cb,key:sec.tog})}
+    for(let i=0;i<3;i++){
+      const b=document.createElement('button');b.textContent=i+1;head.querySelector('.pre').append(b);
+      const paint=()=>{const full=!!PRE[sec.id][i];b.classList.toggle('full',full);
+        b.title=full?`${sec.title} preset ${i+1}: click loads · Shift+click overwrites · right-click clears`:`${sec.title} preset ${i+1}: empty, click saves the current settings`;
+        b.setAttribute('aria-label',b.title)};
+      paint();
+      b.addEventListener('click',e=>{
+        if(!PRE[sec.id][i]||e.shiftKey){const o={};for(const k of keysOf())o[k]=FX[k];PRE[sec.id][i]=o;savePre();flash(`${sec.title}: saved to slot ${i+1}`)}
+        else{applyFX(PRE[sec.id][i]);flash(`${sec.title}: slot ${i+1} loaded`)}
+        paint()});
+      b.addEventListener('contextmenu',e=>{e.preventDefault();if(!PRE[sec.id][i])return;PRE[sec.id][i]=null;savePre();paint();flash(`${sec.title}: slot ${i+1} cleared`)});
+    }
+    fxpan.append(head);
+    for(const row of sec.rows){
+      const[key,label]=row,lab=document.createElement('span');lab.textContent=label;
+      if(row[2]==='bool'){                          // an on/off row
+        const l=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('aria-label',label);
+        l.append(cb,'on');cb.addEventListener('change',()=>{FX[key]=cb.checked});
+        fxpan.append(lab,l,document.createElement('span'),document.createElement('span'));fxCtl.push({cb,key});continue}
+      if(row[2]==='color'){                         // a colour picker, plus quick swatches
+        const inp=document.createElement('input');inp.type='color';inp.setAttribute('aria-label',label);
+        inp.addEventListener('input',()=>{FX[key]=inp.value});
+        const cell=document.createElement('span');cell.style.cssText='grid-column:2 / 4;display:flex;gap:6px;align-items:center';cell.append(inp);
+        for(const[c,n]of [['#ff961e','amber'],['#5dff8a','green'],['#ffffff','white'],['#ff3b30','red'],['#000000','black']]){
+          const b=document.createElement('button');b.type='button';b.title=n;b.setAttribute('aria-label',label+' '+n);
+          b.style.cssText=`width:16px;height:16px;min-height:0;padding:0;margin:0;border:1px solid var(--g);background:${c}`;
+          b.addEventListener('click',()=>{FX[key]=c});cell.append(b)}
+        fxpan.append(lab,cell,document.createElement('span'));fxCtl.push({col:inp,key});continue}
+      if(Array.isArray(row[2])){                   // a choice: [key, label, [[value,text]...], onChange]
+        const sel=document.createElement('select');sel.setAttribute('aria-label',label);
+        for(const[v,t]of row[2]){const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)}
+        sel.addEventListener('change',()=>{FX[key]=sel.value;if(row[3])row[3](sel.value);sel.blur()});
+        const cell=document.createElement('span');cell.style.gridColumn='2 / 4';cell.append(sel);
+        fxpan.append(lab,cell,document.createElement('span'));fxCtl.push({sel,key});continue}
+      const[,,mn,mx,st,fmt,hook]=row;
+      const inp=document.createElement('input');Object.assign(inp,{type:'range',min:mn,max:mx,step:st});inp.setAttribute('aria-label',label);
+      const out=document.createElement('output');
+      inp.addEventListener('input',()=>{FX[key]=+inp.value;out.textContent=fmt(FX[key]);if(key==='px')resize();if(hook)hook()});
+      fxpan.append(lab,inp,out,document.createElement('span'));fxCtl.push({inp,out,key,fmt});
+    }
+    if(sec.foot){const f=document.createElement('small');f.id=sec.foot;fxpan.append(f)}
+    if(sec.id==='time'){const f=document.createElement('div');f.className='foot';f.innerHTML='<span id="ttx"></span><button id="tRun">pause</button>';fxpan.append(f);
+      f.querySelector('button').addEventListener('click',()=>{FX.running=!FX.running;showFX()})}
+  }
+  const f=document.createElement('div');f.className='foot';
+  f.innerHTML='<span style="opacity:.75">slots: click empty = save · click filled = load · Shift+click = overwrite · right-click = clear</span><button id="fxReset">defaults</button>';
+  fxpan.append(f);$('fxReset').addEventListener('click',()=>applyFX(FX0));
+  showFX();
+}
+// crosshair ( ] ) and the key list ( [ ), remembered between sessions
+const xhEl=$('xh'),hudEl=$('hud');
+var uiReady=false;let keysOn=true;
+const XK=['xSize','xShape','xCol','xThick'];
+try{FX.xOn=localStorage.getItem('amberDunes.crosshair')!=='0';keysOn=localStorage.getItem('amberDunes.keyList')!=='0';
+  const xs=JSON.parse(localStorage.getItem('amberDunes.crosshairStyle')||'{}');for(const k of XK)if(k in xs)FX[k]=xs[k]}catch(e){}
+let xhKey='';
+function drawCrosshair(){
+  const T=Math.round(FX.xThick),S0=Math.round(FX.xSize),S=S0+((S0-T)%2+2)%2,c=FX.xCol,m=S/2,h=T/2;   // size matched to thickness: crisp, centred
+  const key=[S,T,c,FX.xShape].join();if(key===xhKey)return;xhKey=key;
+  const R=(x,y,w,hh)=>`<rect x="${x}" y="${y}" width="${w}" height="${hh}"/>`,g=Math.max(2,Math.round(S*.22));
+  let body='';
+  switch(FX.xShape){
+    case'gap':body=R(m-h,0,T,m-g)+R(m-h,m+g,T,m-g)+R(0,m-h,m-g,T)+R(m+g,m-h,m-g,T);break;
+    case'dot':body=`<circle cx="${m}" cy="${m}" r="${Math.max(1,T*1.2)}"/>`;break;
+    case'circle':body=`<circle cx="${m}" cy="${m}" r="${m-h}" fill="none" stroke="${c}" stroke-width="${T}"/>`;break;
+    case'circdot':body=`<circle cx="${m}" cy="${m}" r="${m-h}" fill="none" stroke="${c}" stroke-width="${T}"/><circle cx="${m}" cy="${m}" r="${Math.max(1,T)}"/>`;break;
+    case'x':body=`<path d="M${h} ${h}L${S-h} ${S-h}M${S-h} ${h}L${h} ${S-h}" stroke="${c}" stroke-width="${T}" fill="none"/>`;break;
+    case'chev':body=`<path d="M${h} ${S*.8}L${m} ${S*.35}L${S-h} ${S*.8}" stroke="${c}" stroke-width="${T}" fill="none" stroke-linejoin="miter"/>`;break;
+    case'bracket':{const a=Math.max(T+2,Math.round(S*.3));body=R(0,0,a,T)+R(0,0,T,a)+R(S-a,0,a,T)+R(S-T,0,T,a)+R(0,S-T,a,T)+R(0,S-a,T,a)+R(S-a,S-T,a,T)+R(S-T,S-a,T,a);break}
+    default:body=R(m-h,0,T,S)+R(0,m-h,S,T);
+  }
+  xhEl.innerHTML=`<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" fill="${c}" aria-hidden="true">${body}</svg>`;
+}
+function paintUI(){xhDirty=false;drawCrosshair();xhEl.classList.toggle('on',!!FX.xOn);hudEl.classList.toggle('off',!keysOn);
+  try{localStorage.setItem('amberDunes.crosshair',FX.xOn?'1':'0');localStorage.setItem('amberDunes.keyList',keysOn?'1':'0');
+    const xs={};for(const k of XK)xs[k]=FX[k];localStorage.setItem('amberDunes.crosshairStyle',JSON.stringify(xs))}catch(e){}}
+paintUI();uiReady=true;
+addEventListener('keydown',e=>{if(e.repeat)return;
+  if(e.code==='BracketRight'){FX.xOn=!FX.xOn;paintUI()}
+  if(e.code==='BracketLeft'){keysOn=!keysOn;paintUI()}});
+
+/* ---------- for other scripts and the console: window.amberDunes ---------- */
+window.amberDunes={heightmap,get player(){return{x:st.x,z:st.z,yaw:st.yaw,feet,onGround,flying:fly.on,holding:!!held}},
+  debug:{DOME,get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P,AG,life,NDR},setInsp(v){setInsp(v)},
+    grab(){if(held)return true;spawnCube(2);const b=cubes[cubes.length-1];if(!b)return false;held=b;wake(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=GLIDE.trim;return true}}};
+
+/* ---------- save game: position, facing, time, weather, every debug setting, and the dune shapes ---------- */
+const SAVE_KEY='amberDunes.save',DBG={WIND,ctl,GLIDE,DUNE,PART,VOL};
+const toB64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const fromB64=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
+function saveGame(){
+  const snap={v:1,at:Date.now(),player:{x:st.x,z:st.z,yaw:st.yaw,pitch:st.pitch},days:skyDays,FX:{...FX},weather:{...weather},
+    wind:{heading:wind.heading,time:wind.time},cloud:[CU.cOff.value.x,CU.cOff.value.y],dbg:{}};
+  for(const[k,o]of Object.entries(DBG))snap.dbg[k]=JSON.parse(JSON.stringify(o));
+  const q=new Int16Array(SAND.d.length);for(let i=0;i<q.length;i++)q[i]=Math.round(SAND.d[i]*100);   // moved sand, to the centimetre
+  snap.sand={ox:SAND.ox,oz:SAND.oz,N:SAND.N,res:SAND.res,b64:toB64(q.buffer)};
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(snap));toast('Saved');return 'full'}
+  catch(e){delete snap.sand;
+    try{localStorage.setItem(SAVE_KEY,JSON.stringify(snap));toast('Saved (dune shapes did not fit)');return 'no-sand'}
+    catch(e2){toast('Could not save');return 'failed'}}
+}
+function readSave(){try{return JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){return null}}
+function applySave(sv){
+  if(!sv||sv.v!==1)return false;
+  Object.assign(st,sv.player);vy=0;onGround=true;
+  for(const[k,o]of Object.entries(sv.dbg||{}))if(DBG[k])Object.assign(DBG[k],o);
+  const px=FX.px;Object.assign(FX,sv.FX);if(FX.px!==px)resize();
+  Object.assign(weather,sv.weather);skyDays=sv.days||0;
+  if(sv.wind){wind.heading=sv.wind.heading;wind.time=sv.wind.time}
+  if(sv.cloud)CU.cOff.value.set(sv.cloud[0],sv.cloud[1]);
+  heightmap.follow(st.x,st.z);
+  const sd=sv.sand;
+  if(sd&&sd.N===SAND.N&&sd.res===SAND.res&&Number.isFinite(SAND.ox)){
+    const q=new Int16Array(fromB64(sd.b64)),N=SAND.N,di=Math.round((SAND.ox-sd.ox)/SAND.res),dj=Math.round((SAND.oz-sd.oz)/SAND.res);
+    SAND.d.fill(0);
+    for(let j=0;j<N;j++){const sj=j+dj;if(sj<0||sj>=N)continue;for(let i=0;i<N;i++){const si=i+di;if(si>=0&&si<N)SAND.d[j*N+i]=q[sj*N+si]/100}}
+    sandTex.needsUpdate=true;heightmap.invalidate();
+  }
+  feet=H(st.x,st.z);
+  showSliders();showFX();applyVol();$('dRun').textContent=DUNE.running?'pause':'resume';
+  return true;
+}
+
+/* ---------- keep place across reloads ---------- */
+const hot=window.claude&&window.claude.hot;
+hot&&hot.snapshot&&hot.snapshot(()=>({x:st.x,z:st.z,yaw:st.yaw,pitch:st.pitch}));
+function start(d){
+  if(d&&typeof d.x==='number'){Object.assign(st,d);feet=H(st.x,st.z)}
+  heightmap.follow(st.x,st.z);dune.attach();
+  if(!(d&&typeof d.x==='number'))applySave(readSave());   // a saved game loads by itself
+  spawnCube(5);                                       // one glider waiting a few steps ahead
+  resize();requestAnimationFrame(loop);
+}
+
+function resize(){const w=innerWidth,h=innerHeight,r=R.getPixelRatio(),P=FX.px;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  const lw=Math.ceil(w/P),lh=Math.ceil(h/P);rt.setSize(lw,lh);LH=lh;                 // the low internal resolution
+  pMat.uniforms.px.value.set(1/lw,1/lh);pMat.uniforms.rs.value.set(lw,lh);pMat.uniforms.pd.value=P*r;
+  const rpp=cam.fov*Math.PI/180/lh;tMat.uniforms.dN.value=Math.round(2*Math.PI/(rpp*6));tMat.uniforms.dpr.value=1;tMat.uniforms.lpx.value=P*r;
+  starMat.uniforms.px.value=1/P}
+addEventListener('resize',resize);
+
+let last=performance.now(),lastStep=0,t=0,fN=0,fT=0;
+const fpsEl=document.getElementById('fps');
+const reduce=reduceMotion;
+function loop(now){
+  if(paused){                                          // menu open: the world stands still, but settings still show
+    last=now;updateSky(0,t);if(wdbgOn){drawWindDebug();showFX()}
+    R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(post,ocam);
+    requestAnimationFrame(loop);return}
+  const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;t+=dt;
+  fN++;fT+=raw;if(fT>=.5){fpsEl.textContent=Math.round(fN/fT)+' fps · '+(fT/fN*1000).toFixed(1)+' ms';fN=fT=0}
+  let fx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;
+  let fz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+jy;
+  const m=Math.hypot(fx,fz);if(m>1){fx/=m;fz/=m}
+  {const want=!fly.on&&(keys.ControlLeft||keys.ControlRight||zCrouch||keys.MouseMiddle)?1:0;
+   const tgt=want||(crouchK>.01&&headroomBlocked())?Math.max(want,crouchK):0;   // stay down while something is overhead
+   crouchK+=(tgt-crouchK)*(1-Math.exp(-(reduce?30:9)*dt));if(crouchK<1e-3)crouchK=0}
+  const run=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(jx,jy)>.95)&&crouchK<.5;
+  const boost=glider.runBoost(dt,run&&onGround,fz<-.5);   // sprinting with a glider builds speed (downhill most)
+  // after a landing, control comes back over ~0.4 s while the slide fades
+  if(fly.landT>0)fly.landT-=dt;
+  const ctrl=fly.landT>0?1-.7*fly.landT/.4:1;
+  const sp=(run?9+boost:3.6)*Math.min(1,m)*ctrl*(1-.55*crouchK);
+  updateWeather(dt);
+  updateWind(dt);
+  dune.update(dt);                                     // moving dunes: a few ticks a second, on the region around you
+  let wvx=0,wvz=0;
+  if(m>.05){
+    const c=Math.cos(st.yaw),s=Math.sin(st.yaw);
+    wvx=(fx*c+fz*s)/Math.max(m,1)*sp;wvz=(-fx*s+fz*c)/Math.max(m,1)*sp;
+  }
+  const px0=st.x,pz0=st.z,py0=feet;
+  let landed=false;
+  if(fly.on){                                          // in the air: the glider controller moves you, walking keys don't
+    glider.steer(dt,(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0)-jx);
+    landed=glider.update(dt);
+  }else{
+    st.x+=(wvx+slide.x)*dt;st.z+=(wvz+slide.z)*dt;glider.groundPush(dt);
+    const f=Math.exp(-2.2*dt);slide.x*=f;slide.z*=f;   // the landing slide fades; you can steer across it
+  }
+  {const ox=st.x,oz=st.z;pyrCollide();domeCollide();                 // the pyramid stops a glide too: lose the speed into it
+    const dx=st.x-ox,dz=st.z-oz,d=Math.hypot(dx,dz);
+    if(fly.on&&d>1e-6){const nx=dx/d,nz=dz/d,vn=fly.vx*nx+fly.vz*nz;if(vn<0){fly.vx-=nx*vn;fly.vz-=nz*vn}}}
+  const g=H(st.x,st.z);
+  if(!fly.on&&!landed){
+    if(onGround&&keys.Space){zCrouch=false;
+      if(held){glider.takeoff(gv.x,gv.y,gv.z,true);onGround=false}   // your measured ground velocity carries into the air
+      else{vy=Math.max(0,gv.y)+GLIDE.jump;onGround=false}
+    }
+    if(!onGround&&held&&!fly.on){glider.takeoff(gv.x,vy,gv.z,false)}  // grabbed one mid-jump
+    else if(!onGround){vy-=GLIDE.gravity*dt;feet+=vy*dt;if(feet<=g){feet=g;onGround=true;vy=0;step(true)}}
+    else feet=g;
+  }
+  if(landed){                                          // touch down: speed beyond your run becomes a slide that fades
+    const g2=H(st.x,st.z);landDip=Math.min(.6,Math.max(0,-fly.vy)*.045);
+    slide.x=fly.vx-wvx;slide.z=fly.vz-wvz;
+    feet=g2;onGround=true;vy=0;fly.landT=.4;step(true);
+  }
+  // your actual velocity this frame (what a takeoff carries), measured from where you really went
+  if(fly.on){pv.x=fly.vx;pv.y=fly.vy;pv.z=fly.vz}
+  else if(dt>0){pv.x=(st.x-px0)/dt;pv.z=(st.z-pz0)/dt;pv.y=onGround?(H(st.x,st.z)-py0)/dt:vy}
+  if(onGround){gv.x=pv.x;gv.y=pv.y;gv.z=pv.z}
+  if(onGround&&!fly.on)glider.ground(dt,pv.x,pv.z);
+  glider.relate(pv.x,pv.z);
+  fly.state=glider.state(onGround,run,Math.hypot(pv.x,pv.z));
+  landDip*=Math.exp(-6*dt);
+  camRoll+=((reduce||!fly.on||!held?0:fly.bank*.4)-camRoll)*(1-Math.exp(-4*dt));
+  if(onGround&&sp>.1){
+    bob+=dt*sp*1.9;
+    const ph=Math.floor(bob/Math.PI);if(ph!==lastStep){lastStep=ph;step(run);footprint(st.x,st.z,st.yaw,t)}
+  }
+  const by=reduce?0:Math.sin(bob)*.05*Math.min(1,sp/3.6);
+  cam.position.set(st.x,feet+2-crouchK+by-landDip,st.z);
+  cam.rotation.set(st.pitch,st.yaw,camRoll);
+  if(held)poseHeld(dt,t,feet+2-crouchK+by-landDip);
+
+  heightmap.follow(st.x,st.z);
+  if(mapOn)drawMinimap(t);
+  terrain.position.set(Math.round(st.x/STEP)*STEP,0,Math.round(st.z/STEP)*STEP);
+  sky.position.copy(cam.position);
+  updateCubes(dt,t,fly.on?fly.vx:wvx,fly.on?fly.vz:wvz);
+  if(driftOn)updateDrift(dt,t,st.x,st.z);
+  if(wdbgOn)drawWindDebug();
+  prMat.uniforms.now.value=t;
+  updateSound(t);
+  updateFar();
+  updateSky(dt,t);if(wdbgOn)showFX();
+  beam.rotation.y=Math.atan2(cam.position.x-PX,cam.position.z-PZ)-ROT;   // beam always faces you
+  if(!reduce){const p=1+Math.sin(t*2.3)*.025+Math.sin(t*7.1)*.012;burst.scale.set(BS*p,BS*p,1);burst2.material.rotation=1.1+t*.03}
+
+  R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(post,ocam);
+  if(inspOn)renderInsp(dt,t);
+  drawGlideHud(t);
+  requestAnimationFrame(loop);
+}
+hot&&hot.ready?hot.ready(start):start(hot&&hot.data||{});
+}
+</script>
+</body>
+</html>
