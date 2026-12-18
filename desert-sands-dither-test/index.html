@@ -42,6 +42,20 @@ button:focus-visible{outline:3px solid var(--a);outline-offset:4px}
 #mtx{white-space:pre}
 #prompt{position:fixed;left:50%;top:calc(50% + 30px);transform:translateX(-50%);display:none;padding:2px 10px;background:#000a;font-size:14px;font-weight:700;pointer-events:none;white-space:nowrap}
 #prompt.on{display:block}
+#pick{position:fixed;left:50%;top:calc(50% + 54px);transform:translateX(-50%);display:none;padding:1px 8px;background:#000a;color:var(--g);font-size:12px;font-weight:700;pointer-events:none;white-space:nowrap;text-shadow:0 0 3px #000}
+#pick.on{display:block}body.insp #pick{visibility:hidden}
+#inv{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;z-index:5;color:var(--g);background:#000c;border:1px solid var(--g);padding:10px 12px 8px;font-size:12px;text-shadow:0 0 3px #000;width:min(282px,92vw)}
+#inv.on{display:block}
+#inv .hd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin-bottom:8px}
+#inv .hd svg{width:20px;height:20px}
+#inv .hd small{font-weight:400;opacity:.7;margin-left:auto}
+#inv .hd button{margin:0 0 0 6px;padding:0 8px;min-height:24px;font:inherit;background:#000;color:var(--g);border:1px solid var(--g);cursor:pointer;text-shadow:none}
+#invG{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#invG div{aspect-ratio:1;border:1px solid var(--g);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;text-align:center;line-height:1.1;padding:4px}
+#invG div.empty{border-style:dashed;border-color:#5dff8a66;opacity:.6}
+#invG div:not(.empty):hover,#invG div.sel{background:#5dff8a22}
+#invG svg{width:30px;height:30px}
+#invD{min-height:2.6em;margin-top:8px;opacity:.9;line-height:1.3}
 #glhud{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);display:none;padding:2px 10px;background:#000a;font-size:13px;font-variant-numeric:tabular-nums;pointer-events:none;white-space:pre;text-align:center}
 #glhud.on{display:block}
 #insp{position:fixed;left:50%;top:50%;width:62vmin;height:62vmin;transform:translate(-50%,-50%);border:1px solid var(--g);display:none;pointer-events:none;font-size:12px}
@@ -86,23 +100,25 @@ body.touch{touch-action:none;overscroll-behavior:none;position:fixed;inset:0}
 body.touch #tc{display:block;position:fixed;inset:0;pointer-events:none;z-index:3;transition:opacity .5s}
 body.touch #tc.idle,body.touch #joy.idle{opacity:.4}
 body.touch #tc.hide{display:none}
-#tc button{pointer-events:auto;margin:0;padding:0;font:700 11px/1.05 Syne,system-ui,sans-serif;color:var(--tc-text);background:var(--tc-fill);border:1.5px solid var(--tc-line);border-radius:11px;text-shadow:none;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#tc button{pointer-events:auto;margin:0;padding:0;font:700 8px/1 Syne,system-ui,sans-serif;color:var(--tc-text);background:var(--tc-fill);border:1.5px solid var(--tc-line);border-radius:11px;text-shadow:none;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #tc button.on,#tc button.hit{background:var(--tc-on);color:var(--tc-on-text);border-color:var(--tc-on)}
 #tc button.hit{transition:none}
-#tc button b{display:block;font-size:17px;line-height:1.1;font-weight:700}
-#tcS{position:absolute;top:calc(34px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));display:grid;grid-template-columns:repeat(4,54px);grid-auto-rows:44px;gap:9px}
-#tcS button.dbgOnly{visibility:hidden}body.dbg #tcS button.dbgOnly{visibility:visible}
-#tcB{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));right:calc(12px + env(safe-area-inset-right));display:grid;grid-template-columns:repeat(2,68px);grid-auto-rows:62px;gap:14px}
-#tcB button{border-radius:50%;font-size:12px}
+#tc button b{display:block;font-size:14px;line-height:1.05;font-weight:700}
+#tcG{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));display:grid;grid-template-columns:repeat(4,40px);grid-auto-rows:38px;gap:6px}
+#tcG button{border-radius:9px}
+#tcG .jump{grid-column:span 2}
+#tcG .dbgOnly{display:none;grid-column:span 2}body.dbg #tcG .dbgOnly{display:block}
+body.touch #inv{width:min(214px,60vw);padding:6px 8px 6px;font-size:11px}body.touch #invG{gap:5px}body.touch #invG svg{width:24px;height:24px}body.touch #invD{margin-top:5px;min-height:2.4em}
+body.touch.nohelp #tkeys{display:none}
 body.touch #joy{left:calc(28px + env(safe-area-inset-left));bottom:calc(36px + env(safe-area-inset-bottom));border:1.5px solid var(--tc-line);background:var(--tc-fill);opacity:1;transition:opacity .5s;z-index:2}
 body.touch #joy i{background:var(--tc-text);opacity:.85}
 body.touch #joy.live{transition:none}
 body.touch #tkeys{display:inline}
 body.touch.dbg #hud,body.touch.dbg #joy:not(.live){display:none}
-body.touch #hud{max-width:calc(100vw - 330px);bottom:auto;top:calc(8px + env(safe-area-inset-top))}
+body.touch #hud{max-width:calc(100vw - 120px);bottom:auto;top:calc(8px + env(safe-area-inset-top))}
 body.touch #rot.on{display:block;position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:6;padding:10px 16px;color:var(--tc-text);background:var(--tc-fill);border:1.5px solid var(--tc-line);border-radius:11px;font-size:14px;pointer-events:none;text-align:center}
 /* menus on touch: tap targets, scrolling, no page gestures */
-body.touch #wdbg{left:calc(8px + env(safe-area-inset-left));transform:none;top:6px;max-width:calc(100vw - 280px)}
+body.touch #wdbg{left:calc(8px + env(safe-area-inset-left));transform:none;top:6px;max-width:calc(100vw - 210px)}
 body.touch #wdbg canvas{max-width:100%}
 body.touch #wpan{width:auto;max-width:100%;max-height:calc(100vh - 110px);touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;gap:6px 10px}
 body.touch #wpan input[type=range]{height:28px}
@@ -170,20 +186,17 @@ body.touch #mmap{right:auto;left:calc(8px + env(safe-area-inset-left));top:calc(
 </div>
 <div id="mmap"><canvas id="mcv" width="440" height="440"></canvas><div class="leg"><span id="mlo"></span><i></i><span id="mhi"></span></div><div id="mtx"></div></div>
 <div id="prompt"></div>
+<div id="pick">Pick up</div>
+<div id="inv" role="dialog" aria-label="Inventory"><div class="hd"><span id="invI"></span><span>Rucksack</span><small id="invN"></small><button id="invX" aria-label="Close inventory">✕</button></div><div id="invG"></div><div id="invD"></div></div>
 <div id="glhud"></div>
 <div id="insp"><span>3D height map · move the mouse to orbit · scroll to zoom</span><i id="itx"></i></div>
 <div id="joy"><i></i></div>
-<div id="tc" aria-hidden="true">
-  <div id="tcS">
-    <button data-a="menu"><b>☰</b>Menu</button><button data-a="dbg" data-t><b>⚙</b>Debug</button><button data-a="help" data-t><b>?</b>Help</button><button data-a="xh" data-t><b>+</b>Aim</button>
-    <button data-a="mute" data-t><b>♪</b>Mute</button><button data-a="sand" data-t><b>≋</b>Sand</button><button data-a="map" data-t><b>▦</b>Map</button><button data-a="map3" data-t><b>◭</b>3D map</button>
-    <button data-a="clear"><b>✕</b>Clear gliders</button><button data-a="lock" data-t><b>⤓</b>Crouch lock</button><button data-a="slow" class="dbgOnly"><b>−</b>Time</button><button data-a="fast" class="dbgOnly"><b>+</b>Time</button>
-  </div>
-  <div id="tcB">
-    <button data-a="glider" data-t>Glider</button><button data-a="throw">Throw</button>
-    <button data-a="crouch" data-h data-t>Crouch</button><button data-a="jump" data-h>Jump</button>
-  </div>
-</div>
+<div id="tc" aria-hidden="true"><div id="tcG">
+  <button data-a="slow" class="dbgOnly"><b>−</b>Time</button><button data-a="fast" class="dbgOnly"><b>+</b>Time</button>
+  <button data-a="menu"><b>☰</b>Menu</button><button data-a="dbg" data-t><b>⚙</b>Debug</button><button data-a="xh" data-t><b>+</b>Aim</button><button data-a="mute" data-t><b>♪</b>Mute</button>
+  <button data-a="sand" data-t><b>≋</b>Sand</button><button data-a="map" data-t><b>▦</b>Map</button><button data-a="map3" data-t><b>◭</b>3D</button><button data-a="inv" data-t><b>▣</b>Bag</button>
+  <button data-a="glider" data-t><b>◇</b>Glider</button><button data-a="throw"><b>↗</b>Throw</button><button data-a="jump" data-h class="jump"><b>⤒</b>Jump</button>
+</div></div>
 <div id="rot">Turn your phone sideways<br>for the best view</div>
 <div id="slotPop"></div>
 <div id="esc" role="dialog" aria-label="Game menu"><div class="box">
@@ -193,12 +206,12 @@ body.touch #mmap{right:auto;left:calc(8px + env(safe-area-inset-left));top:calc(
 </div></div>
 <div id="exitScr" role="button" tabindex="0"><p>Click to play</p></div>
 <div id="toast" role="status"></div>
-<div id="hud"><span id="tkeys">Left thumb: walk (push all the way to run) · right thumb: look · buttons on the right</span><span id="keys">WASD move · Shift run · Space jump · Z crouch on/off · hold Ctrl or middle mouse crouch · M sound · G blowing sand · V debug menu (moving dunes too) · K height map · hold TAB 3D map · E pick up / drop glider · click throw · B glider · N clear gliders · Esc release mouse · [ hide this text · ] crosshair</span></div>
+<div id="hud"><span id="tkeys">Left thumb: walk (push all the way to run) · right thumb: look · tap an item to pick it up · buttons bottom right</span><span id="keys">WASD move · Shift run · Space jump · Z crouch on/off · hold Ctrl or middle mouse crouch · M sound · G blowing sand · V debug menu (moving dunes too) · K height map · hold TAB 3D map · E pick up / drop glider · click throw · click pick up item · Q inventory · B glider · N clear gliders · Esc release mouse · [ hide this text · ] crosshair</span></div>
 <div id="intro">
   <div>
     <h1>Amber dunes</h1>
     <p>Walk an endless desert of black sand and burning ripples, under a star that will not stop falling.</p>
-    <p id="how">Click to look with the mouse. WASD to walk, Shift to run, Space to jump, Z to crouch (Z again or jump to stand), or hold Ctrl or the middle mouse button.</p>
+    <p id="how">Click to look with the mouse. WASD to walk, Shift to run, Space to jump, Z to crouch (Z again or jump to stand), or hold Ctrl or the middle mouse button. Click an item to pick it up, Q for the inventory.</p>
     <button id="go">Start walking</button>
   </div>
 </div>
@@ -206,6 +219,7 @@ body.touch #mmap{right:auto;left:calc(8px + env(safe-area-inset-left));top:calc(
 <script>
 {
 const AMB=new THREE.Color('#ff961e');
+const TORCH_COL=new THREE.Color('#22e4f0');   // the torches' flame and their light on the sand: jet-engine blue-green
 const cv=document.getElementById('c');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:false});
 R.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -356,6 +370,7 @@ const burstDir=new THREE.Vector3(0,Math.sin(.42),-Math.cos(.42)).normalize();
 const RKU={rkA:{value:Array.from({length:24},()=>new THREE.Vector4())},rkB:{value:Array.from({length:24},()=>new THREE.Vector4())},rkN:{value:0}};
 const TL={tP0:{value:new THREE.Vector3(0,-1e4,0)},tP1:{value:new THREE.Vector3(0,-1e4,0)},tK:{value:new THREE.Vector2()}};
 const glslTorch=`uniform vec3 tP0,tP1;uniform vec2 tK;
+float tkS=0.;   // share of a pixel's light that comes from the torches (they tint it)
 float torchL(vec3 w,vec3 n){vec3 d0=tP0-w,d1=tP1-w;float r0=length(d0),r1=length(d1);
   return tK.x*clamp(dot(n,d0/r0)*.7+.3,0.,1.)/(1.+r0*r0*.45)+tK.y*clamp(dot(n,d1/r1)*.7+.3,0.,1.)/(1.+r1*r1*.45);}`;
 const tMat=new THREE.ShaderMaterial({
@@ -592,6 +607,7 @@ const tMat=new THREE.ShaderMaterial({
       float rim=lHi*smoothstep(.06,.4,dl-dot(N0,L))*max(fF,fC)*Li*sh+lHi*.6*smoothstep(.06,.4,dot(Nd,L2)-dot(N0,L2))*max(fF,fC)*Li2*4.;   // raised grains catch the sun and both moons
       float cov=max(c,LP);
       v=cov*shade+(1.-cov)*clamp(catchL*.7+spv+rim+tl*.45,0.,1.);
+      tkS=clamp((cov+.45*(1.-cov))*tl/max(v,1e-3),0.,1.);
       if(lView>1.5)v=clamp(.35+1.6*(dot(Nd,L)-dot(N0,L))+.8*(dot(Nd,L2)-dot(N0,L2))*Li2*3.+rim-.3*cav,0.,1.);   // view: lighting detail only
     }
     if(lView>.5&&lView<1.5){gl_FragColor=vec4(vec3(ditherTone(clamp(.5+.48*LV,0.,1.)*max(fF,fC),thrW(p,fpx*.8))),1.);return;}   // view: height maps only
@@ -601,7 +617,9 @@ const tMat=new THREE.ShaderMaterial({
     v=mix(v,min(1.,hazeV*1.3+.14),hOn*.6*smoothstep(haze*.4,haze,dist));
     float dd=dist/dustVis;v=mix(v,dustV,dustK*(1.-exp(-1.6*dd*dd)));
     v+=shafts(cameraPosition,(vW-cameraPosition)/max(dist,1e-3),dist)*(1.-v);   // light shafts in the dust in front   // dust: thicker with distance, as sparse dim pixels
-    gl_FragColor=vec4(vec3(ditherTone(clamp(v,0.,1.),thrW(p,fpx*.8))),1.);
+    float o_=ditherTone(clamp(v,0.,1.),thrW(p,fpx*.8));
+    float tk_=tkS<.03?0.:dOn<.5?step(.5,tkS):step(thrW(p+vec2(13.7,5.3),fpx*.8),tkS);   // torchlit pixels: dithered blue-green
+    gl_FragColor=vec4(o_*(1.-tk_),o_,o_,1.);
   }`
 });
 const terrain=new THREE.Mesh(geo,tMat);
@@ -677,11 +695,11 @@ const post=new THREE.Scene();
 rt.texture.minFilter=rt.texture.magFilter=THREE.NearestFilter;   // the scene is drawn small and blown up, pixel for pixel
 const pMat=new THREE.ShaderMaterial({
   uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},px:{value:new THREE.Vector2()},rs:{value:new THREE.Vector2(1,1)},pd:{value:3},
-    nr:{value:cam.near},fr:{value:cam.far},bg:{value:new THREE.Color(0)},ink:{value:AMB.clone()},
+    nr:{value:cam.near},fr:{value:cam.far},bg:{value:new THREE.Color(0)},ink:{value:AMB.clone()},tcol:{value:TORCH_COL},
     olOn:{value:1},hQ:{value:2},visD:{value:2500},dustK:{value:0},hz:{value:0},hAmp:{value:1.2},hFq:{value:1},hBand:{value:.06},hDist:{value:.6},tm:{value:0},
     pInv:{value:cam.projectionMatrixInverse},cW:{value:cam.matrixWorld}},
   vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm;uniform vec3 bg,ink;uniform mat4 pInv,cW;varying vec2 vU;
+  fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm;uniform vec3 bg,ink,tcol;uniform mat4 pInv,cW;varying vec2 vU;
   vec2 uv;
   float z(vec2 o){float d=texture2D(tD,uv+o).x;return nr*fr/(fr-d*(fr-nr));}
   float brk(vec2 o,float z0){float a=z(o),b=z(-o);float j=a-z0,pv=max(z0-b,0.);return step(3.*pv+1.,j)*step(z0*.06,j);}
@@ -704,7 +722,8 @@ const pMat=new THREE.ShaderMaterial({
     if(z0<fr*.95&&C.a>.5){float e=max(max(brk(vec2(0.,px.y),z0),brk(vec2(px.x,0.),z0)),brk(vec2(-px.x,0.),z0));
       // in dust, crest outlines fade with distance; the nearest stay faintly visible so you can find your way
       v=max(v,olOn*e*mix(1.,clamp(exp(-z0/visD)*1.25,0.,1.)*(1.-.4*dustK),dustK));}
-    gl_FragColor=vec4(mix(bg,ink,clamp(v,0.,1.)),1.);   // ink amount -> the two colours of this time of day
+    float tq=C.g>.02?step(.5,(C.g-C.r)/C.g):0.;       // torchlight and flames (red dropped): blue-green ink
+    gl_FragColor=vec4(mix(bg,mix(ink,tcol,tq),clamp(v,0.,1.)),1.);   // ink amount -> the two colours of this time of day
   }`,
   depthTest:false,depthWrite:false
 });
@@ -887,8 +906,9 @@ const frameMat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THRE
   void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
     vec3 a=abs(N);vec2 q=a.x>a.y&&a.x>a.z?vW.zy:a.y>a.z?vW.xz:vW.xy;
     vec2 fw=fwidth(q);float fp=max(fw.x,fw.y);
-    float v=clamp(fill*.12+.42*max(dot(N,L),0.)*Li+.25*max(dot(N,L2),0.)*Li2+.8*torchL(vW,N),0.,1.);
-    gl_FragColor=vec4(vec3(ditherTone(v,thrW(q*3.,fp*2.4))),1.);}`});
+    float tq=.8*torchL(vW,N),v=clamp(fill*.12+.42*max(dot(N,L),0.)*Li+.25*max(dot(N,L2),0.)*Li2+tq,0.,1.);
+    float o=ditherTone(v,thrW(q*3.,fp*2.4)),k=tq/max(v,1e-3);k=k<.03?0.:dOn<.5?step(.5,k):step(thrW(q*3.+vec2(13.7,5.3),fp*2.4),k);
+    gl_FragColor=vec4(o*(1.-k),o,o,1.);}`});
 const DOME=(()=>{
   const R=11,F=4,cx=SPAWN.x,cz=SPAWN.z;
   // icosahedron with a vertex straight up (so a pentagon crowns the dome)
@@ -1025,11 +1045,11 @@ const TORCH=(()=>{
       float d=y<0.||y>1.?9.:abs(fu.x-sway)/max(w,1e-3);
       float lick=sn(vec2(fu.x*6.,y*5.-tm*9.+sd))*.35;
       float core=(1.-d+lick*y)*(1.25-y*.35)*kk;
-      if(core>0.){gl_FragColor=vec4(vec3(ditherTone(clamp(.55+core,0.,1.),thrAt(mod(gl_FragCoord.xy,512.)))),1.);return;}   // the flame
+      if(core>0.){float o=ditherTone(clamp(.55+core,0.,1.),thrAt(mod(gl_FragCoord.xy,512.)));gl_FragColor=vec4(0.,o,o,1.);return;}   // the flame (blue-green)
       float wd=.42*pow(clamp(y+.12,0.,1.),.45)*pow(clamp(1.08-y,0.,1.),.7)+.05;
       if(y>-.12&&y<1.1&&abs(fu.x-sway)<wd*1.45){gl_FragColor=vec4(0.,0.,0.,1.);return;}   // a thin dark outline: it reads against anything
       float o=ditherTone(glow*glow*.4*kk,thrAt(mod(gl_FragCoord.xy,512.)));if(o<.5)discard;   // sparse glow around it
-      gl_FragColor=vec4(vec3(o),1.);}`});
+      gl_FragColor=vec4(0.,o,o,1.);}`});
   const quadG=new THREE.PlaneGeometry(1,1);
   const postG=new THREE.BoxGeometry(.08,1.05,.08);postG.translate(0,.525,0);
   const cupG=new THREE.CylinderGeometry(.16,.07,.16,6);cupG.translate(0,1.12,0);
@@ -2181,6 +2201,7 @@ const keys={};
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'||(e.ctrlKey&&started&&!/^(Key[CVXZ]|KeyR)$/.test(e.code)))e.preventDefault();if(e.code==='Tab'){e.preventDefault();if(!e.repeat)setInsp(true)}if(e.code==='KeyM')toggleSound();if(e.code==='KeyG'){driftOn=!driftOn;drift.visible=driftOn}
   if(e.repeat)return;
   if(e.code==='KeyZ'&&started&&!paused)zCrouch=!zCrouch;
+  if(e.code==='KeyQ'&&started&&!paused&&!exited)toggleInv();
   if(e.code==='KeyE')toggleHold();if(e.code==='KeyB')spawnCube();if(e.code==='KeyN')clearCubes();if(e.code==='KeyK')toggleMap();
   if(e.code==='KeyV'){if(wdbgOn)closeDbg();else openDbg(paused&&!exited?'pause':'game')}
   if(wdbgOn&&(e.code==='Equal'||e.code==='Minus')){const i=TSTEPS.indexOf(wind.timeScale)+(e.code==='Equal'?1:-1);wind.timeScale=TSTEPS[Math.max(0,Math.min(TSTEPS.length-1,i))]}});
@@ -2207,7 +2228,7 @@ function begin(){
   if(matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}
 }
 intro.addEventListener('click',begin);
-cv.addEventListener('click',()=>{if(started&&!locked&&!wdbgOn&&matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}});
+cv.addEventListener('click',()=>{if(started&&!locked&&!wdbgOn&&!invOn&&matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}});
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===cv);
 /* ---------- Esc menu: opens whenever the mouse is released, pauses the game ---------- */
 let paused=false,exited=false;
@@ -2229,8 +2250,9 @@ function closeDbg(){
 }                                                                // opened in game: click the scene to look again
 document.addEventListener('pointerlockchange',()=>{
   if(locked){showMenu(false);setPaused(false);dbgFrom='game'}      // clicking back in (or Resume) closes it
-  else if(started&&!exited&&!wdbgOn){setPaused(true);showMenu(true)}});
+  else if(started&&!exited&&!wdbgOn&&!invOn){setPaused(true);showMenu(true)}});
 addEventListener('keydown',e=>{if(e.code!=='Escape'||exited)return;
+  if(invOn){closeInv(false);return}
   if(wdbgOn)closeDbg();
   else if(paused&&!escEl.classList.contains('on'))showMenu(true)});
 document.getElementById('mResume').addEventListener('click',relock);
@@ -2243,7 +2265,7 @@ document.getElementById('mExit').addEventListener('click',()=>{exited=true;setPa
 function backFromExit(){exited=false;exitEl.classList.remove('on');applySave(readSave());relock()}
 exitEl.addEventListener('click',backFromExit);exitEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')backFromExit()});
 document.addEventListener('mousemove',e=>{if(locked){if(inspOn)orbit(e.movementX,e.movementY);else look(e.movementX,e.movementY,.0022)}});
-cv.addEventListener('mousedown',e=>{if(e.button===0&&locked&&held&&!inspOn)throwHeld()});      // left click throws
+cv.addEventListener('mousedown',e=>{if(e.button!==0||!locked||inspOn)return;if(held)throwHeld();else ITEMS.pickAimed()});   // left click: throws a held glider, else picks up the item you look at
 addEventListener('wheel',e=>{if(!inspOn)return;e.preventDefault();orb.td=clamp(orb.td*Math.exp(e.deltaY*.0012),40,900)},{passive:false});
 function look(dx,dy,k){st.yaw-=dx*k;st.pitch=Math.max(-1.45,Math.min(1.45,st.pitch-dy*k))}
 
@@ -2876,6 +2898,92 @@ addEventListener('keydown',e=>{if(e.repeat)return;
   if(e.code==='BracketRight'){FX.xOn=!FX.xOn;paintUI()}
   if(e.code==='BracketLeft'){keysOn=!keysOn;paintUI()}});
 
+/* ---------- items: things lying in the world that you pick up (look at one within reach and click, or tap it) ----------
+   One system for every item: a kind in ITEM_KINDS (name, one-line description, icon, model), copies in the world,
+   and the 3×3 inventory the rucksack unlocks. The rucksack itself is worn, so it takes no slot.  */
+const ICON=p=>`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
+const ITEM_KINDS={
+  rucksack:{name:'Rucksack',desc:'A worn canvas pack. Carries nine things: Q opens it.',unlocks:true,
+    icon:ICON('<path d="M9 11q0-6 7-6t7 6v15H9z"/><path d="M9 12h14M12 17h8v6h-8z"/><path d="M13 5q3-3 6 0"/>'),
+    model(){const g=new THREE.Group(),line=new THREE.LineBasicMaterial({color:AMB});
+      const part=(geo,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Group();m.position.set(x,y,z);m.rotation.set(rx,ry,rz);
+        m.add(new THREE.Mesh(geo,frameMat),new THREE.LineSegments(new THREE.EdgesGeometry(geo,25),line));g.add(m);return m};
+      part(new THREE.BoxGeometry(.4,.48,.24),0,.24,0);                       // body
+      part(new THREE.BoxGeometry(.42,.07,.27),0,.5,.015,.12);                  // top flap, falling forward
+      part(new THREE.BoxGeometry(.28,.2,.07),0,.16,.15);                       // front pocket
+      for(const sx of[-1,1])part(new THREE.BoxGeometry(.06,.18,.15),sx*.23,.13,0);   // side pockets
+      part(new THREE.CylinderGeometry(.065,.065,.46,8),0,.6,-.02,0,0,Math.PI/2);       // bedroll on top
+      for(const sx of[-1,1])part(new THREE.BoxGeometry(.04,.42,.02),sx*.1,.27,-.13);  // shoulder straps
+      return g}},
+  test:{name:'Test stone',desc:'A plain stone, here to try the inventory.',     // only made from the console (ITEMS.spawnTest)
+    icon:ICON('<path d="M7 21l4-9 8-3 6 6-2 8-11 1z"/><path d="M11 12l3 6 9 1"/>'),
+    model(){const g=new THREE.Group(),geo=new THREE.IcosahedronGeometry(.16,0);geo.scale(1,.7,1);geo.translate(0,.1,0);
+      g.add(new THREE.Mesh(geo,frameMat),new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:AMB})));return g}}};
+const INV={unlocked:false,slots:Array(9).fill(null)};
+let invOn=false;
+const invEl=document.getElementById('inv'),invG=document.getElementById('invG'),invD=document.getElementById('invD'),pickEl=document.getElementById('pick');
+document.getElementById('invI').innerHTML=ITEM_KINDS.rucksack.icon;
+function paintInv(){
+  invG.innerHTML='';const n=INV.slots.filter(Boolean).length;document.getElementById('invN').textContent=`${n} / 9`;
+  invD.textContent=n?'Point at an item to read about it.':'Empty. Pick things up to carry them here.';
+  INV.slots.forEach(k=>{const d=document.createElement('div');
+    if(!k){d.className='empty';invG.append(d);return}
+    const K=ITEM_KINDS[k];d.innerHTML=K.icon+`<span>${K.name}</span>`;d.title=K.desc;
+    const show=()=>{for(const o of invG.children)o.classList.remove('sel');d.classList.add('sel');invD.textContent=`${K.name}: ${K.desc}`};
+    d.addEventListener('mouseenter',show);d.addEventListener('pointerdown',show);invG.append(d)})}
+function openInv(){
+  if(!INV.unlocked){toast('Find a rucksack first');return}
+  if(wdbgOn)closeDbg();invOn=true;invEl.classList.add('on');paintInv();
+  if(document.pointerLockElement)document.exitPointerLock();          // frees the mouse, like the debug menu
+}
+function closeInv(relockNow){
+  invOn=false;invEl.classList.remove('on');
+  if(relockNow&&!TOUCH&&started&&!paused){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}   // else: click the scene to look again
+}
+function toggleInv(){if(invOn)closeInv(true);else openInv()}
+document.getElementById('invX').addEventListener('click',()=>closeInv(false));
+const ITEMS=(()=>{
+  const list=[],ray=new THREE.Raycaster(),REACH=3.2,v2=new THREE.Vector2();
+  let seq=0,aim=null;
+  function add(kind,x,z,yaw=0,id){const g=ITEM_KINDS[kind].model();g.rotation.y=yaw;g.position.set(x,H(x,z),z);scene.add(g);
+    const it={id:id||kind+(seq++),kind,x,z,yaw,g};g.traverse(o=>{o.userData.item=it});list.push(it);return it}
+  function remove(it){scene.remove(it.g);list.splice(list.indexOf(it),1);if(aim===it)aim=null}
+  // the starting rucksack: on the shelter floor, ahead and to the right of where you wake
+  const D=DOME,home=()=>add('rucksack',SPAWN.x+D.dn[0]*3+D.du[0]*1.6,SPAWN.z+D.dn[2]*3+D.du[2]*1.6,Math.atan2(D.dn[0],D.dn[2])+2.6,'rucksack');
+  home();
+  // what is under a screen point (0,0 = the crosshair), within reach
+  function at(nx,ny){if(!list.length)return null;v2.set(nx,ny);ray.setFromCamera(v2,cam);ray.far=REACH+.6;
+    const meshes=[];for(const it of list)it.g.traverse(o=>{if(o.isMesh)meshes.push(o)});
+    const h=ray.intersectObjects(meshes,false)[0];
+    return h&&h.distance<=REACH+.4&&Math.hypot(h.point.x-st.x,h.point.z-st.z)<=REACH?h.object.userData.item:null}
+  function take(it){
+    const K=ITEM_KINDS[it.kind];
+    if(K.unlocks){INV.unlocked=true;remove(it);toast(TOUCH?'Rucksack: the bag button opens it':'Rucksack: press Q to open it');return true}
+    if(!INV.unlocked){toast('You have nothing to carry it in');return false}
+    const i=INV.slots.indexOf(null);
+    if(i<0){toast('Inventory full');return false}                   // it stays where it is
+    INV.slots[i]=it.kind;remove(it);toast(`Picked up: ${K.name}`);if(invOn)paintInv();return true}
+  return{list,ITEM_KINDS,
+    get aim(){return aim},
+    update(){
+      for(const it of list)it.g.position.y=H(it.x,it.z);              // stays on the sand as it moves
+      aim=started&&!paused&&!invOn&&!inspOn&&!held?at(0,0):null;
+      pickEl.textContent=TOUCH?'Pick up · tap it':'Pick up · click';
+      pickEl.classList.toggle('on',!!aim)},
+    pickAimed(){if(aim)return take(aim);return false},
+    // touch: a quick tap on an item picks it up
+    pickAtScreen(x,y){if(paused||invOn||inspOn)return false;const it=at(x/innerWidth*2-1,-(y/innerHeight)*2+1);return it?take(it):false},
+    spawnTest(n=1){const out=[];for(let k=0;k<n;k++){const a=st.yaw+(k-(n-1)/2)*.35;out.push(add('test',st.x-Math.sin(a)*1.6,st.z-Math.cos(a)*1.6,0))}return out.map(o=>o.id)},
+    save(){return{unlocked:INV.unlocked,slots:INV.slots.slice(),world:list.map(it=>({id:it.id,kind:it.kind,x:it.x,z:it.z,yaw:it.yaw}))}},
+    load(sv){
+      while(list.length)remove(list[0]);
+      if(!sv){INV.unlocked=false;INV.slots=Array(9).fill(null);home()}
+      else{INV.unlocked=!!sv.unlocked;INV.slots=Array.from({length:9},(_,i)=>sv.slots&&sv.slots[i]&&ITEM_KINDS[sv.slots[i]]?sv.slots[i]:null);
+        for(const w of sv.world||[])if(ITEM_KINDS[w.kind])add(w.kind,w.x,w.z,w.yaw,w.id)}
+      if(invOn)paintInv()},
+    take};
+})();
+
 /* ---------- touch: on-screen buttons (phones and tablets only; nothing here runs on a desktop) ----------
    Each button does exactly what its key does. Colours: the --tc-* variables at the top of the style.   */
 const slotPop=document.getElementById('slotPop');
@@ -2910,14 +3018,12 @@ const TC=(()=>{
   const tap={
     menu:esc,
     dbg:()=>{if(wdbgOn)closeDbg();else openDbg(paused&&!exited?'pause':'game')},          // V
-    help:()=>{keysOn=!keysOn;paintUI()},                                                   // [
     xh:()=>{FX.xOn=!FX.xOn;paintUI()},                                                     // ]
     mute:()=>toggleSound(),                                                                // M
     sand:()=>{driftOn=!driftOn;drift.visible=driftOn},                                     // G
     map:()=>toggleMap(),                                                                   // K
     map3:()=>setInsp(!inspOn),                                                             // Tab (held on a keyboard; on/off here)
-    clear:()=>clearCubes(),                                                                // N
-    lock:()=>{if(started&&!paused)zCrouch=!zCrouch},                                       // Z
+    inv:()=>{if(!paused&&!exited)toggleInv()},                                             // Q
     slow:()=>{if(!wdbgOn)return;const i=TSTEPS.indexOf(wind.timeScale)-1;wind.timeScale=TSTEPS[Math.max(0,i)]},                  // −
     fast:()=>{if(!wdbgOn)return;const i=TSTEPS.indexOf(wind.timeScale)+1;wind.timeScale=TSTEPS[Math.min(TSTEPS.length-1,i)]},   // +
     // Glider: holding one puts it down (E); otherwise picks up the one you're aiming at (E), or makes one and takes it (B, then E)
@@ -2925,7 +3031,7 @@ const TC=(()=>{
     throw:()=>{if(!paused&&held&&!inspOn)throwHeld()},                                    // left click
   };
   const wake2=b=>{wake_(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=GLIDE.trim;fly.bank=0};
-  const hold={jump:'Space',crouch:'TouchCrouch'};                                          // Space · Ctrl / middle mouse
+  const hold={jump:'Space'};                                                               // Space
   for(const b of tc.querySelectorAll('button')){const a=b.dataset.a;
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
       b.classList.add('hit');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('hit'),160);   // a brief hot-pink flash
@@ -2933,10 +3039,17 @@ const TC=(()=>{
       else if(started&&tap[a])tap[a]()});
     if(hold[a]){const off=()=>{keys[hold[a]]=0};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)}}
   // toggles that are on fill hot pink
-  const on={dbg:()=>wdbgOn,help:()=>keysOn,xh:()=>!!FX.xOn,mute:()=>muted,sand:()=>driftOn,map:()=>mapOn,map3:()=>inspOn,lock:()=>zCrouch,glider:()=>!!held,crouch:()=>!!keys.TouchCrouch};
+  const on={dbg:()=>wdbgOn,xh:()=>!!FX.xOn,mute:()=>muted,sand:()=>driftOn,map:()=>mapOn,map3:()=>inspOn,glider:()=>!!held,inv:()=>invOn};
+  let t0=0;   // the help line goes after 12 s of play (there is no Help button any more)
+  // a quick tap (not a drag) on an item picks it up
+  const taps=new Map();
+  cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')taps.set(e.pointerId,[e.clientX,e.clientY,performance.now()])});
+  cv.addEventListener('pointerup',e=>{const t=taps.get(e.pointerId);taps.delete(e.pointerId);
+    if(t&&started&&Math.hypot(e.clientX-t[0],e.clientY-t[1])<14&&performance.now()-t[2]<350)ITEMS.pickAtScreen(e.clientX,e.clientY)});
   const btn={};for(const b of tc.querySelectorAll('button'))btn[b.dataset.a]=b;
   setInterval(()=>{for(const a in on)btn[a].classList.toggle('on',!!on[a]());
     btn.slow.lastChild.textContent=btn.fast.lastChild.textContent='Time ×'+wind.timeScale;
+    if(started&&!t0)t0=performance.now();document.body.classList.toggle('nohelp',t0&&performance.now()-t0>12000);
     document.body.classList.toggle('dbg',wdbgOn);tc.classList.toggle('hide',!started||exited);rot.classList.toggle('on',started&&innerHeight>innerWidth)},150);
   return{btn,tap};
 })();
@@ -2944,7 +3057,7 @@ const wake_=b=>wake(b);
 
 /* ---------- for other scripts and the console: window.amberDunes ---------- */
 window.amberDunes={heightmap,get player(){return{x:st.x,z:st.z,yaw:st.yaw,feet,onGround,flying:fly.on,holding:!!held}},
-  debug:{DOME,TORCH,ROCKS,RKU,TC,get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P,AG,life,NDR},setInsp(v){setInsp(v)},
+  debug:{DOME,TORCH,ROCKS,RKU,TC,ITEMS,INV,cam,get invOn(){return invOn},get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P,AG,life,NDR},setInsp(v){setInsp(v)},
     grab(){if(held)return true;spawnCube(2);const b=cubes[cubes.length-1];if(!b)return false;held=b;wake(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=GLIDE.trim;return true}}};
 
 /* ---------- save game: position, facing, time, weather, every debug setting, and the dune shapes ---------- */
@@ -2953,7 +3066,7 @@ const toB64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+
 const fromB64=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
 function saveGame(){
   const snap={v:1,at:Date.now(),player:{x:st.x,z:st.z,yaw:st.yaw,pitch:st.pitch},days:skyDays,FX:{...FX},weather:{...weather},
-    wind:{heading:wind.heading,time:wind.time},cloud:[CU.cOff.value.x,CU.cOff.value.y],dbg:{}};
+    wind:{heading:wind.heading,time:wind.time},cloud:[CU.cOff.value.x,CU.cOff.value.y],dbg:{},items:ITEMS.save()};
   for(const[k,o]of Object.entries(DBG))snap.dbg[k]=JSON.parse(JSON.stringify(o));
   const q=new Int16Array(SAND.d.length);for(let i=0;i<q.length;i++)q[i]=Math.round(SAND.d[i]*100);   // moved sand, to the centimetre
   snap.sand={ox:SAND.ox,oz:SAND.oz,N:SAND.N,res:SAND.res,b64:toB64(q.buffer)};
@@ -2971,6 +3084,7 @@ function applySave(sv){
   Object.assign(weather,sv.weather);skyDays=sv.days||0;
   if(sv.wind){wind.heading=sv.wind.heading;wind.time=sv.wind.time}
   if(sv.cloud)CU.cOff.value.set(sv.cloud[0],sv.cloud[1]);
+  ITEMS.load(sv.items);      // the inventory and where the items lie (older saves: as at the start)
   heightmap.follow(st.x,st.z);
   const sd=sv.sand;
   if(sd&&sd.N===SAND.N&&sd.res===SAND.res&&Number.isFinite(SAND.ox)){
@@ -3087,7 +3201,7 @@ function loop(now){
   prMat.uniforms.now.value=t;
   updateSound(t);
   updateFar();
-  updateSky(dt,t);TORCH.update(t);ROCKS.update();if(wdbgOn)showFX();
+  updateSky(dt,t);TORCH.update(t);ROCKS.update();ITEMS.update();if(wdbgOn)showFX();
   beam.rotation.y=Math.atan2(cam.position.x-PX,cam.position.z-PZ)-ROT;   // beam always faces you
   if(!reduce){const p=1+Math.sin(t*2.3)*.025+Math.sin(t*7.1)*.012;burst.scale.set(BS*p,BS*p,1);burst2.material.rotation=1.1+t*.03}
 
