@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Amber dunes · dither test</title>
 <meta name="claude:search" content="A first-person 3D walking game through an endless two-tone desert at night. Black dunes are striped with glowing amber sand ripples under a starry sky with a blazing starburst, a falling beam of light and a small cratered moon. Walk with WASD or touch controls and look around with the mouse. A wandering or walking-simulator game in a flat two-colour print style.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,6 +73,47 @@ body.insp #prompt{visibility:hidden}
 #joy{position:fixed;left:24px;bottom:40px;width:120px;height:120px;border:2px solid var(--a);border-radius:50%;display:none;opacity:.6;pointer-events:none}
 #joy i{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:var(--a)}
 @media (pointer:coarse){#joy{display:block}#keys{display:none}}
+/* ===== touch controls: ALL their colours are these five ===== */
+:root{
+  --tc-line:#5dff8a;      /* outlines: the debug text green */
+  --tc-text:#5dff8a;      /* labels and icons */
+  --tc-fill:#03120acc;    /* dark, semi-transparent fill (reads over bright sand and dark sky) */
+  --tc-on:#ff2d95;        /* hot pink: toggles that are on, and the flash when pressed */
+  --tc-on-text:#03120a;   /* text on hot pink */
+}
+#tc,#tkeys,#rot,#slotPop{display:none}
+body.touch{touch-action:none;overscroll-behavior:none;position:fixed;inset:0}
+body.touch #tc{display:block;position:fixed;inset:0;pointer-events:none;z-index:3;transition:opacity .5s}
+body.touch #tc.idle,body.touch #joy.idle{opacity:.4}
+body.touch #tc.hide{display:none}
+#tc button{pointer-events:auto;margin:0;padding:0;font:700 11px/1.05 Syne,system-ui,sans-serif;color:var(--tc-text);background:var(--tc-fill);border:1.5px solid var(--tc-line);border-radius:11px;text-shadow:none;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#tc button.on,#tc button.hit{background:var(--tc-on);color:var(--tc-on-text);border-color:var(--tc-on)}
+#tc button.hit{transition:none}
+#tc button b{display:block;font-size:17px;line-height:1.1;font-weight:700}
+#tcS{position:absolute;top:calc(34px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));display:grid;grid-template-columns:repeat(4,54px);grid-auto-rows:44px;gap:9px}
+#tcS button.dbgOnly{visibility:hidden}body.dbg #tcS button.dbgOnly{visibility:visible}
+#tcB{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));right:calc(12px + env(safe-area-inset-right));display:grid;grid-template-columns:repeat(2,68px);grid-auto-rows:62px;gap:14px}
+#tcB button{border-radius:50%;font-size:12px}
+body.touch #joy{left:calc(28px + env(safe-area-inset-left));bottom:calc(36px + env(safe-area-inset-bottom));border:1.5px solid var(--tc-line);background:var(--tc-fill);opacity:1;transition:opacity .5s;z-index:2}
+body.touch #joy i{background:var(--tc-text);opacity:.85}
+body.touch #joy.live{transition:none}
+body.touch #tkeys{display:inline}
+body.touch.dbg #hud,body.touch.dbg #joy:not(.live){display:none}
+body.touch #hud{max-width:calc(100vw - 330px);bottom:auto;top:calc(8px + env(safe-area-inset-top))}
+body.touch #rot.on{display:block;position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:6;padding:10px 16px;color:var(--tc-text);background:var(--tc-fill);border:1.5px solid var(--tc-line);border-radius:11px;font-size:14px;pointer-events:none;text-align:center}
+/* menus on touch: tap targets, scrolling, no page gestures */
+body.touch #wdbg{left:calc(8px + env(safe-area-inset-left));transform:none;top:6px;max-width:calc(100vw - 280px)}
+body.touch #wdbg canvas{max-width:100%}
+body.touch #wpan{width:auto;max-width:100%;max-height:calc(100vh - 110px);touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;gap:6px 10px}
+body.touch #wpan input[type=range]{height:28px}
+body.touch #wpan input[type=checkbox]{width:20px;height:20px}
+body.touch #wpan button{min-height:34px;min-width:38px}
+body.touch #esc .box{max-height:calc(100vh - 24px);overflow-y:auto;touch-action:pan-y}
+body.touch #esc button{padding:12px 18px}
+body.touch #mmap{right:auto;left:calc(8px + env(safe-area-inset-left));top:calc(40px + env(safe-area-inset-top))}
+#slotPop{position:fixed;z-index:9;background:#000e;border:1px solid var(--g);padding:6px;gap:6px;color:var(--g);font-size:12px}
+#slotPop.on{display:flex}
+#slotPop button{margin:0;min-height:34px;padding:4px 12px;font:inherit;background:#000;color:var(--g);border:1px solid var(--g)}
 </style>
 </head>
 <body>
@@ -132,6 +173,19 @@ body.insp #prompt{visibility:hidden}
 <div id="glhud"></div>
 <div id="insp"><span>3D height map · move the mouse to orbit · scroll to zoom</span><i id="itx"></i></div>
 <div id="joy"><i></i></div>
+<div id="tc" aria-hidden="true">
+  <div id="tcS">
+    <button data-a="menu"><b>☰</b>Menu</button><button data-a="dbg" data-t><b>⚙</b>Debug</button><button data-a="help" data-t><b>?</b>Help</button><button data-a="xh" data-t><b>+</b>Aim</button>
+    <button data-a="mute" data-t><b>♪</b>Mute</button><button data-a="sand" data-t><b>≋</b>Sand</button><button data-a="map" data-t><b>▦</b>Map</button><button data-a="map3" data-t><b>◭</b>3D map</button>
+    <button data-a="clear"><b>✕</b>Clear gliders</button><button data-a="lock" data-t><b>⤓</b>Crouch lock</button><button data-a="slow" class="dbgOnly"><b>−</b>Time</button><button data-a="fast" class="dbgOnly"><b>+</b>Time</button>
+  </div>
+  <div id="tcB">
+    <button data-a="glider" data-t>Glider</button><button data-a="throw">Throw</button>
+    <button data-a="crouch" data-h data-t>Crouch</button><button data-a="jump" data-h>Jump</button>
+  </div>
+</div>
+<div id="rot">Turn your phone sideways<br>for the best view</div>
+<div id="slotPop"></div>
 <div id="esc" role="dialog" aria-label="Game menu"><div class="box">
   <h2>Paused</h2>
   <button id="mResume">Resume</button><button id="mSave">Save Game</button><button id="mSettings">Settings</button><button id="mNew">New Game</button><button id="mExit">Exit Game</button>
@@ -139,7 +193,7 @@ body.insp #prompt{visibility:hidden}
 </div></div>
 <div id="exitScr" role="button" tabindex="0"><p>Click to play</p></div>
 <div id="toast" role="status"></div>
-<div id="hud"><span id="keys">WASD move · Shift run · Space jump · Z crouch on/off · hold Ctrl or middle mouse crouch · M sound · G blowing sand · V debug menu (moving dunes too) · K height map · hold TAB 3D map · E pick up / drop glider · click throw · B glider · N clear gliders · Esc release mouse · [ hide this text · ] crosshair</span></div>
+<div id="hud"><span id="tkeys">Left thumb: walk (push all the way to run) · right thumb: look · buttons on the right</span><span id="keys">WASD move · Shift run · Space jump · Z crouch on/off · hold Ctrl or middle mouse crouch · M sound · G blowing sand · V debug menu (moving dunes too) · K height map · hold TAB 3D map · E pick up / drop glider · click throw · B glider · N clear gliders · Esc release mouse · [ hide this text · ] crosshair</span></div>
 <div id="intro">
   <div>
     <h1>Amber dunes</h1>
@@ -178,8 +232,12 @@ const FX={
   lfOn:false,lfBl:1,lfSc:1,lfDp:1,lfBr:1,lfCl:1,
   lcOn:false,lcBl:1,lcSc:1,lcDp:1,lcBr:1,lcCl:1,
   lRel:1,lHi:.6,lQ:'medium',lView:'0',
-  xOn:true,xSize:15,xShape:'cross',xCol:'#ff961e',xThick:1};   // Crosshair (] toggles it too)                                         // low / medium / high: clouds, shafts, dust, heat haze
+  xOn:true,xSize:15,xShape:'cross',xCol:'#ff961e',xThick:1,
+  // Rocks: cliffs/pillars/ledges/outcrops, boulders and rocks, pebbles
+  rkOn:true,rkCliffOn:true,rkCliff:1,rkH:1,rkW:1,rkLayer:1,rkRockOn:true,rkBoulder:1,rkRock:1,rkPebOn:true,rkPebble:1,rkBury:.35,rkRand:.6};   // Crosshair (] toggles it too)                                         // low / medium / high: clouds, shafts, dust, heat haze
 const QUAL={low:{cQ:1,cTerr:0,shN:4,dust:.5,heat:1},medium:{cQ:2,cTerr:1,shN:8,dust:.8,heat:2},high:{cQ:3,cTerr:1,shN:12,dust:1,heat:3}};   // Heat haze (hhTemp: hottest °C of the day)
+const TOUCH=matchMedia('(pointer:coarse)').matches;   // a phone or tablet: touch controls, lighter defaults
+if(TOUCH){FX.quality='low';FX.px=5}
 const FX0={...FX};
 let LH=300,skyDays=0;
 
@@ -294,13 +352,15 @@ const geo=new THREE.PlaneGeometry(SIZE,SIZE,SEG,SEG);geo.rotateX(-Math.PI/2);
 const SHOW_STAR=true;    // starburst + beam, hanging over the pyramid
 const burstDir=new THREE.Vector3(0,Math.sin(.42),-Math.cos(.42)).normalize();
 // two torches at the shelter's doorway: warm pools of light on the sand (positions and flicker set each frame)
+// the nearest big rocks, for their shadows and contact shading on the sand (filled by ROCKS)
+const RKU={rkA:{value:Array.from({length:24},()=>new THREE.Vector4())},rkB:{value:Array.from({length:24},()=>new THREE.Vector4())},rkN:{value:0}};
 const TL={tP0:{value:new THREE.Vector3(0,-1e4,0)},tP1:{value:new THREE.Vector3(0,-1e4,0)},tK:{value:new THREE.Vector2()}};
 const glslTorch=`uniform vec3 tP0,tP1;uniform vec2 tK;
 float torchL(vec3 w,vec3 n){vec3 d0=tP0-w,d1=tP1-w;float r0=length(d0),r1=length(d1);
   return tK.x*clamp(dot(n,d0/r0)*.7+.3,0.,1.)/(1.+r0*r0*.45)+tK.y*clamp(dot(n,d1/r1)*.7+.3,0.,1.)/(1.+r1*r1*.45);}`;
 const tMat=new THREE.ShaderMaterial({
   extensions:{derivatives:true},
-  uniforms:{...DU,...CU,...TL,lmOn:{value:1},lmBl:{value:1},lmSc:{value:1},lmDp:{value:1},lmBr:{value:1},lmCl:{value:1},lfOn:{value:0},lfBl:{value:1},lfSc:{value:1},lfDp:{value:1},lfBr:{value:1},lfCl:{value:1},lcOn:{value:0},lcBl:{value:1},lcSc:{value:1},lcDp:{value:1},lcBr:{value:1},lcCl:{value:1},lRel:{value:1},lHi:{value:1},lQ:{value:1},lView:{value:0},cTerr:{value:1},soft:{value:1},dustV:{value:.15},dustK:{value:0},dustVis:{value:2500},Li:{value:1},L2:{value:new THREE.Vector3(0,1,0)},Li2:{value:0},fill:{value:.5},shQ:{value:22},shD:{value:300},bump:{value:1},rough:{value:.75},hi:{value:.25},pits:{value:.45},pitD:{value:1},sOn:{value:1},lOn:{value:1},hOn:{value:1},haze:{value:900},hazeV:{value:.05},lpx:{value:3},
+  uniforms:{...DU,...CU,...TL,...RKU,lmOn:{value:1},lmBl:{value:1},lmSc:{value:1},lmDp:{value:1},lmBr:{value:1},lmCl:{value:1},lfOn:{value:0},lfBl:{value:1},lfSc:{value:1},lfDp:{value:1},lfBr:{value:1},lfCl:{value:1},lcOn:{value:0},lcBl:{value:1},lcSc:{value:1},lcDp:{value:1},lcBr:{value:1},lcCl:{value:1},lRel:{value:1},lHi:{value:1},lQ:{value:1},lView:{value:0},cTerr:{value:1},soft:{value:1},dustV:{value:.15},dustK:{value:0},dustVis:{value:2500},Li:{value:1},L2:{value:new THREE.Vector3(0,1,0)},Li2:{value:0},fill:{value:.5},shQ:{value:22},shD:{value:300},bump:{value:1},rough:{value:.75},hi:{value:.25},pits:{value:.45},pitD:{value:1},sOn:{value:1},lOn:{value:1},hOn:{value:1},haze:{value:900},hazeV:{value:.05},lpx:{value:3},
     col:{value:AMB},L:{value:burstDir.clone()},t:{value:0},dN:{value:600},dpr:{value:1},uPyr:{value:new THREE.Vector4(PX,PZ,flatY,ROT)},uFl:{value:new THREE.Vector2(FL_IN,FL_OUT)},uD:{value:sandTex},uDg:{value:new THREE.Vector4(0,0,0,6)}},
   vertexShader:glslH+`
   varying vec3 vW;varying vec3 vN;
@@ -317,6 +377,25 @@ const tMat=new THREE.ShaderMaterial({
   uniform float lmOn,lmBl,lmSc,lmDp,lmBr,lmCl,lfOn,lfBl,lfSc,lfDp,lfBr,lfCl,lcOn,lcBl,lcSc,lcDp,lcBr,lcCl,lRel,lHi,lQ,lView;
   uniform float cTerr,soft,dustV,dustK,dustVis,Li,Li2,fill,shQ,shD,bump,rough,hi,pits,pitD,sOn,lOn,hOn,haze,hazeV,lpx;uniform vec3 L2;
   varying vec3 vW;varying vec3 vN;
+  // rocks: each an upright elliptic cylinder (centre, half-axes, turn, top). Shadow = the ray to the light enters one below
+  // its top; contact = sand right at a rock's foot gets less of the soft light
+  uniform vec4 rkA[24],rkB[24];uniform float rkN;
+  float rockSh(vec3 w,out float ao){
+    float s=1.;ao=1.;
+    for(int i=0;i<24;i++){if(float(i)>=rkN)break;
+      vec4 A=rkA[i],B=rkB[i];vec2 p0=w.xz-A.xy;
+      vec2 p=vec2(p0.x*B.x-p0.y*B.y,p0.x*B.y+p0.y*B.x)/A.zw;
+      float q=length(p);if(q>12.)continue;
+      ao=min(ao,mix(.35,1.,smoothstep(.95,1.45,q)));
+      if(L.y<=.02||w.y>B.z)continue;
+      vec2 d=vec2(L.x*B.x-L.z*B.y,L.x*B.y+L.z*B.x)/A.zw;
+      float a=dot(d,d);if(a<1e-6)continue;
+      float b=dot(p,d),m2=dot(p,p)-b*b/a;                 // closest approach of the ray to the axis (unit ellipse)
+      if(m2>=1.||b>0.)continue;                            // misses, or the rock is behind the light
+      float sEnter=(-b-sqrt(max(0.,b*b-a*(dot(p,p)-1.))))/a;
+      float y=w.y+L.y*max(sEnter,0.);
+      s=min(s,1.-smoothstep(1.,.8,sqrt(m2))*smoothstep(B.z+.5,B.z-.5,y));}
+    return s;}
   float hash(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
   // coverage of the ripple lines at one level of detail.
   // level k keeps every 2^k-th line, so coarser levels are a subset of finer ones.
@@ -497,10 +576,11 @@ const tMat=new THREE.ShaderMaterial({
     float v=max(c,LP);
     if(lOn>.5){
       float sh=floor(shadowAt(vW,N0)*4.+.5)/4.;  // shadow edges fade in steps
+      float rao=1.;if(rkN>.5)sh=min(sh,rockSh(vW,rao));   // shadows of nearby rocks, and their contact shade
       float dl=dot(Nd,L);
       float lam=clamp(dl*2.+.3,0.,1.);
       float hv=H(p)-.25*(H(p+vec2(16.,0.))+H(p-vec2(16.,0.))+H(p+vec2(0.,16.))+H(p-vec2(0.,16.)));
-      float fillA=fill*(.44+.3*clamp(-hv/2.5,0.,1.))*(1.-.55*cav);   // soft fill, a little more down in the valleys; less in hollows
+      float fillA=fill*(.44+.3*clamp(-hv/2.5,0.,1.))*(1.-.55*cav)*rao;   // soft fill, a little more down in the valleys; less in hollows and at rock feet
       float cs=cTerr>.5?1.-.85*cloudAt(vW.xz+L.xz*((600.-vW.y)/max(L.y,.1))):1.-.7*cCov;   // light through the cloud gaps
       float direct=Li*sh*lam*cs;
       float l2=Li2*clamp(dot(Nd,L2)*1.6+.2,0.,1.);               // small moon: faint, no shadows
@@ -971,6 +1051,273 @@ const TORCH=(()=>{
     // the posts are solid
     collide(){for(const o of list){const dx=st.x-o.x,dz=st.z-o.z,r=Math.hypot(dx,dz);if(r<.45&&r>1e-4){st.x=o.x+dx*.45/r;st.z=o.z+dz*.45/r}}}};
 })();
+
+/* ---------- rocks: cliffs, pillars, layered ledges, outcrops, boulders, rocks and pebbles ----------
+   The pyramid's style: black faces, thin amber edges, and layered striations drawn as amber lines.
+   A few procedural shapes per kind (seeded variants), each drawn instanced, every copy with its own size,
+   turn and tilt. Big formations go on firmer, higher ground and ridges (local relief on the base terrain),
+   long side along the ridge; boulders, rocks and pebbles gather round their feet. A fixed seed per cell
+   makes the layout the same every time. Only cells near you are generated (and cached), and each kind is
+   drawn only out to its own range. Big rocks block you and the moving sand (it piles on their windward side
+   and trails off behind them, in their shelter).  */
+const ROCKS=(()=>{
+  const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const hsh=(...n)=>{let h=2166136261;for(const v of n){h=Math.imul(h^(v|0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995)}return h>>>0};
+  const nz=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]};
+  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const lerp3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  const TU=tMat.uniforms;
+
+  /* ---- shapes (local units: height 0..1, radius about 1) ---- */
+  // stacked slabs: each layer its own outline, size and offset, so layers make ledges, overhangs and striations
+  function slab(rng,o){
+    const pos=[],nrm=[],ln=[],lk=[],lnN=[],n=o.n,L=o.layers,R=o.rand;
+    const ang=[];for(let i=0;i<n;i++)ang.push((i+(rng()-.5)*.75*R)/n*Math.PI*2);
+    const rad=ang.map(()=>1+(rng()-.5)*o.jag*(.3+R));
+    const th=[];for(let k=0;k<L;k++)th.push(.55+rng()*.9*R+.45*(1-R));
+    const ts=th.reduce((a,b)=>a+b,0),ys=[0];for(let k=0;k<L;k++)ys.push(ys[k]+th[k]/ts);
+    const outl=(y,sc,ox,oz,wob)=>ang.map((a,i)=>[Math.cos(a)*rad[i]*sc*o.elong+ox+(rng()-.5)*wob,y,Math.sin(a)*rad[i]*sc+oz+(rng()-.5)*wob]);
+    const tri=(a,b,c,N)=>{pos.push(...a,...b,...c);for(let j=0;j<3;j++)nrm.push(...N)};
+    const quad=(a,b,c,d,N)=>{tri(a,b,c,N);tri(a,c,d,N)};
+    const seg=(a,b,k)=>{ln.push(...a,...b);lk.push(k,k);lnN.push(...nz([a[0],.4,a[2]]),...nz([b[0],.4,b[2]]))};
+    let prev=null,ax=0,az=0,top=0;
+    for(let k=0;k<L;k++){
+      const f=(k+.5)/L,sc=o.profile(f,rng),ox=o.step?o.step[0]*f:0,oz=o.step?o.step[1]*f:0;
+      const B=outl(ys[k],sc,ox,oz,o.wob*R),T=outl(ys[k+1],sc*o.taper,ox,oz,o.wob*R);
+      if(k===L-1)for(const p of T)p[1]+=(rng()-.5)*o.crest*(.3+R)/L;   // jagged crest
+      for(const p of[...B,...T]){ax=Math.max(ax,Math.abs(p[0]));az=Math.max(az,Math.abs(p[2]))}
+      for(let i=0;i<n;i++){const j=(i+1)%n,a=B[i],b=B[j],c=T[j],d=T[i];
+        let N=nz(cr(sub(b,a),sub(d,a)));if(N[0]*((a[0]+b[0])/2-ox)+N[2]*((a[2]+b[2])/2-oz)<0)N=N.map(x=>-x);
+        quad(a,b,c,d,N);
+        if(rng()<.3)seg(a,d,0);                                          // a crease here and there
+        for(let t=1;t<=o.stri;t++){const u=t/(o.stri+1)+(rng()-.5)*.08;seg(lerp3(a,d,u),lerp3(b,c,u),1)}   // striations
+        seg(a,b,0);seg(d,c,0)}                                           // the layer's outline: a bedding plane
+      if(prev)for(let i=0;i<n;i++){const j=(i+1)%n,a=prev[i],b=prev[j],c=B[j],d=B[i];   // ledge (up) or overhang (down)
+        const ra=Math.hypot(a[0]-ox,a[2]-oz)+Math.hypot(b[0]-ox,b[2]-oz),rb=Math.hypot(c[0]-ox,c[2]-oz)+Math.hypot(d[0]-ox,d[2]-oz);
+        quad(a,b,c,d,[0,ra>rb?1:-1,0])}
+      prev=T;for(const p of T)top=Math.max(top,p[1]);
+    }
+    const c=prev.reduce((s,p)=>[s[0]+p[0]/n,s[1]+p[1]/n,s[2]+p[2]/n],[0,0,0]);
+    for(let i=0;i<n;i++){const j=(i+1)%n;let N=nz(cr(sub(prev[j],c),sub(prev[i],c)));if(N[1]<0)N=N.map(x=>-x);tri(c,prev[i],prev[j],N)}
+    return{pos,nrm,ln,lk,lnN,ax,az,top};
+  }
+  // lumps: a bent, squashed icosahedron; flat faces, edges where faces fold, strata from tilted slices
+  function blob(rng,o){
+    const g=new THREE.IcosahedronGeometry(1,o.detail),p=g.attributes.position,R=o.rand;
+    const K=[];for(let k=0;k<5;k++)K.push([nz([rng()-.5,rng()-.5,rng()-.5]),1.5+rng()*2.5,rng()*6]);
+    const sq=[.75+rng()*.5*(.4+R),.5+rng()*.35,.75+rng()*.5*(.4+R)];
+    for(let i=0;i<p.count;i++){const v=nz([p.getX(i),p.getY(i),p.getZ(i)]);let r=1;
+      for(const[d,fq,ph]of K)r+=o.jag*(.3+R)/5*Math.sin((v[0]*d[0]+v[1]*d[1]+v[2]*d[2])*fq*3+ph);
+      let y=v[1]*r*sq[1];if(y<-.25)y=-.25+(y+.25)*.25;p.setXYZ(i,v[0]*r*sq[0],y,v[2]*r*sq[2])}
+    g.computeVertexNormals();
+    const pos=Array.from(p.array),nrm=Array.from(g.attributes.normal.array),ln=[],lk=[],lnN=[];
+    const eg=new THREE.EdgesGeometry(g,o.crease);const ep=eg.attributes.position.array;
+    for(let i=0;i<ep.length;i+=3){ln.push(ep[i],ep[i+1],ep[i+2]);lk.push(0);lnN.push(...nz([ep[i],ep[i+1]+.2,ep[i+2]]))}
+    if(o.stri>0){const tn=nz([(rng()-.5)*.5,1,(rng()-.5)*.5]);            // strata: slice along tilted planes
+      for(let t=1;t<=o.stri;t++){const c0=-.2+t/(o.stri+1)*.75;
+        for(let i=0;i<pos.length;i+=9){const P=[0,1,2].map(j=>[pos[i+j*3],pos[i+j*3+1],pos[i+j*3+2]]),dd=P.map(q=>q[0]*tn[0]+q[1]*tn[1]+q[2]*tn[2]-c0),pts=[];
+          for(let j=0;j<3;j++){const k=(j+1)%3;if((dd[j]>0)!==(dd[k]>0))pts.push(lerp3(P[j],P[k],dd[j]/(dd[j]-dd[k])))}
+          if(pts.length===2){const N=nz(cr(sub(P[1],P[0]),sub(P[2],P[0])));for(const q of pts){ln.push(q[0]+N[0]*.01,q[1]+N[1]*.01,q[2]+N[2]*.01);lk.push(1);lnN.push(...N)}}}}}
+    g.dispose();eg.dispose();
+    let ax=0,az=0,top=0,bot=0;for(let i=0;i<pos.length;i+=3){ax=Math.max(ax,Math.abs(pos[i]));az=Math.max(az,Math.abs(pos[i+2]));top=Math.max(top,pos[i+1]);bot=Math.min(bot,pos[i+1])}
+    return{pos,nrm,ln,lk,lnN,ax,az,top,bot};
+  }
+  function shapeOf(kind,rng){
+    const R=FX.rkRand,Ly=FX.rkLayer,lay=(a,b)=>Math.max(1,Math.round(a+b*Ly+rng()*1.5));
+    switch(kind){
+      case'cliff':return slab(rng,{n:13,layers:lay(3,2.5),elong:2.2+rng()*.8,jag:.35,wob:.14,crest:1.1,taper:.94,stri:Math.round(Ly*2),rand:R,
+        profile:()=>.92+(rng()-.5)*.3*(.3+R)});
+      case'ledge':{const a=rng()*6.28;return slab(rng,{n:12,layers:lay(3,2),elong:1.6,jag:.3,wob:.1,crest:.6,taper:.97,stri:Math.round(Ly*1.5),rand:R,
+        step:[Math.cos(a)*.7,Math.sin(a)*.5],profile:f=>1.05-.6*f+(rng()-.5)*.12*R})}
+      case'pillar':return slab(rng,{n:9,layers:lay(4,3),elong:1.1+rng()*.3,jag:.3,wob:.1,crest:.8,taper:.95,stri:Math.round(Ly),rand:R,
+        profile:f=>.55+.22*Math.sin(f*7+rng()*2)+(f>.82?.4:0)});         // a waist, and a wider cap that overhangs
+      case'outcrop':return slab(rng,{n:11,layers:lay(1.5,1),elong:1.7,jag:.65,wob:.2,crest:2.2,taper:.85,stri:Math.round(Ly*1.5),rand:R,
+        profile:f=>1-.35*f});
+      case'boulder':return blob(rng,{detail:1,jag:.5,crease:22,stri:Math.round(Ly*2),rand:R});
+      case'rock':return blob(rng,{detail:0,jag:.6,crease:18,stri:Math.round(Ly),rand:R});
+      default:return blob(rng,{detail:0,jag:.5,crease:25,stri:0,rand:R});
+    }
+  }
+
+  /* ---- materials: shared with the sand's light, haze and dust; heights above the sand from the same H() ---- */
+  const U={...DU,L:TU.L,Li:TU.Li,L2:TU.L2,Li2:TU.Li2,fill:TU.fill,haze:TU.haze,hOn:TU.hOn,hazeV:TU.hazeV,dustK:TU.dustK,dustV:TU.dustV,dustVis:TU.dustVis,
+    uD:TU.uD,uDg:TU.uDg,uPyr:TU.uPyr,uFl:TU.uFl};
+  const inst=`attribute vec3 iP,iS;attribute vec4 iQ;vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}`;
+  const fade=`uniform float haze,hOn,hazeV,dustK,dustV,dustVis;
+    float fadeD(float v,float dist){v=mix(v,min(1.,hazeV*1.3+.14),hOn*.6*smoothstep(haze*.4,haze,dist));
+      float dd=dist/dustVis;return mix(v,dustV,dustK*(1.-exp(-1.6*dd*dd)));}`;
+  const faceMat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,uniforms:U,
+    vertexShader:glslH+inst+`varying vec3 vW,vN;varying float vAg;
+      void main(){vec3 w=qr(iQ,position*iS)+iP;vW=w;vN=qr(iQ,normal/iS);vAg=w.y-H(w.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    fragmentShader:glslDither+fade+`uniform vec3 L,L2;uniform float Li,Li2,fill;varying vec3 vW,vN;varying float vAg;
+      void main(){vec3 N=normalize(vN);
+        float v=(.03*fill+.32*max(dot(N,L),0.)*Li+.16*max(dot(N,L2),0.)*Li2)*(.3+.7*smoothstep(-.1,1.,vAg));   // black faces, a dithered glow where lit; darker at the sand
+        v=fadeD(v,length(vW-cameraPosition));
+        vec3 a=abs(N);vec2 q=a.x>a.y&&a.x>a.z?vW.zy:a.y>a.z?vW.xz:vW.xy;vec2 fw=fwidth(q);
+        gl_FragColor=vec4(vec3(ditherTone(clamp(v,0.,1.),thrW(q*2.,max(fw.x,fw.y)*1.6))),1.);}`});
+  const lineMat=new THREE.ShaderMaterial({uniforms:U,
+    vertexShader:glslH+inst+`attribute float lk;attribute vec3 lnN;uniform vec3 L,L2;uniform float Li,Li2;varying vec3 vW;varying float vLit,vK,vAg;
+      void main(){vec3 w=qr(iQ,position*iS)+iP;vW=w;vec3 n=normalize(qr(iQ,lnN/iS));vK=lk;
+        vLit=max(dot(n,L),0.)*Li+.5*max(dot(n,L2),0.)*Li2;vAg=w.y-H(w.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    fragmentShader:glslDither+fade+`varying vec3 vW;varying float vLit,vK,vAg;
+      void main(){float dist=length(vW-cameraPosition);
+        float v=(.62+.38*clamp(vLit,0.,1.))*(1.-.3*vK)*(1.-vK*smoothstep(110.,360.,dist))*(.3+.7*smoothstep(-.1,.7,vAg));   // edges catch the light; striations fainter, gone far off
+        v=fadeD(v,dist);
+        float o=ditherTone(clamp(v,0.,1.),thrAt(mod(gl_FragCoord.xy,512.)));if(o<.5)discard;
+        gl_FragColor=vec4(vec3(o),1.);}`});
+  // contact shadow under the smaller rocks: a dithered dark patch lying on the sand (it follows the sand as it moves)
+  const decalMat=new THREE.ShaderMaterial({extensions:{derivatives:true},depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:U,
+    vertexShader:glslH+`attribute vec4 dP;varying vec2 vU;varying vec3 vW;
+      void main(){vU=position.xz;vec2 w=dP.xy+position.xz*dP.z;vW=vec3(w.x,H(w)+.04,w.y);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
+    fragmentShader:glslDither+`varying vec2 vU;varying vec3 vW;
+      void main(){float k=(1.-smoothstep(.45,1.,length(vU)))*.75;vec2 fw=fwidth(vW.xz);
+        if(dOn<.5){gl_FragColor=vec4(0.,0.,0.,1.);if(k<.4)discard;return;}
+        if(thrW(vW.xz*4.,max(fw.x,fw.y)*3.2)>k)discard;gl_FragColor=vec4(0.,0.,0.,1.);}`});
+  const decG=new THREE.InstancedBufferGeometry();{const pg=new THREE.PlaneGeometry(2,2,4,4);pg.rotateX(-Math.PI/2);decG.index=pg.index;decG.setAttribute('position',pg.attributes.position)}
+  const DCAP=6000,dP=new THREE.InstancedBufferAttribute(new Float32Array(DCAP*4),4);dP.setUsage(THREE.DynamicDrawUsage);decG.setAttribute('dP',dP);decG.instanceCount=0;
+  const decal=new THREE.Mesh(decG,decalMat);decal.frustumCulled=false;decal.renderOrder=1;scene.add(decal);
+
+  /* ---- kinds: variants, draw range, how many of each fit ---- */
+  const KINDS={cliff:{v:3,show:2400,cap:160},ledge:{v:2,show:2400,cap:120},pillar:{v:3,show:2000,cap:300},outcrop:{v:3,show:1500,cap:300},
+    boulder:{v:4,show:520,cap:1200},rock:{v:4,show:220,cap:2000},pebble:{v:3,show:75,cap:3000}};
+  let shapes={},shapeKey='';
+  function buildShapes(){
+    for(const k in shapes)for(const sh of shapes[k]){scene.remove(sh.fm,sh.lm);sh.fg.dispose();sh.lg.dispose()}
+    shapes={};let ki=0;
+    for(const[kind,K]of Object.entries(KINDS)){shapes[kind]=[];ki++;
+      for(let v=0;v<K.v;v++){const rng=mul(hsh(919,ki,v)),sp=shapeOf(kind,rng),cap=Math.ceil(K.cap/K.v)+20;
+        const mk=()=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4);a.setUsage(THREE.DynamicDrawUsage);return a};
+        const iP=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3),iS=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3),iQ=mk();
+        iP.setUsage(THREE.DynamicDrawUsage);iS.setUsage(THREE.DynamicDrawUsage);
+        const fg=new THREE.InstancedBufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(sp.pos,3));fg.setAttribute('normal',new THREE.Float32BufferAttribute(sp.nrm,3));
+        const lg=new THREE.InstancedBufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(sp.ln,3));lg.setAttribute('lk',new THREE.Float32BufferAttribute(sp.lk,1));lg.setAttribute('lnN',new THREE.Float32BufferAttribute(sp.lnN,3));
+        for(const g of[fg,lg]){g.setAttribute('iP',iP);g.setAttribute('iS',iS);g.setAttribute('iQ',iQ);g.instanceCount=0}
+        const fm=new THREE.Mesh(fg,faceMat),lm=new THREE.LineSegments(lg,lineMat);fm.frustumCulled=lm.frustumCulled=false;fm.visible=lm.visible=false;scene.add(fm,lm);
+        shapes[kind].push({sp,cap,iP,iS,iQ,fg,lg,fm,lm,n:0})}}
+  }
+
+  /* ---- layout: cells of 160 m, each seeded; big formations on high ground and ridges, small rocks at their feet ---- */
+  const CELL=160,cache=new Map();
+  const HB=(x,z)=>Math.min(Hbase(x,z),H(x,z));
+  const excluded=(x,z,r)=>Math.hypot(x-SPAWN.x,z-SPAWN.z)<46+r||(()=>{const[lx,lz]=pyrLocal(x,z);return Math.max(Math.abs(lx),Math.abs(lz))<FL_OUT+25+r})();
+  function score(x,z){const h=Hbase(x,z);let m=0;for(let k=0;k<8;k++){const a=k*Math.PI/4;m+=Hbase(x+45*Math.cos(a),z+45*Math.sin(a))/8}return h-m+.15*h}
+  // one placed copy: sits on the lowest sand under its footprint, sunk by `sink`, never floating
+  function put(kind,v,x,z,sx,sy,sz,yaw,tilt,sinkF,solid){
+    const sp=shapes[kind][v].sp,c=Math.cos(yaw),s=Math.sin(yaw);
+    let lo=HB(x,z);for(let k=0;k<8;k++){const a=k*Math.PI/4,lx=Math.cos(a)*sp.ax*sx*.8,lz=Math.sin(a)*sp.az*sz*.8;lo=Math.min(lo,HB(x+c*lx+s*lz,z-s*lx+c*lz))}
+    const bot=sp.bot||0,y=lo-bot*sy*.7-sinkF*sy*(sp.top-bot);
+    const ty=Math.sin(yaw/2),tw=Math.cos(yaw/2),tx=Math.sin(tilt[0]/2),txw=Math.cos(tilt[0]/2),tz=Math.sin(tilt[1]/2),tzw=Math.cos(tilt[1]/2);
+    // q = yaw · tiltX · tiltZ
+    let q=[tw*tx,ty*txw,-ty*tx,tw*txw];                                      // (0,ty,0,tw)·(tx,0,0,txw)
+    q=[q[0]*tzw+q[1]*tz,q[1]*tzw-q[0]*tz,q[2]*tzw+q[3]*tz,q[3]*tzw-q[2]*tz];  // ·(0,0,tz,tzw)
+    return{kind,v,x,y,z,sx,sy,sz,q,yaw,c,s,ax:sp.ax*sx,az:sp.az*sz,top:y+sp.top*sy,solid};
+  }
+  const pick=(rng,kind)=>Math.floor(rng()*KINDS[kind].v);
+  function cellData(ci,cj){
+    const key=ci+','+cj;let d=cache.get(key);if(d)return d;
+    const rng=mul(hsh(ci,cj,4271)),R=FX.rkRand;d={feats:[],kids:null,pebs:null,rocky:0};
+    let best=null;for(let k=0;k<6;k++){const x=(ci+.1+.8*rng())*CELL,z=(cj+.1+.8*rng())*CELL,sc=score(x,z);if(!best||sc>best.sc)best={x,z,sc}}
+    d.rocky=best.sc;d.bx=best.x;d.bz=best.z;
+    const D=FX.rkCliff,roll=rng();
+    if(FX.rkCliffOn&&D>0&&best.sc>5.4-1.3*Math.min(D,2.5)&&roll<Math.min(1,.55*D)&&!excluded(best.x,best.z,20)){
+      const{x,z}=best,gx=Hbase(x+8,z)-Hbase(x-8,z),gz=Hbase(x,z+8)-Hbase(x,z-8);
+      const yaw=Math.atan2(-gx,-gz)+(rng()-.5)*.8*R;                       // long side along the ridge
+      const r=rng(),W=FX.rkW,Hh=FX.rkH,j=()=>1+(rng()-.5)*.5*R;
+      const f={x,z,parts:[]};
+      if(r<.34)f.parts.push(put('cliff',pick(rng,'cliff'),x,z,(9+rng()*9)*W*j(),(12+rng()*16)*Hh,(7+rng()*5)*W*j(),yaw,[0,0],.06,true));
+      else if(r<.52)f.parts.push(put('ledge',pick(rng,'ledge'),x,z,(8+rng()*6)*W,(9+rng()*8)*Hh,(8+rng()*5)*W,yaw,[0,0],.05,true));
+      else if(r<.76){const nP=1+Math.floor(rng()*3);for(let i=0;i<nP;i++){const a=rng()*6.28,dd=i?6+rng()*14:0;
+        f.parts.push(put('pillar',pick(rng,'pillar'),x+Math.cos(a)*dd,z+Math.sin(a)*dd,(2.4+rng()*2.6)*W*j(),(10+rng()*14)*Hh*(i?.7:1),(2.4+rng()*2.6)*W*j(),rng()*6.28,[(rng()-.5)*.08*R,(rng()-.5)*.08*R],.04,true))}}
+      else f.parts.push(put('outcrop',pick(rng,'outcrop'),x,z,(5+rng()*6)*W*j(),(3+rng()*5)*Hh,(4+rng()*4)*W*j(),yaw,[(rng()-.5)*.5*R,(rng()-.5)*.35*R],.1,true));
+      d.feats.push(f);
+    }
+    cache.set(key,d);return d;
+  }
+  // around a formation's foot (or on rocky ground): boulders and medium rocks, irregularly spaced, some half buried
+  function kidsOf(ci,cj,d){
+    if(d.kids)return d.kids;
+    const rng=mul(hsh(ci,cj,9311)),R=FX.rkRand,B=FX.rkBury,out=[];
+    const big=d.feats.flatMap(f=>f.parts);
+    const clear=(x,z,r)=>!excluded(x,z,r)&&big.every(p=>{const dx=x-p.x,dz=z-p.z,lx=dx*p.c-dz*p.s,lz=dx*p.s+dz*p.c;return (lx/(p.ax+r))**2+(lz/(p.az+r))**2>1})&&out.every(o=>Math.hypot(x-o.x,z-o.z)>(o.ax+r)*.9);
+    const ring=(p,f0,f1)=>{const a=rng()*6.28,k=f0+rng()*(f1-f0),lx=Math.cos(a)*p.ax*k,lz=Math.sin(a)*p.az*k;return[p.x+p.c*lx+p.s*lz,p.z-p.s*lx+p.c*lz]};
+    const sinkOf=(x,z,sz)=>{const g=Math.hypot(Hbase(x+2,z)-Hbase(x-2,z),Hbase(x,z+2)-Hbase(x,z-2))/4;const r=rng();return B*(.08+1.1*r*r)+Math.min(.15,g*.3)};   // most sit shallow, some half buried; steeper: a little deeper
+    const add=(kind,x,z,sz,solid)=>{if(!clear(x,z,sz))return;const sx=sz*(1+(rng()-.5)*.6*R),sy=sz*(.7+rng()*.6),szz=sz*(1+(rng()-.5)*.6*R);
+      out.push(put(kind,pick(rng,kind),x,z,sx,sy,szz,rng()*6.28,[(rng()-.5)*.6*R,(rng()-.5)*.6*R],sinkOf(x,z,sz),solid))};
+    if(FX.rkRockOn){
+      for(const p of big){const nb=Math.round((2+rng()*5)*FX.rkBoulder*(p.kind==='pillar'?.5:1)),nr=Math.round((5+rng()*9)*FX.rkRock*(p.kind==='pillar'?.5:1));
+        for(let i=0;i<nb;i++){const[x,z]=ring(p,1.05,1.9);add('boulder',x,z,1.1+rng()*rng()*2.6,true)}
+        for(let i=0;i<nr;i++){const[x,z]=ring(p,1.05,2.6);add('rock',x,z,.3+rng()*.8,false)}}
+      // lone boulders on rocky ground, away from the formations
+      if(d.rocky>2.5){const n=Math.round(rng()*2.2*FX.rkBoulder);for(let i=0;i<n;i++){const x=d.bx+(rng()-.5)*60,z=d.bz+(rng()-.5)*60;
+        add('boulder',x,z,.9+rng()*rng()*2.2,true);const m=Math.round(rng()*5*FX.rkRock);for(let k=0;k<m;k++)add('rock',x+(rng()-.5)*9,z+(rng()-.5)*9,.25+rng()*.6,false)}}
+    }
+    d.kids=out;return out;
+  }
+  // pebbles: small clusters near rocks
+  function pebsOf(ci,cj,d){
+    if(d.pebs)return d.pebs;
+    const rng=mul(hsh(ci,cj,5153)),out=[],R=FX.rkRand;
+    if(FX.rkPebOn&&FX.rkPebble>0){
+      const anchors=[...d.feats.flatMap(f=>f.parts),...(d.kids||[])].filter(p=>p.kind!=='rock');
+      for(const p of anchors){const nc=Math.round((p.solid&&p.kind!=='boulder'?3:1)*(.5+rng()*1.5)*FX.rkPebble);
+        for(let c=0;c<nc;c++){const a=rng()*6.28,k=1.1+rng()*1.6,cx=p.x+Math.cos(a)*(p.ax+1)*k,cz=p.z+Math.sin(a)*(p.az+1)*k;if(excluded(cx,cz,1))continue;
+          const n=3+Math.floor(rng()*7);for(let i=0;i<n;i++){const x=cx+(rng()-.5)*2.4,z=cz+(rng()-.5)*2.4,sz=.06+rng()*rng()*.22;
+            out.push(put('pebble',pick(rng,'pebble'),x,z,sz*(1+(rng()-.5)*.5*R),sz*(.6+rng()*.5),sz,rng()*6.28,[(rng()-.5)*.8,(rng()-.5)*.8],FX.rkBury*(.1+.6*rng()),false))}}}
+    }
+    d.pebs=out;return out;
+  }
+
+  /* ---- upload what is in range; keep the solid ones for collisions and the sand, the nearest big ones for shadows ---- */
+  let lastX=1e9,lastZ=1e9,pKey='',solid=[];
+  function rebuild(){
+    lastX=st.x;lastZ=st.z;
+    for(const k in shapes)for(const sh of shapes[k])sh.n=0;
+    let nd=0;solid=[];const casters=[];
+    if(FX.rkOn){
+      const ci0=Math.floor(st.x/CELL),cj0=Math.floor(st.z/CELL),RC=Math.ceil(2400/CELL);
+      const take=(o,d)=>{const sh=shapes[o.kind][o.v];if(sh.n>=sh.cap)return;const i=sh.n++;
+        sh.iP.array.set([o.x,o.y,o.z],i*3);sh.iS.array.set([o.sx,o.sy,o.sz],i*3);sh.iQ.array.set(o.q,i*4);
+        if(o.solid&&d<330)solid.push(o);
+        if(o.solid&&(o.kind!=='boulder'||o.sy>1.6)&&d<700)casters.push([d,o]);
+        if((o.kind==='boulder'||o.kind==='rock'||o.kind==='pebble'||o.kind==='outcrop')&&nd<DCAP){dP.array.set([o.x,o.z,Math.max(o.ax,o.az)*1.35,0],nd*4);nd++}};
+      for(let cj=cj0-RC;cj<=cj0+RC;cj++)for(let ci=ci0-RC;ci<=ci0+RC;ci++){
+        const cd=Math.hypot((ci+.5)*CELL-st.x,(cj+.5)*CELL-st.z);if(cd>2400+CELL)continue;
+        const d=cellData(ci,cj);
+        for(const f of d.feats)for(const o of f.parts){const dd=Math.hypot(o.x-st.x,o.z-st.z);if(dd<KINDS[o.kind].show)take(o,dd)}
+        if(cd<KINDS.boulder.show+CELL)for(const o of kidsOf(ci,cj,d)){const dd=Math.hypot(o.x-st.x,o.z-st.z);if(dd<KINDS[o.kind].show)take(o,dd)}
+        if(cd<KINDS.pebble.show+CELL)for(const o of pebsOf(ci,cj,d)){const dd=Math.hypot(o.x-st.x,o.z-st.z);if(dd<KINDS.pebble.show)take(o,dd)}
+      }
+    }
+    for(const k in shapes)for(const sh of shapes[k]){for(const a of[sh.iP,sh.iS,sh.iQ])a.needsUpdate=true;
+      sh.fg.instanceCount=sh.lg.instanceCount=sh.n;sh.fm.visible=sh.lm.visible=sh.n>0}
+    dP.needsUpdate=true;decG.instanceCount=nd;decal.visible=nd>0;
+    casters.sort((a,b)=>a[0]-b[0]);const n=Math.min(24,casters.length);
+    for(let i=0;i<n;i++){const o=casters[i][1];RKU.rkA.value[i].set(o.x,o.z,o.ax*.9,o.az*.9);RKU.rkB.value[i].set(o.c,o.s,o.top,o.y)}
+    RKU.rkN.value=n;index();
+  }
+  const keyOf=()=>[FX.rkOn,FX.rkCliffOn,FX.rkCliff,FX.rkH,FX.rkW,FX.rkLayer,FX.rkRockOn,FX.rkBoulder,FX.rkRock,FX.rkPebOn,FX.rkPebble,FX.rkBury,FX.rkRand].join();
+  // the big rock (if any) whose footprint covers x,z: what the moving sand can't flow through
+  let grid=new Map();const GC=16,gk=(i,j)=>i*65536+j;
+  function index(){grid=new Map();for(const o of solid){const r=Math.max(o.ax,o.az);
+    for(let j=Math.floor((o.z-r)/GC);j<=Math.floor((o.z+r)/GC);j++)for(let i=Math.floor((o.x-r)/GC);i<=Math.floor((o.x+r)/GC);i++){const k=gk(i,j);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(o)}}}
+  function blockTop(x,z){const a=grid.get(gk(Math.floor(x/GC),Math.floor(z/GC)));if(!a)return -Infinity;for(const o of a){
+    const dx=x-o.x,dz=z-o.z,lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c;if((lx/(o.ax*.85))**2+(lz/(o.az*.85))**2<1)return o.top}return -Infinity}
+  return{get shapes(){return shapes},KINDS,decal,
+    get solid(){return solid},
+    update(){const k=keyOf();
+      if(k!==pKey){const sk=FX.rkLayer+','+FX.rkRand;if(sk!==shapeKey){shapeKey=sk;buildShapes()}cache.clear();pKey=k;rebuild();return}
+      if(Math.hypot(st.x-lastX,st.z-lastZ)>30)rebuild()},
+    blockTop,
+    // cliffs and big boulders stop you (from the side; you can glide over them)
+    collide(){for(const o of solid){if(!o.solid||feet>o.top-.25)continue;const dx=st.x-o.x,dz=st.z-o.z;if(Math.abs(dx)>o.ax+o.az+1||Math.abs(dz)>o.ax+o.az+1)continue;
+      const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c,ex=o.ax*.85+.35,ez=o.az*.85+.35,k=(lx/ex)**2+(lz/ez)**2;
+      if(k<1){const m=1/Math.sqrt(Math.max(k,1e-6)),nx=lx*m,nz2=lz*m;st.x=o.x+nx*o.c+nz2*o.s;st.z=o.z-nx*o.s+nz2*o.c}}},
+    // the most impressive formation near a point (for "where to look")
+    best(x,z,r){let b=null;const ci0=Math.floor(x/CELL),cj0=Math.floor(z/CELL),RC=Math.ceil(r/CELL);
+      for(let cj=cj0-RC;cj<=cj0+RC;cj++)for(let ci=ci0-RC;ci<=ci0+RC;ci++)for(const f of cellData(ci,cj).feats)for(const o of f.parts)
+        if((o.kind==='cliff'||o.kind==='ledge')&&Math.hypot(o.x-x,o.z-z)<r&&(!b||o.top-o.y>b.top-b.y))b=o;return b}};
+})();
+
 // the glass is solid: keep you on the side you are on, except through the doorway
 let domeIn=true,domeLX=SPAWN.x,domeLZ=SPAWN.z;
 function domeCollide(){
@@ -1905,7 +2252,9 @@ const joy=document.getElementById('joy'),knob=joy.firstElementChild;
 let jx=0,jy=0,joyId=null,lookId=null,lx=0,ly=0,j0x=0,j0y=0;
 cv.addEventListener('pointerdown',e=>{
   if(!started)return;
-  if(e.pointerType==='touch'&&e.clientX<innerWidth*.45&&joyId===null){joyId=e.pointerId;j0x=e.clientX;j0y=e.clientY}
+  if(e.pointerType==='touch'&&paused)return;
+  if(e.pointerType==='touch'&&e.clientX<innerWidth*.5&&joyId===null){joyId=e.pointerId;j0x=e.clientX;j0y=e.clientY;
+    joy.classList.add('live');joy.style.left=(j0x-60)+'px';joy.style.top=(j0y-60)+'px';joy.style.bottom='auto'}
   else if(!locked&&lookId===null){lookId=e.pointerId;lx=e.clientX;ly=e.clientY}
   cv.setPointerCapture(e.pointerId);
 });
@@ -1913,7 +2262,7 @@ cv.addEventListener('pointermove',e=>{
   if(e.pointerId===joyId){let dx=e.clientX-j0x,dy=e.clientY-j0y;const m=Math.hypot(dx,dy),r=50;if(m>r){dx*=r/m;dy*=r/m}jx=dx/r;jy=dy/r;knob.style.transform=`translate(${dx}px,${dy}px)`}
   else if(e.pointerId===lookId){if(inspOn)orbit(e.clientX-lx,e.clientY-ly);else look(e.clientX-lx,e.clientY-ly,e.pointerType==='touch'?.005:.004);lx=e.clientX;ly=e.clientY}
 });
-const up=e=>{if(e.pointerId===joyId){joyId=null;jx=jy=0;knob.style.transform=''}if(e.pointerId===lookId)lookId=null};
+const up=e=>{if(e.pointerId===joyId){joyId=null;jx=jy=0;knob.style.transform='';joy.classList.remove('live');joy.style.left=joy.style.top=joy.style.bottom=''}if(e.pointerId===lookId)lookId=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 /* ---------- sound: wind + sand steps ---------- */
@@ -2006,7 +2355,7 @@ const dune=(()=>{
   let acc=0,ticks=0,lastMs=0;
   // the last tick's fields, on the simulation grid, kept for the debug views and the particles
   const S={M:0,MG:0,W:0,step:1,ci0:0,cj0:0,ero:new Float32Array(0),dep:new Float32Array(0),peaks:[],avg:0,avgPeak:0,net:0,maxD:0,q:0,on:false};
-  let h=new Float32Array(0),dh=new Float32Array(0),shel=new Uint8Array(0),slope=new Float32Array(0),mn=new Float32Array(0),wts=new Float32Array(0);
+  let rk=new Uint8Array(0),hr=new Float32Array(0),h=new Float32Array(0),dh=new Float32Array(0),shel=new Uint8Array(0),slope=new Float32Array(0),mn=new Float32Array(0),wts=new Float32Array(0);
   // keep SAND on the heightmap's grid: when the heightmap moves, slide the layer with it (sand beyond it is forgotten)
   function attach(){
     const hm=heightmap;SAND.ox=hm.originX;SAND.oz=hm.originZ;uploadAll();
@@ -2038,16 +2387,22 @@ const dune=(()=>{
     if(dh.length!==W*W){dh=new Float32Array(W*W);S.ero=new Float32Array(W*W);S.dep=new Float32Array(W*W)}
     const d=hm.data,at=(a,b)=>{const i=Math.min(N-1,Math.max(0,ci0+(a-MG)*step)),j=Math.min(N-1,Math.max(0,cj0+(b-MG)*step));return d[j*N+i]};
     for(let b=0;b<WW;b++)for(let a=0;a<WW;a++)h[b*WW+a]=at(a,b);
+    // rocks: blocked points (sand can't erode from, settle on or pass through them); their tops shelter the lee side
+    if(rk.length!==WW*WW){rk=new Uint8Array(WW*WW);hr=new Float32Array(WW*WW)}
+    let anyRk=false;
+    for(let b=0;b<WW;b++)for(let a=0;a<WW;a++){const k=b*WW+a,tp=ROCKS.blockTop(hm.originX+(ci0+(a-MG)*step)*R,hm.originZ+(cj0+(b-MG)*step)*R);
+      rk[k]=tp>-1e8?1:0;if(rk[k])anyRk=true;hr[k]=Math.max(h[k],tp)}
     const wx=wind.dirX,wz=wind.dirZ,q=windQ();S.q=q;
-    const hs=(fa,fb)=>{fa=Math.max(0,Math.min(WW-1.001,fa));fb=Math.max(0,Math.min(WW-1.001,fb));      // bilinear, in grid units
+    const hsA=(A,fa,fb)=>{fa=Math.max(0,Math.min(WW-1.001,fa));fb=Math.max(0,Math.min(WW-1.001,fb));      // bilinear, in grid units
       const a=Math.floor(fa),b=Math.floor(fb),u=fa-a,v=fb-b,k=b*WW+a;
-      return (h[k]*(1-u)+h[k+1]*u)*(1-v)+(h[k+WW]*(1-u)+h[k+WW+1]*u)*v};
+      return (A[k]*(1-u)+A[k+1]*u)*(1-v)+(A[k+WW]*(1-u)+A[k+WW+1]*u)*v};
+    const hs=(fa,fb)=>hsA(h,fa,fb);
     // 1 shelter + slope along the wind, everywhere incl. the margin
     const K=Math.ceil(60/cs);
     for(let b=0;b<WW;b++)for(let a=0;a<WW;a++){
       const k=b*WW+a,hk=h[k];
       slope[k]=(hs(a+wx,b+wz)-hs(a-wx,b-wz))/(2*cs);                     // + : ground rises downwind (windward face)
-      let s=0;for(let n=1;n<=K;n++){if(hs(a-wx*n,b-wz*n)-n*cs*DUNE.shadow>hk){s=1;break}}
+      let s=0;for(let n=1;n<=K;n++){if((anyRk?hsA(hr,a-wx*n,b-wz*n):hs(a-wx*n,b-wz*n))-n*cs*DUNE.shadow>hk){s=1;break}}   // dunes and rocks upwind shelter it
       shel[k]=s;
     }
     // local mean (for crests): a coarse box average, once per point
@@ -2070,7 +2425,7 @@ const dune=(()=>{
       for(const[x,y,w]of[[a,b,(1-u)*(1-v)],[a+1,b,u*(1-v)],[a,b+1,(1-u)*v],[a+1,b+1,u*v]]){
         const m=amt*w;if(!inR(x,y)){left+=m;continue}
         const r=(y-MG)*W+(x-MG),dl=SAND.d[(cj0+(y-MG)*step)*N+ci0+(x-MG)*step]+dh[r];
-        if(dl>=DUNE.maxDisp||wt(x,y)<=0){left+=m;continue}                 // full here: it carries on
+        if(dl>=DUNE.maxDisp||wt(x,y)<=0||rk[y*WW+x]){left+=m;continue}      // full here (or rock): it carries on
         const kept=m*wt(x,y);dh[r]+=kept;S.dep[r]+=kept;left+=m-kept;   // the edge band mostly lets it pass
       }
       return left;
@@ -2078,7 +2433,7 @@ const dune=(()=>{
     if(q>0&&k0>0){
       const wrap=f=>MG+((f-MG)%W+W)%W;                                    // closed loop: out downwind = in upwind
       for(let b=MG;b<MG+W;b++)for(let a=MG;a<MG+W;a++){
-        const k=b*WW+a;if(shel[k])continue;
+        const k=b*WW+a;if(shel[k]||rk[k])continue;
         const sl=slope[k],rel=h[k]-mean(a,b);
         let e=k0*(.35+Math.max(0,sl)*6+Math.max(0,rel)*.15);              // 2 erosion: windward faces and crests most
         const w=wt(a,b);if(e<=0||w<=0)continue;const r=(b-MG)*W+(a-MG);
@@ -2088,7 +2443,8 @@ const dune=(()=>{
         // 3 transport: hop downwind, settling a share each time
         let fa=a,fb=b,amt=e;
         for(let n=1;n<=DUNE.hops*2&&amt>1e-9;n++){
-          fa=wrap(fa+wx*L);fb=wrap(fb+wz*L);
+          const pa=fa,pb=fb;fa=wrap(fa+wx*L);fb=wrap(fb+wz*L);
+          if(anyRk&&rk[Math.min(WW-1,Math.round(fb))*WW+Math.min(WW-1,Math.round(fa))]){amt=deposit(Math.min(pa,MG+W-1.001),Math.min(pb,MG+W-1.001),amt);break}   // a rock: the load piles up against its windward side
           const ka=Math.min(WW-1,Math.round(fb))*WW+Math.min(WW-1,Math.round(fa)),s2=slope[ka],rl=Math.max(0,h[ka]-mean(fa,fb));
           let p=shel[ka]?1:DUNE.deposition*(1+3*Math.max(0,-s2*3))/(1+4*Math.max(0,s2*3))/(1+rl*.15);   // lee & hollows keep it, crests shed it
           if(n>=DUNE.hops)p=1;
@@ -2100,7 +2456,7 @@ const dune=(()=>{
     // 4 avalanche: over-steep slopes slide down (both ways, along x and z), a few passes
     if(DUNE.slide>0)for(let pass=0;pass<2;pass++)for(let b=0;b<W;b++)for(let a=0;a<W;a++){
       const r=b*W+a,hr=h[(b+MG)*WW+a+MG]+dh[r];
-      for(const[x,y]of[[a+1,b],[a,b+1]]){if(x>=W||y>=W)continue;
+      for(const[x,y]of[[a+1,b],[a,b+1]]){if(x>=W||y>=W||rk[(b+MG)*WW+a+MG]||rk[(y+MG)*WW+x+MG])continue;
         const r2=y*W+x,h2=h[(y+MG)*WW+x+MG]+dh[r2],diff=hr-h2,lim=DUNE.repose*cs;
         if(Math.abs(diff)<=lim)continue;
         const mv=DUNE.slide*(Math.abs(diff)-lim)/2*Math.min(1,dt*DUNE.speed*8)*Math.sign(diff)*Math.min(wt(a+MG,b+MG),wt(x+MG,y+MG));
@@ -2117,9 +2473,12 @@ const dune=(()=>{
     if(sm>0){                                   // smoothing as equal-and-opposite exchanges between neighbours:
       const src=SAND.d.slice(),d2=SAND.d,k4=sm*.25;  // same strength as before, but the total sand never changes
       const j0=Math.max(0,gj0),j1=Math.min(N-1,gj0+span),i0=Math.max(0,gi0),i1=Math.min(N-1,gi0+span);
-      for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*N+i;
-        if(i<i1){const f=(src[k+1]-src[k])*k4;d2[k]+=f;d2[k+1]-=f}
-        if(j<j1){const f=(src[k+N]-src[k])*k4;d2[k]+=f;d2[k+N]-=f}}}
+      const RW=i1-i0+1,rb=anyRk?new Uint8Array(RW*(j1-j0+1)):null;              // rocks: no smoothing through them either
+      if(rb)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)rb[(j-j0)*RW+i-i0]=ROCKS.blockTop(hm.originX+i*R,hm.originZ+j*R)>-1e8?1:0;
+      const B=(i,j)=>rb&&rb[(j-j0)*RW+i-i0];
+      for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*N+i;if(B(i,j))continue;
+        if(i<i1&&!B(i+1,j)){const f=(src[k+1]-src[k])*k4;d2[k]+=f;d2[k+1]-=f}
+        if(j<j1&&!B(i,j+1)){const f=(src[k+N]-src[k])*k4;d2[k]+=f;d2[k+N]-=f}}}
     for(let j=Math.max(0,gj0);j<=Math.min(N-1,gj0+span);j++)for(let i=Math.max(0,gi0);i<=Math.min(N-1,gi0+span);i++){
       const k=j*N+i;let v=SAND.d[k];if(v>DUNE.maxDisp)v=DUNE.maxDisp;else if(v<-DUNE.maxDisp)v=-DUNE.maxDisp;SAND.d[k]=v;net+=v;mx=Math.max(mx,Math.abs(v))}
     sandTex.needsUpdate=true;
@@ -2393,6 +2752,11 @@ const FXS=[
     ['lRel','overall relief',0,3,.05,xf],['lHi','highlights',0,2,.05,xf],
     ['lQ','relief quality',[['low','low'],['medium','medium'],['high','high (parallax, triplanar)']]],
     ['lView','view',[['0','normal'],['1','height maps only'],['2','lighting detail only']]]]},
+  {id:'rocks',title:'Rocks',tog:'rkOn',rows:[
+    ['rkCliffOn','cliffs, pillars, ledges','bool'],['rkCliff','cliff density',0,3,.05,xf],['rkH','cliff height',.3,2.5,.05,xf],['rkW','cliff width',.3,2.5,.05,xf],['rkLayer','layering',0,2,.05,xf],
+    ['rkRockOn','boulders and rocks','bool'],['rkBoulder','boulder density',0,3,.05,xf],['rkRock','rock density',0,3,.05,xf],
+    ['rkPebOn','pebbles','bool'],['rkPebble','pebble density',0,3,.05,xf],
+    ['rkBury','burial depth',0,1,.05,pct],['rkRand','randomness',0,1,.05,pct]]},
   {id:'xhair',title:'Crosshair',tog:'xOn',rows:[['xSize','size',5,61,1,v=>v+' px'],
     ['xShape','shape',[['cross','cross'],['gap','cross with gap'],['dot','dot'],['circle','circle'],['circdot','circle and dot'],['x','diagonal cross'],['chev','chevron'],['bracket','corners']]],
     ['xCol','colour','color'],['xThick','thickness',1,8,1,v=>v+' px']]},
@@ -2430,11 +2794,18 @@ function applyFX(o){const px=FX.px;Object.assign(FX,o);if(FX.px!==px)resize();sh
         b.title=full?`${sec.title} preset ${i+1}: click loads · Shift+click overwrites · right-click clears`:`${sec.title} preset ${i+1}: empty, click saves the current settings`;
         b.setAttribute('aria-label',b.title)};
       paint();
+      const save=()=>{const o={};for(const k of keysOf())o[k]=FX[k];PRE[sec.id][i]=o;savePre();flash(`${sec.title}: saved to slot ${i+1}`);paint()};
+      const clear=()=>{if(!PRE[sec.id][i])return;PRE[sec.id][i]=null;savePre();paint();flash(`${sec.title}: slot ${i+1} cleared`)};
+      let lpT=0,lpDone=false,byTouch=false;
       b.addEventListener('click',e=>{
-        if(!PRE[sec.id][i]||e.shiftKey){const o={};for(const k of keysOf())o[k]=FX[k];PRE[sec.id][i]=o;savePre();flash(`${sec.title}: saved to slot ${i+1}`)}
-        else{applyFX(PRE[sec.id][i]);flash(`${sec.title}: slot ${i+1} loaded`)}
-        paint()});
-      b.addEventListener('contextmenu',e=>{e.preventDefault();if(!PRE[sec.id][i])return;PRE[sec.id][i]=null;savePre();paint();flash(`${sec.title}: slot ${i+1} cleared`)});
+        if(lpDone){lpDone=false;return}                                      // the end of a long press: not a tap
+        if(!PRE[sec.id][i]||e.shiftKey)save();
+        else{applyFX(PRE[sec.id][i]);flash(`${sec.title}: slot ${i+1} loaded`);paint()}});
+      b.addEventListener('contextmenu',e=>{e.preventDefault();if(byTouch)return;clear()});
+      // touch: hold a slot for half a second to save over it or clear it (what Shift+click and right-click do)
+      b.addEventListener('pointerdown',e=>{byTouch=e.pointerType==='touch';if(!byTouch)return;lpDone=false;clearTimeout(lpT);
+        lpT=setTimeout(()=>{lpDone=true;if(!PRE[sec.id][i]){save();return}slotMenu(b,`slot ${i+1}`,save,clear)},500)});
+      for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>clearTimeout(lpT));
     }
     fxpan.append(head);
     for(const row of sec.rows){
@@ -2505,9 +2876,75 @@ addEventListener('keydown',e=>{if(e.repeat)return;
   if(e.code==='BracketRight'){FX.xOn=!FX.xOn;paintUI()}
   if(e.code==='BracketLeft'){keysOn=!keysOn;paintUI()}});
 
+/* ---------- touch: on-screen buttons (phones and tablets only; nothing here runs on a desktop) ----------
+   Each button does exactly what its key does. Colours: the --tc-* variables at the top of the style.   */
+const slotPop=document.getElementById('slotPop');
+function slotMenu(b,name,save,clear){
+  slotPop.innerHTML='';const r=b.getBoundingClientRect();
+  const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.addEventListener('click',e=>{e.stopPropagation();slotPop.classList.remove('on');f&&f()});slotPop.append(x)};
+  mk(`save over ${name}`,save);mk(`clear ${name}`,clear);mk('cancel');
+  slotPop.classList.add('on');slotPop.style.left=Math.max(4,Math.min(innerWidth-slotPop.offsetWidth-4,r.right-slotPop.offsetWidth))+'px';slotPop.style.top=Math.min(innerHeight-slotPop.offsetHeight-4,r.bottom+4)+'px';
+}
+document.addEventListener('pointerdown',e=>{if(slotPop.classList.contains('on')&&!slotPop.contains(e.target))slotPop.classList.remove('on')},true);
+const TC=(()=>{
+  if(!TOUCH)return null;
+  document.body.classList.add('touch');
+  const tc=document.getElementById('tc'),rot=document.getElementById('rot');
+  document.querySelector('#insp span').textContent='3D height map · drag with your right thumb to orbit';
+  document.getElementById('how').textContent='Left thumb walks (push all the way to run), right thumb looks around. The buttons on the right do everything the keys do.';
+  // no page zoom, scrolling, pull-to-refresh or long-press menus while playing
+  for(const ev of['gesturestart','gesturechange','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+  document.addEventListener('touchmove',e=>{if(!e.target.closest('#wpan,#esc .box'))e.preventDefault()},{passive:false});
+  document.addEventListener('contextmenu',e=>{if(!e.target.closest('#wpan'))e.preventDefault()});
+  // landscape: full screen + lock when the browser allows it, else a hint while held upright
+  intro.addEventListener('click',()=>{const d=document.documentElement;
+    try{const p=d.requestFullscreen&&d.requestFullscreen({navigationUI:'hide'});p&&p.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{}).catch(()=>{})}catch(e){}});
+  const orient=()=>{rot.classList.toggle('on',started&&innerHeight>innerWidth);resize()};
+  addEventListener('orientationchange',()=>setTimeout(orient,250));addEventListener('resize',orient);
+  // fade to 40% after a few seconds without touches; any touch brings them back
+  let idleT=0;const wake=()=>{tc.classList.remove('idle');joy.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{tc.classList.add('idle');joy.classList.add('idle')},4000)};
+  document.addEventListener('pointerdown',wake,true);wake();
+  const esc=()=>{if(exited)return;if(wdbgOn){closeDbg();return}           // Esc: close the debug menu, or pause / resume
+    if(escEl.classList.contains('on')){relock();return}
+    setPaused(true);showMenu(true)};
+  const tap={
+    menu:esc,
+    dbg:()=>{if(wdbgOn)closeDbg();else openDbg(paused&&!exited?'pause':'game')},          // V
+    help:()=>{keysOn=!keysOn;paintUI()},                                                   // [
+    xh:()=>{FX.xOn=!FX.xOn;paintUI()},                                                     // ]
+    mute:()=>toggleSound(),                                                                // M
+    sand:()=>{driftOn=!driftOn;drift.visible=driftOn},                                     // G
+    map:()=>toggleMap(),                                                                   // K
+    map3:()=>setInsp(!inspOn),                                                             // Tab (held on a keyboard; on/off here)
+    clear:()=>clearCubes(),                                                                // N
+    lock:()=>{if(started&&!paused)zCrouch=!zCrouch},                                       // Z
+    slow:()=>{if(!wdbgOn)return;const i=TSTEPS.indexOf(wind.timeScale)-1;wind.timeScale=TSTEPS[Math.max(0,i)]},                  // −
+    fast:()=>{if(!wdbgOn)return;const i=TSTEPS.indexOf(wind.timeScale)+1;wind.timeScale=TSTEPS[Math.min(TSTEPS.length-1,i)]},   // +
+    // Glider: holding one puts it down (E); otherwise picks up the one you're aiming at (E), or makes one and takes it (B, then E)
+    glider:()=>{if(paused)return;if(held||aimedCube()){toggleHold();return}const n=cubes.length;spawnCube();if(cubes.length>n){toggleHold();if(!held){held=cubes[cubes.length-1];wake2(held)}}},
+    throw:()=>{if(!paused&&held&&!inspOn)throwHeld()},                                    // left click
+  };
+  const wake2=b=>{wake_(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=GLIDE.trim;fly.bank=0};
+  const hold={jump:'Space',crouch:'TouchCrouch'};                                          // Space · Ctrl / middle mouse
+  for(const b of tc.querySelectorAll('button')){const a=b.dataset.a;
+    b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
+      b.classList.add('hit');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('hit'),160);   // a brief hot-pink flash
+      if(hold[a]){if(!paused)keys[hold[a]]=1;try{b.setPointerCapture(e.pointerId)}catch(_){}}
+      else if(started&&tap[a])tap[a]()});
+    if(hold[a]){const off=()=>{keys[hold[a]]=0};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)}}
+  // toggles that are on fill hot pink
+  const on={dbg:()=>wdbgOn,help:()=>keysOn,xh:()=>!!FX.xOn,mute:()=>muted,sand:()=>driftOn,map:()=>mapOn,map3:()=>inspOn,lock:()=>zCrouch,glider:()=>!!held,crouch:()=>!!keys.TouchCrouch};
+  const btn={};for(const b of tc.querySelectorAll('button'))btn[b.dataset.a]=b;
+  setInterval(()=>{for(const a in on)btn[a].classList.toggle('on',!!on[a]());
+    btn.slow.lastChild.textContent=btn.fast.lastChild.textContent='Time ×'+wind.timeScale;
+    document.body.classList.toggle('dbg',wdbgOn);tc.classList.toggle('hide',!started||exited);rot.classList.toggle('on',started&&innerHeight>innerWidth)},150);
+  return{btn,tap};
+})();
+const wake_=b=>wake(b);
+
 /* ---------- for other scripts and the console: window.amberDunes ---------- */
 window.amberDunes={heightmap,get player(){return{x:st.x,z:st.z,yaw:st.yaw,feet,onGround,flying:fly.on,holding:!!held}},
-  debug:{DOME,TORCH,get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P,AG,life,NDR},setInsp(v){setInsp(v)},
+  debug:{DOME,TORCH,ROCKS,RKU,TC,get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P,AG,life,NDR},setInsp(v){setInsp(v)},
     grab(){if(held)return true;spawnCube(2);const b=cubes[cubes.length-1];if(!b)return false;held=b;wake(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=GLIDE.trim;return true}}};
 
 /* ---------- save game: position, facing, time, weather, every debug setting, and the dune shapes ---------- */
@@ -2578,7 +3015,7 @@ function loop(now){
   let fx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;
   let fz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+jy;
   const m=Math.hypot(fx,fz);if(m>1){fx/=m;fz/=m}
-  {const want=!fly.on&&(keys.ControlLeft||keys.ControlRight||zCrouch||keys.MouseMiddle)?1:0;
+  {const want=!fly.on&&(keys.ControlLeft||keys.ControlRight||zCrouch||keys.MouseMiddle||keys.TouchCrouch)?1:0;
    const tgt=want||(crouchK>.01&&headroomBlocked())?Math.max(want,crouchK):0;   // stay down while something is overhead
    crouchK+=(tgt-crouchK)*(1-Math.exp(-(reduce?30:9)*dt));if(crouchK<1e-3)crouchK=0}
   const run=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(jx,jy)>.95)&&crouchK<.5;
@@ -2604,7 +3041,7 @@ function loop(now){
     st.x+=(wvx+slide.x)*dt;st.z+=(wvz+slide.z)*dt;glider.groundPush(dt);
     const f=Math.exp(-2.2*dt);slide.x*=f;slide.z*=f;   // the landing slide fades; you can steer across it
   }
-  {const ox=st.x,oz=st.z;pyrCollide();domeCollide();TORCH.collide();                 // the pyramid stops a glide too: lose the speed into it
+  {const ox=st.x,oz=st.z;pyrCollide();domeCollide();TORCH.collide();ROCKS.collide();                 // the pyramid stops a glide too: lose the speed into it
     const dx=st.x-ox,dz=st.z-oz,d=Math.hypot(dx,dz);
     if(fly.on&&d>1e-6){const nx=dx/d,nz=dz/d,vn=fly.vx*nx+fly.vz*nz;if(vn<0){fly.vx-=nx*vn;fly.vz-=nz*vn}}}
   const g=H(st.x,st.z);
@@ -2650,7 +3087,7 @@ function loop(now){
   prMat.uniforms.now.value=t;
   updateSound(t);
   updateFar();
-  updateSky(dt,t);TORCH.update(t);if(wdbgOn)showFX();
+  updateSky(dt,t);TORCH.update(t);ROCKS.update();if(wdbgOn)showFX();
   beam.rotation.y=Math.atan2(cam.position.x-PX,cam.position.z-PZ)-ROT;   // beam always faces you
   if(!reduce){const p=1+Math.sin(t*2.3)*.025+Math.sin(t*7.1)*.012;burst.scale.set(BS*p,BS*p,1);burst2.material.rotation=1.1+t*.03}
 
