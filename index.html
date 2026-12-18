@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Amber dunes</title>
+<title>Amber dunes · dither test</title>
 <meta name="claude:search" content="A first-person 3D walking game through an endless two-tone desert at night. Black dunes are striped with glowing amber sand ripples under a starry sky with a blazing starburst, a falling beam of light and a small cratered moon. Walk with WASD or touch controls and look around with the mouse. A wandering or walking-simulator game in a flat two-colour print style.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700&display=swap" rel="stylesheet">
@@ -48,6 +48,28 @@ button:focus-visible{outline:3px solid var(--a);outline-offset:4px}
 #insp.on{display:block}
 body.insp #prompt{visibility:hidden}
 #insp span{position:absolute;left:8px;top:6px}#insp i{position:absolute;left:8px;bottom:6px;font-style:normal}
+#xh{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;display:none;line-height:0}
+#xh svg{display:block;shape-rendering:crispEdges}
+#wpan input[type=color]{width:46px;height:20px;padding:0;border:1px solid var(--g);background:#000;cursor:pointer}
+#xh.on{display:block}body.insp #xh{visibility:hidden}
+#hud.off{display:none}
+#wpan .fxsec{display:flex;gap:10px;align-items:center}
+#wpan .fxsec label{font-weight:500}
+#wpan .fxsec .pre{margin-left:auto;display:flex;gap:4px}
+#wpan .fxsec .pre button{margin:0;min-height:22px;width:26px;padding:0;font-size:12px;background:transparent;color:var(--g);border:1px dashed #5dff8a88;text-shadow:inherit}
+#wpan .fxsec .pre button.full{background:var(--g);color:#000;border:1px solid var(--g);text-shadow:none}
+#esc{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:4}
+#esc.on{display:grid}
+#esc .box{pointer-events:auto;background:#000;border:2px solid var(--a);padding:22px 28px;display:flex;flex-direction:column;gap:10px;min-width:260px;text-align:center}
+#esc h2{margin:0 0 6px;font-size:22px}
+#esc button{margin:0;background:#000;color:var(--a);border:1px solid var(--a);padding:10px 18px}
+#esc button:hover,#esc button:focus-visible{background:var(--a);color:#000;outline:none}
+#esc p{margin:2px 0;font-size:13px;opacity:.85}
+#exitScr{position:fixed;inset:0;background:#000;display:none;place-items:center;cursor:pointer;z-index:5}
+#exitScr.on{display:grid}
+#exitScr p{font-size:clamp(22px,4vw,34px);font-weight:700;margin:0}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);padding:6px 16px;border:1px solid var(--a);background:#000;color:var(--a);font-weight:700;display:none;z-index:6;pointer-events:none}
+#toast.on{display:block}
 #joy{position:fixed;left:24px;bottom:40px;width:120px;height:120px;border:2px solid var(--a);border-radius:50%;display:none;opacity:.6;pointer-events:none}
 #joy i{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:var(--a)}
 @media (pointer:coarse){#joy{display:block}#keys{display:none}}
@@ -55,9 +77,11 @@ body.insp #prompt{visibility:hidden}
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="xh"></div>
 <div id="fps">– fps</div>
 <div id="wdbg"><canvas id="wcv" width="960" height="88"></canvas><div id="wtx"></div>
   <div id="wpan">
+    <div id="fxpan" style="display:contents"></div>
     <span>direction</span><input type="range" id="sDir" min="0" max="359" step="1" aria-label="wind direction"><output id="oDir"></output><label><input type="checkbox" id="cDir" checked>drift</label>
     <span>strength</span><input type="range" id="sStr" min="0" max="1" step=".01" aria-label="wind strength"><output id="oStr"></output><label><input type="checkbox" id="cStr" checked>auto</label>
     <span>gust power</span><input type="range" id="sGP" min="0" max="2" step=".05" aria-label="gust power"><output id="oGP"></output><span></span>
@@ -100,7 +124,7 @@ body.insp #prompt{visibility:hidden}
     <span class="sec">sound</span>
     <span>music</span><input type="range" id="sMus" min="0" max="1" step=".05" value="1" aria-label="music volume"><output id="oMus"></output><span></span>
     <span>effects</span><input type="range" id="sSfx" min="0" max="1" step=".05" value="1" aria-label="sound effects volume"><output id="oSfx"></output><span></span>
-    <small>Esc frees the mouse for the sliders · click the scene to look again</small>
+    <small>Esc or V closes this menu · then click the scene to take the mouse back</small>
   </div>
 </div>
 <div id="mmap"><canvas id="mcv" width="440" height="440"></canvas><div class="leg"><span id="mlo"></span><i></i><span id="mhi"></span></div><div id="mtx"></div></div>
@@ -108,12 +132,19 @@ body.insp #prompt{visibility:hidden}
 <div id="glhud"></div>
 <div id="insp"><span>3D height map · move the mouse to orbit · scroll to zoom</span><i id="itx"></i></div>
 <div id="joy"><i></i></div>
-<div id="hud"><span id="keys">WASD move · Shift run · Space jump · M sound · G blowing sand · V debug menu (moving dunes too) · K height map · hold TAB 3D map · E pick up / drop glider · click throw · B glider · N clear gliders · Esc release mouse</span></div>
+<div id="esc" role="dialog" aria-label="Game menu"><div class="box">
+  <h2>Paused</h2>
+  <button id="mResume">Resume</button><button id="mSave">Save Game</button><button id="mSettings">Settings</button><button id="mNew">New Game</button><button id="mExit">Exit Game</button>
+  <div id="mConfirm" hidden><p>Start a new game? Your save will be deleted.</p><button id="mYes" style="width:100%;margin-top:6px">Yes, start fresh</button><button id="mNo" style="width:100%;margin-top:6px">No</button></div>
+</div></div>
+<div id="exitScr" role="button" tabindex="0"><p>Click to play</p></div>
+<div id="toast" role="status"></div>
+<div id="hud"><span id="keys">WASD move · Shift run · Space jump · Z crouch on/off · hold Ctrl or middle mouse crouch · M sound · G blowing sand · V debug menu (moving dunes too) · K height map · hold TAB 3D map · E pick up / drop glider · click throw · B glider · N clear gliders · Esc release mouse · [ hide this text · ] crosshair</span></div>
 <div id="intro">
   <div>
     <h1>Amber dunes</h1>
     <p>Walk an endless desert of black sand and burning ripples, under a star that will not stop falling.</p>
-    <p id="how">Click to look with the mouse. WASD to walk, Shift to run, Space to jump.</p>
+    <p id="how">Click to look with the mouse. WASD to walk, Shift to run, Space to jump, Z to crouch (Z again or jump to stand), or hold Ctrl or the middle mouse button.</p>
     <button id="go">Start walking</button>
   </div>
 </div>
@@ -128,6 +159,29 @@ R.setClearColor(0x000000);
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(62,1,0.1,12000);
 cam.rotation.order='YXZ';
+/* ---------- dither test: every setting of the new look, one object (V menu, by section) ---------- */
+const FX={
+  dOn:true,pattern:.7,dither:1,px:3,dissolve:.85,           // Dithering   (pattern: 0 = Bayer, 1 = clustered stipple)
+  sOn:true,bump:1,rough:.75,hi:.25,pits:.45,pitDepth:1,      // Sand
+  tOn:true,hour:21.5,running:true,dayMin:6,skyGrad:.6,       // Sky & Time  (sunrise 6:00, sunset 18:00)
+  bOn:true,sun:.9,moon:1,moon2:.4,stars:.35,                 // Sun & Moons (stars .35 = the original sky)
+  lOn:true,fill:.5,shQ:22,glow:.7,                           // Lighting    (shQ: shadow ray steps)
+  hOn:true,haze:900,                                         // Distance    (metres to full haze)
+  wxLight:1,                                                 // Lighting: how much weather dims and softens the light
+  wOn:true,wMode:'auto',cond:'clear',dust:0,wSpeed:.6,windMul:1,gustMul:1,visMin:40,   // Weather (wSpeed: dust levels per minute)
+  uOn:true,uDens:1,uSize:1,uSpeed:1,uLife:1,uRate:1,         // Dust particles
+  hhOn:true,hhInt:1,hhAmp:1.2,hhFreq:1,hhTemp:46,hhHeight:3,hhDist:.6,
+  cOn:true,cCover:1,cDen:.6,cSpeed:1,shOn:true,shDen:.5,shInt:1,shScat:.7,   // Clouds & light shafts (cCover: × the weather's cloud cover)
+  quality:'medium',
+  // Sand layers: main (stripes, crest outlines, grain and pits) · fine sand · coarse sand
+  slOn:true,lmOn:true,lmBl:1,lmSc:1,lmDp:1,lmBr:1,lmCl:1,
+  lfOn:false,lfBl:1,lfSc:1,lfDp:1,lfBr:1,lfCl:1,
+  lcOn:false,lcBl:1,lcSc:1,lcDp:1,lcBr:1,lcCl:1,
+  lRel:1,lHi:.6,lQ:'medium',lView:'0',
+  xOn:true,xSize:15,xShape:'cross',xCol:'#ff961e',xThick:1};   // Crosshair (] toggles it too)                                         // low / medium / high: clouds, shafts, dust, heat haze
+const QUAL={low:{cQ:1,cTerr:0,shN:4,dust:.5,heat:1},medium:{cQ:2,cTerr:1,shN:8,dust:.8,heat:2},high:{cQ:3,cTerr:1,shN:12,dust:1,heat:3}};   // Heat haze (hhTemp: hottest °C of the day)
+const FX0={...FX};
+let LH=300,skyDays=0;
 
 /* ---------- terrain height (shared by JS and GLSL) ---------- */
 const S=Math.sin;
@@ -198,13 +252,56 @@ vec3 x=2.*fract(p*C.www)-1.;vec3 h=abs(x)-.5;vec3 ox=floor(x+.5);vec3 a0=x-ox;
 m*=1.79284291400159-.85373472095314*(a0*a0+h*h);
 vec3 g;g.x=a0.x*x0.x+h.x*x0.y;g.yz=a0.yz*x12.xz+h.yz*x12.yw;return 130.*dot(m,g);}`;
 
+/* dithering, built into each shader. Thresholds come from coordinates fixed to the thing being drawn
+   (ground: world metres, sky: direction, sun/moons/stars: their own texture), so nothing crawls as you move. */
+const DU={dPat:{value:FX.pattern},dInt:{value:FX.dither},dDis:{value:FX.dissolve},dOn:{value:1}};
+const glslDither=`uniform float dPat,dInt,dDis,dOn;
+float bay2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
+float bay8(vec2 a){return (bay2(.25*a)*.25+bay2(.5*a))*.25+bay2(a);}          // ordered 8x8 Bayer
+float dh(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
+// clustered, irregular stipple: 45-degree cells whose dots are nudged and squashed a little per cell
+float clus(vec2 f){vec2 q=vec2(f.x+f.y,f.x-f.y)*.25,ci=floor(q);vec2 h=vec2(dh(ci+.37),dh(ci+17.3));
+  vec2 r=fract(q)-.5-(h-.5)*.5;r*=vec2(1.+.4*(h.y-.5),1.-.4*(h.y-.5));return clamp(dot(r,r)*1.9+(h.x-.5)*.3,0.,1.);}
+float thrAt(vec2 a){return mix(bay8(a),clus(a),dPat)*.98+.01;}
+// on the ground: cells sized to about one pixel, stepping in powers of two (blended), fixed in world metres
+float thrW(vec2 p,float f){float l=log2(max(f,1e-4)),l0=floor(l),s=exp2(l0);
+  return mix(thrAt(mod(floor(p/s),512.)),thrAt(mod(floor(p/(2.*s)),512.)),l-l0);}
+float ditherTone(float v,float t){if(dOn<.5)return v;return mix(v,step(t,clamp(v/dDis,0.,1.)),dInt);}`;
+/* clouds: one deck 600 m up, a few octaves of noise that drift with the shared wind at slightly different
+   speeds (layers). Shafts: march the view ray a few steps; where the main light reaches that point through
+   a gap in the deck, the airborne dust lights up. Everything reads the same uniforms (CU). */
+const CU={cOff:{value:new THREE.Vector2()},cCov:{value:0},cDen:{value:.6},cQ:{value:2},sL:{value:new THREE.Vector3(0,1,0)},shK:{value:0},shDen:{value:.5},shScat:{value:.7},shN:{value:8}};
+const glslCloud=`uniform vec2 cOff;uniform float cCov,cDen,cQ;
+float cloudAt(vec2 q){
+  if(cCov<.005)return 0.;
+  float a=0.,w=.6,s=1./700.;
+  for(int i=0;i<3;i++){if(float(i)>=cQ)break;
+    a+=w*sn((q-cOff*(1.+.3*float(i)))*s+float(i)*7.31);s*=2.2;w*=.5;}
+  a=a/(cQ>2.5?1.05:cQ>1.5?.9:.6)*.5+.5;
+  return clamp((a-(1.-cCov))*(1.5+cDen*3.),0.,1.);}
+uniform vec3 sL;uniform float shK,shDen,shScat,shN;
+float shafts(vec3 ro,vec3 rd,float maxD){
+  if(shK<.003)return 0.;
+  float acc=0.;
+  for(int i=0;i<12;i++){if(float(i)>=shN)break;      // step from this direction toward the light: every cloud gap on the way
+    float k=(float(i)+.5)/shN;vec3 dir=normalize(mix(rd,sL,k*.9));   // sends a ray of lit dust across it
+    if(dir.y<.03)continue;
+    acc+=smoothstep(.75-.45*shDen,.97,1.-cloudAt(ro.xz+dir.xz*(600./dir.y)))*(1.-.5*k);}
+  float air=(1.-exp(-maxD/300.))*exp(-maxD/2600.);      // needs dusty air in front; fades far away
+  return clamp(acc/shN*air*mix(1.,.2+2.4*pow(max(dot(rd,sL),0.),3.),shScat)*shK*1.6,0.,1.);}`;
 const SIZE=3000,SEG=500,STEP=SIZE/SEG;
 const geo=new THREE.PlaneGeometry(SIZE,SIZE,SEG,SEG);geo.rotateX(-Math.PI/2);
 const SHOW_STAR=true;    // starburst + beam, hanging over the pyramid
 const burstDir=new THREE.Vector3(0,Math.sin(.42),-Math.cos(.42)).normalize();
+// two torches at the shelter's doorway: warm pools of light on the sand (positions and flicker set each frame)
+const TL={tP0:{value:new THREE.Vector3(0,-1e4,0)},tP1:{value:new THREE.Vector3(0,-1e4,0)},tK:{value:new THREE.Vector2()}};
+const glslTorch=`uniform vec3 tP0,tP1;uniform vec2 tK;
+float torchL(vec3 w,vec3 n){vec3 d0=tP0-w,d1=tP1-w;float r0=length(d0),r1=length(d1);
+  return tK.x*clamp(dot(n,d0/r0)*.7+.3,0.,1.)/(1.+r0*r0*.45)+tK.y*clamp(dot(n,d1/r1)*.7+.3,0.,1.)/(1.+r1*r1*.45);}`;
 const tMat=new THREE.ShaderMaterial({
   extensions:{derivatives:true},
-  uniforms:{col:{value:AMB},L:{value:burstDir},t:{value:0},dN:{value:600},dpr:{value:1},uPyr:{value:new THREE.Vector4(PX,PZ,flatY,ROT)},uFl:{value:new THREE.Vector2(FL_IN,FL_OUT)},uD:{value:sandTex},uDg:{value:new THREE.Vector4(0,0,0,6)}},
+  uniforms:{...DU,...CU,...TL,lmOn:{value:1},lmBl:{value:1},lmSc:{value:1},lmDp:{value:1},lmBr:{value:1},lmCl:{value:1},lfOn:{value:0},lfBl:{value:1},lfSc:{value:1},lfDp:{value:1},lfBr:{value:1},lfCl:{value:1},lcOn:{value:0},lcBl:{value:1},lcSc:{value:1},lcDp:{value:1},lcBr:{value:1},lcCl:{value:1},lRel:{value:1},lHi:{value:1},lQ:{value:1},lView:{value:0},cTerr:{value:1},soft:{value:1},dustV:{value:.15},dustK:{value:0},dustVis:{value:2500},Li:{value:1},L2:{value:new THREE.Vector3(0,1,0)},Li2:{value:0},fill:{value:.5},shQ:{value:22},shD:{value:300},bump:{value:1},rough:{value:.75},hi:{value:.25},pits:{value:.45},pitD:{value:1},sOn:{value:1},lOn:{value:1},hOn:{value:1},haze:{value:900},hazeV:{value:.05},lpx:{value:3},
+    col:{value:AMB},L:{value:burstDir.clone()},t:{value:0},dN:{value:600},dpr:{value:1},uPyr:{value:new THREE.Vector4(PX,PZ,flatY,ROT)},uFl:{value:new THREE.Vector2(FL_IN,FL_OUT)},uD:{value:sandTex},uDg:{value:new THREE.Vector4(0,0,0,6)}},
   vertexShader:glslH+`
   varying vec3 vW;varying vec3 vN;
   void main(){
@@ -215,8 +312,10 @@ const tMat=new THREE.ShaderMaterial({
     vW=w.xyz;
     gl_Position=projectionMatrix*viewMatrix*w;
   }`,
-  fragmentShader:noise+`
+  fragmentShader:noise+glslH+glslDither+glslCloud+glslTorch+`
   uniform vec3 col;uniform vec3 L;uniform float t;uniform float dN,dpr;
+  uniform float lmOn,lmBl,lmSc,lmDp,lmBr,lmCl,lfOn,lfBl,lfSc,lfDp,lfBr,lfCl,lcOn,lcBl,lcSc,lcDp,lcBr,lcCl,lRel,lHi,lQ,lView;
+  uniform float cTerr,soft,dustV,dustK,dustVis,Li,Li2,fill,shQ,shD,bump,rough,hi,pits,pitD,sOn,lOn,hOn,haze,hazeV,lpx;uniform vec3 L2;
   varying vec3 vW;varying vec3 vN;
   float hash(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
   // coverage of the ripple lines at one level of detail.
@@ -238,11 +337,98 @@ const tMat=new THREE.ShaderMaterial({
     float dc=1.-smoothstep(r-pa*.6,r+pa*.6,abs(fract(a)-.5));
     return c*mix(1.,keep*dc,br);
   }
+  // shadow from the dunes themselves: march toward the main light over the same height function
+  float shadowAt(vec3 w,vec3 n){
+    if(Li<.005||shQ<1.)return 1.;
+    vec3 o=w+n*.35;float res=1.;
+    for(int i=1;i<=40;i++){
+      if(float(i)>shQ)break;
+      float k=float(i)/shQ,s=1.+shD*k*k;
+      vec3 q=o+L*s;
+      res=min(res,clamp(.5+(q.y-H(q.xz))/((s*.045+.4)*soft),0.,1.));   // storms: wider, softer edges
+    }
+    return res;
+  }
+  vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
+  // fine grain: slope of two octaves of noise (normal-map style; the surface never moves)
+  vec2 grainG(vec2 p){
+    float e=.02;vec2 g=vec2(0.);
+    float a=sn(p*3.1);g+=vec2(sn((p+vec2(e,0.))*3.1)-a,sn((p+vec2(0.,e))*3.1)-a)/e*.026;
+    float b=sn(p*8.3+5.);g+=vec2(sn((p+vec2(e,0.))*8.3+5.)-b,sn((p+vec2(0.,e))*8.3+5.)-b)/e*.0075;
+    return g;
+  }
+  // small irregular pits of varied size: a bowl with a soft raised lip, as a slope only (no height change)
+  vec2 pitG(vec2 p,float cs,float sd){
+    vec2 ci=floor(p/cs),h=h2(ci+sd);
+    if(fract(h.x*17.31+h.y*3.7)>pits)return vec2(0.);
+    vec2 d=p-(ci+.5+(h-.5)*.45)*cs;float r=length(d);
+    float an=atan(d.y,d.x);
+    float R=cs*(.1+.2*h.y)*(1.+.22*sin(3.*an+h.x*6.28)+.12*sin(5.*an+h.y*9.));
+    float u=r/R;if(u>1.45||r<1e-4)return vec2(0.);
+    float sl=u<1.?u:1.05*cos(3.14159*(u-1.)/.45);
+    return d/r*sl*.9;
+  }
+  /* ---- sand layers. Each returns P: pixel coverage (amber density), h: height (m), g: height slope (m/m).
+     Fine: dense tiny grains, each an irregular two-lobed cluster, a few of them tiny pits. Shallow.
+     Coarse: big soft-edged patches raised or sunk, scattered with hard pebble stipple. Deep.
+     Everything is in world metres, so nothing stretches or crawls. ---- */
+  void fineGrid(vec2 q,float cs,float sd,inout float P,inout float h,inout vec2 g){
+    vec2 ci=floor(q/cs),r=h2(ci+sd);
+    if(r.x>.88)return;                                   // some cells empty: irregular spacing, no grid
+    vec2 d=q-(ci+.5+(r-.5)*.5)*cs;float rr=length(d);
+    float an=atan(d.y,d.x);
+    float R=cs*lfCl*(.25+.15*r.y)*(1.+.28*sin(2.*an+r.x*40.)+.16*sin(5.*an+r.y*31.));
+    vec2 o=vec2(cos(r.x*29.),sin(r.x*29.))*R*.95,d2=d-o;float r2=length(d2),R2=R*(.5+.35*fract(r.y*7.));
+    float u1=rr/R,u2=r2/R2,u=min(u1,u2);
+    if(u>=1.)return;
+    vec2 du=u1<u2?d/max(rr,1e-5)/R:d2/max(r2,1e-5)/R2;
+    float k=1.-u*u;vec2 gg=-2.*u*du;
+    if(fract(r.x*13.7+r.y*5.1)<.2){h-=k*.9;g-=gg*.9;P*=.15+.85*u*u;}   // tiny pit: a hole in the grains
+    else{h+=k;g+=gg;P=max(P,1.-smoothstep(.6,1.,u));}
+  }
+  void layerFine(vec2 q,out float P,out float h,out vec2 g){
+    P=0.;h=0.;g=vec2(0.);float cs=.16/lfSc;
+    fineGrid(q,cs,1.3,P,h,g);
+    fineGrid(q+cs*vec2(.5,.37),cs*.83,8.1,P,h,g);
+    if(lQ>1.5)fineGrid(q+cs*vec2(.21,.68),cs*.61,15.7,P,h,g);
+    float dp=.006*lfDp;h*=dp;g*=dp;
+  }
+  float cfbm(vec2 q){float a=sn(q)*.62+sn(q*2.13+7.1)*.3;if(lQ>.5)a+=sn(q*4.7-3.3)*.16;return a;}
+  float cShape(float f){float th=.42-.22*lcCl;return smoothstep(th,th+.22,f)-.85*smoothstep(th,th+.3,-f);}   // plateaus and hollows
+  float coarseH(vec2 q){return cShape(cfbm(q*.4*lcSc))*.05*lcDp;}
+  void layerCoarse(vec2 q,float fd,out float P,out float h,out vec2 g){
+    float s=.4*lcSc,e=.05;vec2 Q=q*s;
+    float h0=cShape(cfbm(Q));
+    h=h0;g=vec2(cShape(cfbm(Q+vec2(e,0.)))-h0,cShape(cfbm(Q+vec2(0.,e)))-h0)/e*s;
+    float up=max(h0,0.),dn=max(-h0,0.);
+    float dpt=.05*lcDp;h*=dpt;g*=dpt;
+    P=0.;
+    if(fd>0.){                                           // pebble stipple: denser and bigger on the raised patches, none in hollows
+      float cs=.3/lcSc;vec2 ci=floor(q/cs),r=h2(ci+4.4);
+      if(r.x<(.22+.6*up)*(1.-dn)){
+        vec2 d=q-(ci+.5+(r-.5)*.55)*cs;float rr=length(d);
+        float R=cs*lcCl*(.2+.18*r.y+.12*up);float u=rr/R;
+        if(u<1.){P=(1.-smoothstep(.55,1.,u))*fd;float pk=.015*lcDp*fd;h+=pk*(1.-u*u);g+=pk*(-2./R)*d/R;}
+      }
+    }
+    P=max(P,(.2+.5*up)*(1.-dn)*fd);                                     // the patches themselves read as a little denser sand
+  }
+  // both layers at one place: deeper relief wins where they overlap
+  void sandLayers(vec2 q,float fF,float fC,float fD,out float P,out float h,out vec2 g,out float hv){
+    float PF=0.,HF=0.,PC=0.,HC=0.;vec2 GF=vec2(0.),GC=vec2(0.);
+    if(fF>0.){layerFine(q,PF,HF,GF);}
+    if(fC>0.){layerCoarse(q,fD,PC,HC,GC);}
+    float wf=fF*lfBl,wc=fC*lcBl;
+    float t=smoothstep(-.004,.004,abs(HC)*wc-abs(HF)*wf);     // 1 where the coarse relief is the deeper one
+    float kf=wf*(1.-.85*t),kc=wc*(1.-.85*(1.-t));
+    P=max(PF*kf*lfBr,PC*kc*lcBr);h=HF*kf+HC*kc;g=GF*kf+GC*kc;
+    hv=HF/(.006*lfDp+1e-5)*kf+HC/(.065*lcDp+1e-5)*kc;           // for the height-map view, -1..1
+  }
   // farthest dunes: dotted contour lines of the terrain height, evenly spaced dots
   float contours(float dist){
     float y=vW.y/2.5;                             // one contour every 2.5 world units of height
     float fy=fwidth(y);
-    float k=clamp(log2(fy*9.),0.,4.);             // keep contours at least ~9px apart
+    float k=clamp(log2(fy*max(9./lpx,4.)),0.,4.);             // keep contours at least ~9px apart
     float k0=floor(k),kt=k-k0,sc=exp2(k0);
     float yi=y/sc,pw=fy/sc;
     float id=floor(yi+.5);
@@ -260,10 +446,11 @@ const tMat=new THREE.ShaderMaterial({
     // long, gentle, roughly parallel ripples: low-frequency warp only, slope of the warp stays under ~0.25
     float ang=sn(p*.0015)*.35;
     vec2 d=vec2(sin(ang),cos(ang));
-    float x=(dot(p,d)+sn(p*.006)*6.+sn(p*.02+3.)*1.6+sn(p*.045-7.)*.8)*.8913;   // in line periods (~1.1 world units apart)
+    float x=(dot(p,d)+sn(p*.006)*6.+sn(p*.02+3.)*1.6+sn(p*.045-7.)*.8)*.8913/lmSc;   // in line periods (~1.1 world units apart)
     float along=dot(p,vec2(d.y,-d.x));
     float fx=fwidth(x),fa=fwidth(along);          // taken before any branching
-    float m=log2(fx*14.);                         // >0 once lines are under 14px apart
+    vec2 fwp=fwidth(p);
+    float m=log2(fx*max(14./lpx,5.));                         // >0 once lines are under 14px apart
     float n=clamp(m,0.,2.);                       // all lines -> every 2nd -> every 4th
     float br=clamp((m-2.)/2.,0.,1.);              // beyond that: dashes, then dots
     x+=(sn(p*2.2)*.02+sn(p*6.)*.012)*(1.-clamp(m+1.,0.,1.));   // slight printed raggedness, near only
@@ -274,7 +461,67 @@ const tMat=new THREE.ShaderMaterial({
     float c=lines(x,n0,tt,hw,fx,along,fa,lit,br);
     float cc=contours(length(vW-cameraPosition));   // computed always: it uses fwidth
     c=mix(c,cc,smoothstep(0.,.7,br));             // near and middle (br=0) are untouched
-    gl_FragColor=vec4(col*c,1.);
+    c*=lmOn*lmBl*lmBr;                            // main layer: off, blend, brightness
+    float fpx=max(fwp.x,fwp.y);                   // metres of ground per pixel
+    // sand: grain + pits of two sizes, faded out before they would alias
+    float detail=sOn*(1.-smoothstep(.03,.075,fpx));
+    vec3 N0=normalize(vN);
+    vec2 gs=vec2(0.);
+    if(detail>0.&&lmOn>.5)gs=(grainG(p)*bump+(pitG(p,.9*lmCl,0.)+pitG(p,.42*lmCl,7.3)*.8)*pitD)*detail*lmDp*lmBl;
+    // sand layers: fine and coarse, each faded out (and skipped) before it would alias
+    float dist0=length(vW-cameraPosition);
+    float fF=lfOn*(1.-smoothstep(.12,.3,fpx*lfSc/.16));
+    float fC=lcOn*(1.-smoothstep(.04,.12,fpx*lcSc*.4));
+    float fD=1.-smoothstep(.12,.3,fpx*lcSc/.3);
+    float LP=0.,LH=0.,LV=0.;vec3 LB=vec3(0.);
+    if(fF>0.||fC>0.){
+      vec2 q=p;
+      if(lQ>1.5&&lcOn>.5&&dist0<9.){                    // high: real parallax depth near the camera
+        vec3 V=normalize(cameraPosition-vW);vec2 sh=V.xz/max(V.y,.3)*(1.-smoothstep(5.,9.,dist0));
+        q=p+sh*coarseH(p);q=p+sh*coarseH(q);
+      }
+      vec2 lg;sandLayers(q,fF,fC,fD,LP,LH,lg,LV);
+      LB=vec3(lg.x,0.,lg.y);
+      if(lQ>1.5&&N0.y<.92){                              // high: steep faces also get a side projection (triplanar)
+        float ws=1.-smoothstep(.72,.92,N0.y);float P2,H2,V2;vec2 g2;
+        bool ax=abs(N0.x)>abs(N0.z);
+        sandLayers(ax?vW.zy:vW.xy,fF,fC,fD,P2,H2,g2,V2);
+        vec3 B2=ax?vec3(0.,g2.y,g2.x):vec3(g2.x,g2.y,0.);
+        LP=mix(LP,P2,ws);LH=mix(LH,H2,ws);LV=mix(LV,V2,ws);LB=mix(LB,B2,ws);
+      }
+    }
+    float graze=mix(1.,2.4,1.-clamp(dot(N0,L),0.,1.));  // relief reads strongest when the light is low
+    vec3 Bw=LB*lRel*graze;Bw-=N0*dot(N0,Bw);              // surface gradient, kept in the surface
+    vec3 Nd=normalize(vec3(N0.x-gs.x*N0.y,N0.y,N0.z-gs.y*N0.y)-Bw);
+    float cav=clamp(-LH/.04,0.,1.)*lRel;                  // hollows: less of the soft fill reaches them
+    float v=max(c,LP);
+    if(lOn>.5){
+      float sh=floor(shadowAt(vW,N0)*4.+.5)/4.;  // shadow edges fade in steps
+      float dl=dot(Nd,L);
+      float lam=clamp(dl*2.+.3,0.,1.);
+      float hv=H(p)-.25*(H(p+vec2(16.,0.))+H(p-vec2(16.,0.))+H(p+vec2(0.,16.))+H(p-vec2(0.,16.)));
+      float fillA=fill*(.44+.3*clamp(-hv/2.5,0.,1.))*(1.-.55*cav);   // soft fill, a little more down in the valleys; less in hollows
+      float cs=cTerr>.5?1.-.85*cloudAt(vW.xz+L.xz*((600.-vW.y)/max(L.y,.1))):1.-.7*cCov;   // light through the cloud gaps
+      float direct=Li*sh*lam*cs;
+      float l2=Li2*clamp(dot(Nd,L2)*1.6+.2,0.,1.);               // small moon: faint, no shadows
+      float tl=torchL(vW,Nd);                                     // torchlight by the shelter door
+      float shade=clamp(fillA+(1.-fillA)*direct+l2+tl,0.,1.);
+      vec3 V=normalize(cameraPosition-vW);
+      float spv=hi*pow(max(dot(Nd,normalize(L+V)),0.),mix(40.,3.,rough))*Li*sh*.6;   // mostly matte: faint, broad
+      float catchL=smoothstep(.18,.55,dl-dot(N0,L))*detail*Li*sh;                   // grain and pit rims facing the light
+      float rim=lHi*smoothstep(.06,.4,dl-dot(N0,L))*max(fF,fC)*Li*sh+lHi*.6*smoothstep(.06,.4,dot(Nd,L2)-dot(N0,L2))*max(fF,fC)*Li2*4.;   // raised grains catch the sun and both moons
+      float cov=max(c,LP);
+      v=cov*shade+(1.-cov)*clamp(catchL*.7+spv+rim+tl*.45,0.,1.);
+      if(lView>1.5)v=clamp(.35+1.6*(dot(Nd,L)-dot(N0,L))+.8*(dot(Nd,L2)-dot(N0,L2))*Li2*3.+rim-.3*cav,0.,1.);   // view: lighting detail only
+    }
+    if(lView>.5&&lView<1.5){gl_FragColor=vec4(vec3(ditherTone(clamp(.5+.48*LV,0.,1.)*max(fF,fC),thrW(p,fpx*.8))),1.);return;}   // view: height maps only
+    if(lView>1.5){gl_FragColor=vec4(vec3(ditherTone(clamp(v,0.,1.),thrW(p,fpx*.8))),1.);return;}   // (no haze, dust or shafts)
+    // distance: ripple lines thin out through sparser pixels and settle into the horizon haze
+    float dist=dist0;
+    v=mix(v,min(1.,hazeV*1.3+.14),hOn*.6*smoothstep(haze*.4,haze,dist));
+    float dd=dist/dustVis;v=mix(v,dustV,dustK*(1.-exp(-1.6*dd*dd)));
+    v+=shafts(cameraPosition,(vW-cameraPosition)/max(dist,1e-3),dist)*(1.-v);   // light shafts in the dust in front   // dust: thicker with distance, as sparse dim pixels
+    gl_FragColor=vec4(vec3(ditherTone(clamp(v,0.,1.),thrW(p,fpx*.8))),1.);
   }`
 });
 const terrain=new THREE.Mesh(geo,tMat);
@@ -347,17 +594,37 @@ const rt=new THREE.WebGLRenderTarget(1,1);
 rt.depthTexture=new THREE.DepthTexture();rt.depthTexture.type=THREE.UnsignedIntType;
 const ocam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 const post=new THREE.Scene();
+rt.texture.minFilter=rt.texture.magFilter=THREE.NearestFilter;   // the scene is drawn small and blown up, pixel for pixel
 const pMat=new THREE.ShaderMaterial({
-  uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},px:{value:new THREE.Vector2()},nr:{value:cam.near},fr:{value:cam.far},col:{value:AMB}},
+  uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},px:{value:new THREE.Vector2()},rs:{value:new THREE.Vector2(1,1)},pd:{value:3},
+    nr:{value:cam.near},fr:{value:cam.far},bg:{value:new THREE.Color(0)},ink:{value:AMB.clone()},
+    olOn:{value:1},hQ:{value:2},visD:{value:2500},dustK:{value:0},hz:{value:0},hAmp:{value:1.2},hFq:{value:1},hBand:{value:.06},hDist:{value:.6},tm:{value:0},
+    pInv:{value:cam.projectionMatrixInverse},cW:{value:cam.matrixWorld}},
   vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px;uniform float nr,fr;uniform vec3 col;varying vec2 vU;
-  float z(vec2 o){float d=texture2D(tD,vU+o).x;return nr*fr/(fr-d*(fr-nr));}
+  fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm;uniform vec3 bg,ink;uniform mat4 pInv,cW;varying vec2 vU;
+  vec2 uv;
+  float z(vec2 o){float d=texture2D(tD,uv+o).x;return nr*fr/(fr-d*(fr-nr));}
   float brk(vec2 o,float z0){float a=z(o),b=z(-o);float j=a-z0,pv=max(z0-b,0.);return step(3.*pv+1.,j)*step(z0*.06,j);}
   void main(){
-    vec3 c=texture2D(tC,vU).rgb;float z0=z(vec2(0.));
-    float e=0.;
-    if(z0<fr*.95&&texture2D(tC,vU).a>.5){e=max(max(brk(vec2(0.,px.y),z0),brk(vec2(px.x,0.),z0)),brk(vec2(-px.x,0.),z0));}
-    gl_FragColor=vec4(mix(c,col,e),1.);
+    vec2 f=floor(gl_FragCoord.xy/pd);
+    uv=(f+.5)/rs;
+    if(hz>.001){                                   // heat haze: an irregular ripple where the view skims the sand and the horizon
+      vec4 vp=pInv*vec4(uv*2.-1.,1.,1.);vec3 dir=normalize((cW*vec4(vp.xyz/vp.w,0.)).xyz);
+      float w;
+      if(texture2D(tD,uv).x>.99999){                // sky: only a thin band right above the dune skyline
+        w=step(texture2D(tD,uv-vec2(0.,px.y*hBand*40.)).x,.99999)*.8;
+      }else{                                        // sand: where the view skims it, more with distance
+        w=exp(-max(0.,-dir.y)/hBand)*mix(1.,smoothstep(25.,300.,z(vec2(0.))),hDist);
+      }
+      float a=sin(f.y*.9*hFq+tm*5.3+sin(f.x*.13*hFq+tm*1.7)*2.)+(hQ>1.5?.6*sin(f.y*1.7*hFq-tm*7.1+f.x*.05*hFq):0.);
+      float b=hQ>2.5?sin(f.y*.55*hFq+tm*3.7+f.x*.21*hFq)*.5:sin(f.y*.55*hFq+tm*3.7)*.35;
+      uv+=floor(vec2(a,b*.5)*w*hAmp*hz+.5)/rs;     // whole pixels: the shimmer stays crisp
+    }
+    vec4 C=texture2D(tC,uv);float v=max(C.r,max(C.g,C.b)),z0=z(vec2(0.));
+    if(z0<fr*.95&&C.a>.5){float e=max(max(brk(vec2(0.,px.y),z0),brk(vec2(px.x,0.),z0)),brk(vec2(-px.x,0.),z0));
+      // in dust, crest outlines fade with distance; the nearest stay faintly visible so you can find your way
+      v=max(v,olOn*e*mix(1.,clamp(exp(-z0/visD)*1.25,0.,1.)*(1.-.4*dustK),dustK));}
+    gl_FragColor=vec4(mix(bg,ink,clamp(v,0.,1.)),1.);   // ink amount -> the two colours of this time of day
   }`,
   depthTest:false,depthWrite:false
 });
@@ -370,19 +637,31 @@ function dirAt(az,el){return new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.si
 
 // stars
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-const sp=[],ss=[];
-function star(az,el,sz){const v=dirAt(az,el).multiplyScalar(D);sp.push(v.x,v.y,v.z);ss.push(sz)}
-for(let i=0;i<420;i++){const el=Math.asin(rnd()*.98)*.95+.02;star(rnd()*Math.PI*2,el,2+rnd()**3*7)}
-for(let c=0;c<6;c++){const az=rnd()*Math.PI*2,el=.15+rnd()*.7;for(let i=0;i<9;i++)star(az+(rnd()-.5)*.12,el+(rnd()-.5)*.08,2.5+rnd()*4)}
+// rk: rank for the density slider (the original stars rank below .35) · tw: own twinkle phase and speed
+let seed2=101;const rnd2=()=>(seed2=(seed2*16807)%2147483647)/2147483647;   // separate sequence: the rest of the sky is unchanged
+const sp=[],ss=[],sk=[],stw=[];
+function star(az,el,sz,rank){const v=dirAt(az,el).multiplyScalar(D);sp.push(v.x,v.y,v.z);ss.push(sz);sk.push(rank);stw.push(rnd2()*60,.5+rnd2()*2.6)}
+for(let i=0;i<420;i++){const el=Math.asin(rnd()*.98)*.95+.02;star(rnd()*Math.PI*2,el,2+rnd()**3*7,rnd2()*.35)}
+for(let c=0;c<6;c++){const az=rnd()*Math.PI*2,el=.15+rnd()*.7;for(let i=0;i<9;i++)star(az+(rnd()-.5)*.12,el+(rnd()-.5)*.08,2.5+rnd()*4,rnd2()*.35)}
+for(let i=0;i<900;i++){const el=Math.asin(rnd2()*.98)*.95+.02;star(rnd2()*Math.PI*2,el,1.5+rnd2()**3*5,.35+rnd2()*.65)}
 const sg=new THREE.BufferGeometry();
 sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
 sg.setAttribute('sz',new THREE.Float32BufferAttribute(ss,1));
-const stars=new THREE.Points(sg,new THREE.ShaderMaterial({
-  uniforms:{col:{value:AMB},px:{value:R.getPixelRatio()}},
-  vertexShader:`attribute float sz;uniform float px;void main(){gl_PointSize=sz*px*1.3;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`uniform vec3 col;void main(){if(length(gl_PointCoord-.5)>.5)discard;gl_FragColor=vec4(col,1.);}`,
+sg.setAttribute('rk',new THREE.Float32BufferAttribute(sk,1));
+sg.setAttribute('tw',new THREE.Float32BufferAttribute(stw,2));
+const starMat=new THREE.ShaderMaterial({
+  uniforms:{...DU,col:{value:AMB},px:{value:1/3},tm:{value:0},dens:{value:.35},vis:{value:1}},
+  vertexShader:`attribute float sz,rk;attribute vec2 tw;uniform float px,tm,dens,vis;varying float vB,vS;varying vec2 vO;
+  void main(){float on=step(rk,dens)*vis;
+    float b=.64+.2*sin(tm*tw.y+tw.x)+.16*sin(tm*tw.y*2.71+tw.x*1.93);   // each on its own clock, never in step
+    vB=on*b;vS=max(1.,floor(sz*px*1.3+.5));gl_PointSize=on>.001?vS:0.;vO=floor(vec2(tw.x*7.,tw.x*13.));
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:glslDither+`uniform vec3 col;varying float vB,vS;varying vec2 vO;
+  void main(){if(vB<.01||length(gl_PointCoord-.5)>.5)discard;
+    float o=ditherTone(vB,thrAt(mod(floor(gl_PointCoord*vS)+vO,512.)));if(o<.01)discard;gl_FragColor=vec4(col*o,1.);}`,
   depthWrite:false
-}));
+});
+const stars=new THREE.Points(sg,starMat);
 sky.add(stars);
 
 function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=g.strokeStyle='#ff961e';draw(g,w,h);const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;return t}
@@ -513,6 +792,212 @@ function pyrCollide(){
   st.x=PX+lx*PC+lz*PS;st.z=PZ-lx*PS+lz*PC;
 }
 
+
+/* ---------- the shelter: a geodesic glass dome of hexagons (and a few pentagons) over the spawn point ----------
+   A subdivided icosahedron turned into its hexagon dual (a Goldberg dome), radius 11 m, cut a little below the sand.
+   Amber struts, like the pyramid's edges. The glass is a sparse dither: it dims the view through it a little and
+   catches glints of the sun and both moons. One hexagon near the sand has no glass: the way in and out (it faces
+   the pyramid). Inside, the wind can't reach you, a glider, or the blowing sand.  */
+const SPAWN={x:30,z:120};
+// solid parts of the shelter (frame, torch posts): lit by the sun, both moons and the torches, dithered in world space
+const frameMat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,
+  uniforms:{...DU,...TL,L:tMat.uniforms.L,Li:tMat.uniforms.Li,L2:tMat.uniforms.L2,Li2:tMat.uniforms.Li2,fill:tMat.uniforms.fill},
+  vertexShader:`varying vec3 vW,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:glslDither+glslTorch+`uniform vec3 L,L2;uniform float Li,Li2,fill;varying vec3 vW,vN;
+  void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
+    vec3 a=abs(N);vec2 q=a.x>a.y&&a.x>a.z?vW.zy:a.y>a.z?vW.xz:vW.xy;
+    vec2 fw=fwidth(q);float fp=max(fw.x,fw.y);
+    float v=clamp(fill*.12+.42*max(dot(N,L),0.)*Li+.25*max(dot(N,L2),0.)*Li2+.8*torchL(vW,N),0.,1.);
+    gl_FragColor=vec4(vec3(ditherTone(v,thrW(q*3.,fp*2.4))),1.);}`});
+const DOME=(()=>{
+  const R=11,F=4,cx=SPAWN.x,cz=SPAWN.z;
+  // icosahedron with a vertex straight up (so a pentagon crowns the dome)
+  const p=(1+Math.sqrt(5))/2,n0=Math.hypot(1,p),ca=p/n0,sa=-1/n0;
+  const IV=[[-1,p,0],[1,p,0],[-1,-p,0],[1,-p,0],[0,-1,p],[0,1,p],[0,-1,-p],[0,1,-p],[p,0,-1],[p,0,1],[-p,0,-1],[-p,0,1]]
+    .map(([x,y,z])=>[x*ca-y*sa,x*sa+y*ca,z]);
+  const IF=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  const nrm=v=>{const l=Math.hypot(...v);return[v[0]/l,v[1]/l,v[2]/l]};
+  const verts=[],vkey=new Map(),tris=[];
+  const vid=v=>{v=nrm(v);const k=v.map(c=>Math.round(c*1e5)).join();if(!vkey.has(k)){vkey.set(k,verts.length);verts.push(v)}return vkey.get(k)};
+  for(const[a,b,c]of IF){const A=IV[a],B=IV[b],C=IV[c],id=[];
+    for(let i=0;i<=F;i++){id[i]=[];for(let j=0;j<=F-i;j++)id[i][j]=vid([0,1,2].map(k=>A[k]+(B[k]-A[k])*i/F+(C[k]-A[k])*j/F))}
+    for(let i=0;i<F;i++)for(let j=0;j<F-i;j++){tris.push([id[i][j],id[i+1][j],id[i][j+1]]);if(j<F-i-1)tris.push([id[i+1][j],id[i+1][j+1],id[i][j+1]])}}
+  // dual: around each vertex, the centres of its triangles make one hexagon (pentagon at the 12 icosahedron corners)
+  const around=verts.map(()=>[]);tris.forEach((t,i)=>t.forEach(v=>around[v].push(i)));
+  const cen=tris.map(t=>nrm([0,1,2].map(k=>(verts[t[0]][k]+verts[t[1]][k]+verts[t[2]][k])/3)));
+  let polys=verts.map((v,vi)=>{
+    const u=nrm(Math.abs(v[1])<.9?[v[2],0,-v[0]]:[1,0,0]),w=[v[1]*u[2]-v[2]*u[1],v[2]*u[0]-v[0]*u[2],v[0]*u[1]-v[1]*u[0]];
+    return around[vi].map(i=>cen[i]).sort((a,b)=>Math.atan2(a[0]*w[0]+a[1]*w[1]+a[2]*w[2],a[0]*u[0]+a[1]*u[1]+a[2]*u[2])-Math.atan2(b[0]*w[0]+b[1]*w[1]+b[2]*w[2],b[0]*u[0]+b[1]*u[1]+b[2]*u[2]));
+  });
+  // the doorway: a hexagon whose lower edge sits near the equator, turned to face the pyramid
+  let door=null,best=1e9;
+  for(const q of polys){if(q.length!==6)continue;const lo=Math.min(...q.map(v=>v[1])),hi=Math.max(...q.map(v=>v[1]));
+    if(lo<-.02||lo>.2)continue;const sc=lo*3-(hi-lo);if(sc<best){best=sc;door=q}}
+  const dm=nrm(door.reduce((s,v)=>[s[0]+v[0],s[1]+v[1],s[2]+v[2]],[0,0,0]));
+  const tx=PX-cx,tz=PZ-cz,th=Math.atan2(tx,tz)-Math.atan2(dm[0],dm[2]),c=Math.cos(th),sn=Math.sin(th);
+  const rot=v=>[v[0]*c+v[2]*sn,v[1],-v[0]*sn+v[2]*c];
+  polys=polys.map(q=>q.map(rot));door=door.map(rot);
+  const dn=nrm(rot(dm));
+  // sit it so the doorway's sill is just under the sand outside it
+  const dLo=Math.min(...door.map(v=>v[1]));
+  const gD=Hraw(cx+dn[0]*R,cz+dn[2]*R),cy=gD-dLo*R-.15;
+  let gMin=gD;for(let a=0;a<24;a++){const b=a/24*Math.PI*2;gMin=Math.min(gMin,Hraw(cx+Math.sin(b)*R,cz+Math.cos(b)*R))}
+  const clipY=gMin-1.5-cy;                               // local height the shell is cut at (well under the sand)
+  const W=v=>[cx+v[0]*R,cy+v[1]*R,cz+v[2]*R];
+  const clip=q=>{const o=[];for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length],ia=a[1]>=clipY,ib=b[1]>=clipY;
+      if(ia)o.push(a);if(ia!==ib){const t=(clipY-a[1])/(b[1]-a[1]);o.push([a[0]+(b[0]-a[0])*t,clipY,a[2]+(b[2]-a[2])*t])}}return o};
+  const ln=[],gp=[],gn=[],gu=[],ek=new Set(),E=[],HV=new Map();
+  for(const q0 of polys){
+    const q=clip(q0.map(v=>[v[0]*R,v[1]*R,v[2]*R]));if(q.length<3)continue;
+    for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length];
+      if(Math.abs(a[1]-clipY)<1e-6&&Math.abs(b[1]-clipY)<1e-6)continue;
+      const k=[a,b].map(v=>v.map(x=>Math.round(x*100)).join()).sort().join('|');if(ek.has(k))continue;ek.add(k);
+      E.push([a,b]);for(const v of[a,b])if(Math.abs(v[1]-clipY)>1e-6)HV.set(v.map(x=>Math.round(x*100)).join(),v)}
+    const isDoor=q0.length===6&&q0.every((v,i)=>Math.abs(v[0]-door[i][0])<1e-9&&Math.abs(v[1]-door[i][1])<1e-9);
+    if(isDoor)continue;                                  // the missing pane
+    const m=q.reduce((s,v)=>[s[0]+v[0]/q.length,s[1]+v[1]/q.length,s[2]+v[2]/q.length],[0,0,0]),N=nrm(m);
+    const U=nrm(Math.abs(N[1])<.95?[N[2],0,-N[0]]:[1,0,0]),V2=[N[1]*U[2]-N[2]*U[1],N[2]*U[0]-N[0]*U[2],N[0]*U[1]-N[1]*U[0]];
+    const qi=q.map(v=>{const d=Math.hypot(m[0]-v[0],m[1]-v[1],m[2]-v[2]),k=Math.min(.5,.17/d);return[v[0]+(m[0]-v[0])*k,v[1]+(m[1]-v[1])*k,v[2]+(m[2]-v[2])*k]});   // slotted inside the frame
+    for(let i=0;i<qi.length;i++){for(const v of[m,qi[i],qi[(i+1)%qi.length]]){
+      gp.push(cx+v[0],cy+v[1],cz+v[2]);gn.push(...N);gu.push(v[0]*U[0]+v[1]*U[1]+v[2]*U[2],v[0]*V2[0]+v[1]*V2[1]+v[2]*V2[2])}}
+  }
+  const grp=new THREE.Group();scene.add(grp);
+  // the skeleton: a beam along every edge (22 cm wide, 32 cm deep, standing proud of the glass) and a hub at every joint
+  const bp=[],bn=[];
+  const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const quad=(a,b,c,d,n)=>{for(const v of[a,b,c,a,c,d]){bp.push(cx+v[0],cy+v[1],cz+v[2]);bn.push(...n)}};
+  const seg=(a,b)=>ln.push(cx+a[0],cy+a[1],cz+a[2],cx+b[0],cy+b[1],cz+b[2]);
+  const box=(o,s,t,n,hs,ht,n0,n1,lines)=>{               // a box around o: ±hs along s, ±ht along t, n0..n1 along n
+    const P=(u,w,k)=>[o[0]+s[0]*u+t[0]*w+n[0]*k,o[1]+s[1]*u+t[1]*w+n[1]*k,o[2]+s[2]*u+t[2]*w+n[2]*k];
+    const ng=v=>v.map(x=>-x);
+    const A=[P(-hs,-ht,n0),P(hs,-ht,n0),P(hs,ht,n0),P(-hs,ht,n0)],B=[P(-hs,-ht,n1),P(hs,-ht,n1),P(hs,ht,n1),P(-hs,ht,n1)];
+    quad(B[0],B[1],B[2],B[3],n);quad(A[0],A[1],A[2],A[3],ng(n));
+    quad(A[0],A[1],B[1],B[0],ng(t));quad(A[3],A[2],B[2],B[3],t);quad(A[1],A[2],B[2],B[1],s);quad(A[0],A[3],B[3],B[0],ng(s));
+    if(lines)for(let i=0;i<4;i++)seg(A[i],B[i]);
+    return{A,B}};
+  for(const[a,b]of E){
+    const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],n=nrm(mid),len=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),t=nrm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),sd=cr(t,n);
+    box(mid,sd,t,n,.11,len/2,-.1,.22,false);
+    // amber lines down the beam's four long edges: the skeleton reads from far away
+    const P=(p,u,k)=>[p[0]+sd[0]*u+n[0]*k,p[1]+sd[1]*u+n[1]*k,p[2]+sd[2]*u+n[2]*k];
+    for(const[u,k]of[[-.11,.22],[.11,.22],[-.11,-.1],[.11,-.1]])seg(P(a,u,k),P(b,u,k));
+  }
+  for(const v of HV.values()){const n=nrm(v),s1=nrm(cr(n,Math.abs(n[1])<.9?[0,1,0]:[1,0,0])),s2=cr(n,s1);
+    const{B}=box(v,s1,s2,n,.17,.17,-.13,.27,false);for(let i=0;i<4;i++)seg(B[i],B[(i+1)%4])}
+  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(bp,3));bg.setAttribute('normal',new THREE.Float32BufferAttribute(bn,3));
+  const frame=new THREE.Mesh(bg,frameMat);frame.frustumCulled=false;grp.add(frame);
+  const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(ln,3));
+  const struts=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:AMB}));struts.renderOrder=1;grp.add(struts);
+  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));
+  gg.setAttribute('normal',new THREE.Float32BufferAttribute(gn,3));gg.setAttribute('uv',new THREE.Float32BufferAttribute(gu,2));
+  const TU=tMat.uniforms;
+  const glassMat=new THREE.ShaderMaterial({
+    extensions:{derivatives:true},transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    uniforms:{...DU,L:TU.L,Li:TU.Li,L2:TU.L2,Li2:TU.Li2,fill:TU.fill,gK:{value:1}},
+    vertexShader:`varying vec3 vW,vN;varying vec2 vU;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normal;vU=uv;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader:glslDither+`uniform vec3 L,L2;uniform float Li,Li2,fill,gK;varying vec3 vW,vN;varying vec2 vU;
+    void main(){
+      vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;
+      float fr=pow(1.-max(dot(N,V),0.),3.);                         // glass seen edge-on reads denser
+      vec3 Rf=reflect(-V,N);float s1=max(dot(Rf,L),0.),s2=max(dot(Rf,L2),0.);
+      float v=(.035+.08*fill+fr*.3+pow(s1,6.)*Li*.22+pow(s1,70.)*Li*1.5+pow(s2,70.)*Li2*3.)*gK;   // glints: sun / main moon, small moon
+      vec2 fw=fwidth(vU);float fp=max(fw.x,fw.y);
+      float o=ditherTone(clamp(v,0.,1.),thrW(vU,fp*.8));
+      if(dOn<.5){gl_FragColor=vec4(vec3(o),.6);return;}
+      if(o>.5){gl_FragColor=vec4(vec3(o),1.);return;}
+      if(thrW(vU+vec2(17.3,5.1),fp*.8)<.13*gK)gl_FragColor=vec4(0.,0.,0.,1.);   // a sparse scatter of dark pixels: the glass dims the view a little
+      else discard;
+    }`});
+  const glass=new THREE.Mesh(gg,glassMat);glass.renderOrder=2;glass.frustumCulled=false;grp.add(glass);
+  // the doorway in its own flat frame, for "can you fit through"
+  const dc=door.reduce((s,v)=>[s[0]+v[0]*R/6,s[1]+v[1]*R/6,s[2]+v[2]*R/6],[0,0,0]);
+  const du=nrm([dn[2],0,-dn[0]]);
+  const d2=door.map(v=>[(v[0]*R-dc[0])*du[0]+(v[2]*R-dc[2])*du[2],v[1]*R-dc[1]]);
+  const dOff=dc[0]*dn[0]+dc[1]*dn[1]+dc[2]*dn[2];
+  function inDoor(u,y,m){                                // inside the hexagon, at least m from every edge
+    let ins=false;for(let i=0,j=5;i<6;j=i++){const a=d2[i],b=d2[j];
+      if((a[1]>y)!==(b[1]>y)&&u<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])ins=!ins;
+      const ex=b[0]-a[0],ey=b[1]-a[1],t=Math.max(0,Math.min(1,((u-a[0])*ex+(y-a[1])*ey)/(ex*ex+ey*ey)));
+      if(Math.hypot(u-a[0]-ex*t,y-a[1]-ey*t)<m)return false}
+    return ins}
+  const rs=y=>{const h=y-cy;return Math.abs(h)>=R?-1:Math.sqrt(R*R-h*h)};
+  return{R,cx,cz,cy,dn,du,group:grp,struts,frame,glass,glassMat,rs,
+    inside:(x,y,z)=>(x-cx)**2+(y-cy)**2+(z-cz)**2<R*R,
+    // a body at x,z, its points at heights ys, fits through the doorway (within a metre of its plane)
+    passes(x,z,ys,m){const rx=x-cx,rz=z-cz;
+      if(Math.abs(rx*dn[0]+(ys[1]-cy)*dn[1]+rz*dn[2]-dOff)>1.2)return false;
+      const u=rx*du[0]+rz*du[2];
+      for(const y of ys)if(!inDoor(u,y-cy-dc[1],m))return false;return true},
+    door:{x:cx+dc[0],y:cy+dc[1],z:cz+dc[2],nx:dn[0],nz:dn[2]}};
+})();
+/* two small torches on the sand either side of the doorway, so you can find the way in */
+const TORCH=(()=>{
+  const D=DOME,list=[];
+  const flameMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+    uniforms:{...DU,cen:{value:new THREE.Vector3()},tm:{value:0},sd:{value:Math.random()*9},kk:{value:1}},
+    vertexShader:`uniform vec3 cen;varying vec2 vU;void main(){vU=position.xy;vec4 mv=viewMatrix*vec4(cen,1.);mv.xy+=position.xy*vec2(1.1,1.3);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:noise+glslDither+`uniform float tm,sd,kk;varying vec2 vU;
+    void main(){float y=vU.y+.5;                                   // 0 at the cup, 1 at the tip
+      float sway=sn(vec2(y*2.2-tm*3.1,sd))*.16*y+sn(vec2(y*5.-tm*7.3,sd+4.))*.06*y;
+      vec2 fu=vec2(vU.x*1.1/.5,(vU.y*1.3+.1)/.75);y=fu.y+.5;             // flame space: .5 m wide, .75 m tall, glow around it
+      float glow=max(0.,1.-length(vec2(vU.x*1.1,vU.y*1.3+.05))/.6);
+      sway*=1.;float w=.42*pow(clamp(y,0.,1.),.45)*pow(clamp(1.-y,0.,1.),.9)*(1.+.25*sn(vec2(tm*4.,sd+9.)));
+      float d=y<0.||y>1.?9.:abs(fu.x-sway)/max(w,1e-3);
+      float lick=sn(vec2(fu.x*6.,y*5.-tm*9.+sd))*.35;
+      float core=(1.-d+lick*y)*(1.25-y*.35)*kk;
+      if(core>0.){gl_FragColor=vec4(vec3(ditherTone(clamp(.55+core,0.,1.),thrAt(mod(gl_FragCoord.xy,512.)))),1.);return;}   // the flame
+      float wd=.42*pow(clamp(y+.12,0.,1.),.45)*pow(clamp(1.08-y,0.,1.),.7)+.05;
+      if(y>-.12&&y<1.1&&abs(fu.x-sway)<wd*1.45){gl_FragColor=vec4(0.,0.,0.,1.);return;}   // a thin dark outline: it reads against anything
+      float o=ditherTone(glow*glow*.4*kk,thrAt(mod(gl_FragCoord.xy,512.)));if(o<.5)discard;   // sparse glow around it
+      gl_FragColor=vec4(vec3(o),1.);}`});
+  const quadG=new THREE.PlaneGeometry(1,1);
+  const postG=new THREE.BoxGeometry(.08,1.05,.08);postG.translate(0,.525,0);
+  const cupG=new THREE.CylinderGeometry(.16,.07,.16,6);cupG.translate(0,1.12,0);
+  const lineM=new THREE.LineBasicMaterial({color:AMB});
+  for(const side of[-1,1]){
+    const x=D.door.x+D.dn[0]*1.5+D.du[0]*side*1.9,z=D.door.z+D.dn[2]*1.5+D.du[2]*side*1.9;
+    const g=new THREE.Group();g.position.set(x,Hraw(x,z),z);scene.add(g);
+    g.add(new THREE.Mesh(postG,frameMat),new THREE.Mesh(cupG,frameMat),new THREE.LineSegments(new THREE.EdgesGeometry(cupG),lineM));
+    const fm=flameMat(),fl=new THREE.Mesh(quadG,fm);fl.frustumCulled=false;fl.renderOrder=3;scene.add(fl);
+    list.push({x,z,g,fm,ph:Math.random()*20});
+  }
+  return{list,
+    update(t){                                           // stay on the sand as it moves; flicker; brighter after dark
+      const night=1-.75*(skyState.day||0);
+      list.forEach((o,i)=>{const y=H(o.x,o.z);o.g.position.y=y;
+        const f=.82+.1*Math.sin(t*11.3+o.ph)*Math.sin(t*4.7+o.ph*2.)+.08*Math.sin(t*23.+o.ph);
+        o.fm.uniforms.cen.value.set(o.x,y+1.5,o.z);o.fm.uniforms.tm.value=t;o.fm.uniforms.kk.value=.85+.3*f;
+        (i?TL.tP1:TL.tP0).value.set(o.x,y+1.4,o.z);TL.tK.value.setComponent(i,1.8*f*night)})},
+    // the posts are solid
+    collide(){for(const o of list){const dx=st.x-o.x,dz=st.z-o.z,r=Math.hypot(dx,dz);if(r<.45&&r>1e-4){st.x=o.x+dx*.45/r;st.z=o.z+dz*.45/r}}}};
+})();
+// the glass is solid: keep you on the side you are on, except through the doorway
+let domeIn=true,domeLX=SPAWN.x,domeLZ=SPAWN.z;
+function domeCollide(){
+  const D=DOME,dx=st.x-D.cx,dz=st.z-D.cz,r=Math.hypot(dx,dz);
+  if(Math.hypot(st.x-domeLX,st.z-domeLZ)>3)domeIn=r<D.rs(feet+1);   // jumped somewhere new (a load): which side?
+  domeLX=st.x;domeLZ=st.z;
+  if(r>D.R+1){domeIn=false;return}
+  const ys=[feet+.45,feet+1,feet+1.85-.9*crouchK];
+  if(D.passes(st.x,st.z,ys,.3)){domeIn=r<D.rs(feet+1);return}
+  let lim;
+  if(domeIn){lim=Infinity;for(const y of ys)lim=Math.min(lim,D.rs(y)-.35);if(lim>0&&r>lim){st.x=D.cx+dx*lim/r;st.z=D.cz+dz*lim/r}}
+  else{lim=0;for(const y of ys){const s=D.rs(y);if(s>0)lim=Math.max(lim,s+.35)}
+    if(r<lim){const k=r>1e-4?lim/r:0;st.x=D.cx+(r>1e-4?dx*k:D.dn[0]*lim);st.z=D.cz+(r>1e-4?dz*k:D.dn[2]*lim)}}
+  domeLX=st.x;domeLZ=st.z;
+}
+// gliders bounce off the glass too, and pass the doorway
+function domePushCube(b){
+  const D=DOME,dx=b.p.x-D.cx,dy=b.p.y-D.cy,dz=b.p.z-D.cz,r=Math.hypot(dx,dy,dz);
+  if(Math.abs(r-D.R)>HZ+.6){b.domeIn=r<D.R;return}
+  if(b.domeIn===undefined)b.domeIn=r<D.R;
+  if(D.passes(b.p.x,b.p.z,[b.p.y-.1,b.p.y,b.p.y+.1],HZ*.8))return;
+  const lim=b.domeIn?D.R-HZ-.05:D.R+HZ+.05;
+  if(b.domeIn?r>lim:r<lim){const nx=dx/r,ny=dy/r,nz=dz/r,k=lim/r;
+    b.p.x=D.cx+dx*k;b.p.y=D.cy+dy*k;b.p.z=D.cz+dz*k;
+    const vn=b.v.x*nx+b.v.y*ny+b.v.z*nz;if(b.domeIn?vn>0:vn<0){b.v.x-=nx*vn*1.3;b.v.y-=ny*vn*1.3;b.v.z-=nz*vn*1.3}}
+}
+
 // moon
 const moonTex=tex(256,256,(g,w)=>{
   const c=w/2;g.beginPath();g.arc(c,c,c-4,0,7);g.fill();
@@ -526,9 +1011,120 @@ const moonTex=tex(256,256,(g,w)=>{
   g.globalCompositeOperation='source-over';
   g.beginPath();g.arc(c,c,c-4,0,7);g.lineWidth=9;g.stroke();
 });
-const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:moonTex,alphaTest:.5,depthWrite:false}));
-moon.scale.set(206,206,1);moon.position.copy(dirAt(.5,.12)).multiplyScalar(D);
-sky.add(moon);
+// sun and moons: a solid glowing core with a dithered halo, on a quad that always faces you
+function bodyMat(map,core){return new THREE.ShaderMaterial({
+  uniforms:{...DU,map:{value:map},core:{value:core},glow:{value:.7},vis:{value:1},k:{value:100}},
+  vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:glslDither+`uniform sampler2D map;uniform float core,glow,vis,k;varying vec2 vU;
+  void main(){vec2 q=vU*2.-1.;float r=length(q);
+    float c=r<core?step(.5,texture2D(map,q/core*.5+.5).a):0.;
+    float halo=r<core?0.:glow*.55*exp(-(r-core)/(.12+.1*glow))*(1.-smoothstep(.85,1.,r));
+    float o=ditherTone(max(c,halo)*vis,thrAt(mod(floor(vU*k),512.)));
+    if(o<.01)discard;gl_FragColor=vec4(vec3(o),1.);}`,
+  depthWrite:false})}
+const sunTex=tex(256,256,(g,w)=>{const c=w/2;g.beginPath();g.arc(c,c,c-4,0,7);g.fill();     // a low, sliced sun
+  g.globalCompositeOperation='destination-out';for(let i=0;i<6;i++)g.fillRect(0,c+14+i*i*2.6+i*10,w,2+i*1.7)});
+const moon2Tex=tex(128,128,(g,w)=>{const c=w/2;g.beginPath();g.arc(c,c,c-3,0,7);g.fill();
+  g.globalCompositeOperation='destination-out';
+  for(let i=0;i<9;i++){const a=rnd2()*7,r=rnd2()*(c-16);g.beginPath();g.arc(c+Math.cos(a)*r,c+Math.sin(a)*r,2+rnd2()*7,0,7);g.fill()}
+  g.globalCompositeOperation='source-over';g.beginPath();g.arc(c,c,c-3,0,7);g.lineWidth=5;g.stroke()});
+const quad=new THREE.PlaneGeometry(1,1);
+const BODIES=[];
+function body(map,coreSize,core){const m=new THREE.Mesh(quad,bodyMat(map,core));m.scale.setScalar(coreSize/core);m.frustumCulled=false;sky.add(m);BODIES.push(m);return m}
+const moon=body(moonTex,206,.42),moon2=body(moon2Tex,84,.42),sunM=body(sunTex,300,.45);
+for(const m of BODIES)m.renderOrder=-2;stars.renderOrder=-2;   // drawn before the sky dome, so clouds cover them
+
+// sky: darker overhead, lighter at the horizon, dithered on a grid fixed to the sky itself
+const domeMat=new THREE.ShaderMaterial({
+  uniforms:{...DU,...CU,lS:{value:new THREE.Vector3()},lM:{value:new THREE.Vector3()},lM2:{value:new THREE.Vector3()},iS:{value:0},iM:{value:0},iM2:{value:0},cBase:{value:.03},dustK:{value:0},dustV:{value:.15},top:{value:0},hor:{value:.04},sunD:{value:new THREE.Vector3(1,0,0)},warm:{value:0},K:{value:500}},
+  vertexShader:`varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:noise+glslDither+glslCloud+`uniform vec3 lS,lM,lM2;uniform float iS,iM,iM2,cBase,dustK,dustV,top,hor,warm,K;uniform vec3 sunD;varying vec3 vD;
+  void main(){vec3 d=normalize(vD);float el=max(d.y,0.);
+    float g=mix(hor,top,smoothstep(0.,.5,el));
+    float tow=max(dot(normalize(d.xz+1e-5),normalize(sunD.xz+1e-5)),0.);
+    g+=warm*tow*tow*tow*exp(-el*7.);                                    // dawn/dusk: brighter toward the sun
+    g=mix(g,dustV*(.7+.3*exp(-el*3.)),dustK*.9);                        // dust storm: the sky fills with it
+    g+=shafts(cameraPosition,d,1400.);
+    vec2 cell=mod(floor(d.xz/(1.+max(d.y,-.8))*K),512.);
+    float t=thrAt(cell);
+    if(d.y>.02&&cCov>.005){                                             // clouds: dark bodies, edges lit by sun and both moons
+      float dens=cloudAt(cameraPosition.xz+d.xz*(600./d.y))*smoothstep(.02,.2,d.y);
+      if(dens*1.8>thrAt(mod(cell+vec2(5.,3.),512.))){                    // irregular, dithered edge
+        float rim=smoothstep(.02,.3,dens)*(1.-smoothstep(.3,.75,dens));   // thin edges catch the light, thick middles stay dark
+        float lit=iS*(.25+1.2*pow(max(dot(d,lS),0.),4.))+iM*(.2+pow(max(dot(d,lM),0.),4.))+iM2*(.12+.5*pow(max(dot(d,lM2),0.),4.));
+        float c=cBase*(1.-.5*dens)+lit*(.06*(1.-dens)+.45*rim);
+        c=mix(c,dustV,dustK*.8);
+        gl_FragColor=vec4(vec3(ditherTone(clamp(c+shafts(cameraPosition,d,1400.)*.6,0.,1.),t)),1.);return;}
+    }
+    float o=ditherTone(clamp(g,0.,1.),t);
+    if(o<.01)discard;                                                    // empty sky: let the stars, sun and moons show
+    gl_FragColor=vec4(vec3(o),1.);}`,
+  side:THREE.BackSide,depthWrite:false});
+const dome=new THREE.Mesh(new THREE.SphereGeometry(3000,48,24),domeMat);dome.renderOrder=-1;dome.frustumCulled=false;sky.add(dome);
+
+/* ---------- one clock (FX.hour) moves the sun, both moons, the stars, the light and the two colours ---------- */
+const LAT=.95,LAT2=.7,SMALL_ORBIT=31;            // the small moon goes round once every 31 hours: some nights both are up
+const _sun=new THREE.Vector3(),_moon=new THREE.Vector3(),_moon2=new THREE.Vector3();
+const smooth=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k)};
+const PAL={nBg:new THREE.Color('#000000'),nInk:AMB.clone(),dBg:new THREE.Color('#2b0a07'),dInk:new THREE.Color('#c97a28'),
+  tBg:new THREE.Color('#3d0d08'),tInk:new THREE.Color('#e0782a')};
+const skyState={day:0,twi:0,light:'moon',both:false};
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function updateSky(dt,tm){
+  if(FX.running){FX.hour+=dt*24/(FX.dayMin*60);if(FX.hour>=24){FX.hour-=24;skyDays++}}
+  const T=skyDays*24+FX.hour,th=(FX.hour-6)/24*Math.PI*2,th2=(T-6)/SMALL_ORBIT*Math.PI*2-.94;
+  _sun.set(Math.cos(th),Math.sin(th)*Math.cos(LAT),-Math.sin(th)*Math.sin(LAT));   // rises east, low across the north, sets west
+  _moon.copy(_sun).negate();                                                      // main moon: opposite the sun
+  _moon2.set(Math.cos(th2),Math.sin(th2)*Math.cos(LAT2),-Math.sin(th2)*Math.sin(LAT2));
+  const wS=smooth(-.04,.16,_sun.y)*FX.sun,wM=smooth(-.04,.16,_moon.y)*FX.moon;
+  const U=tMat.uniforms,L=U.L.value;
+  L.copy(_sun).multiplyScalar(wS).addScaledVector(_moon,wM);            // one shadow-casting light, blended: no jumps
+  if(L.lengthSq()<1e-8)L.copy(_sun.y>0?_sun:_moon);
+  L.normalize();
+  // weather through the Lighting section: dust dims the bodies and their light, softens shadows, lifts the fill
+  // clouds: drift with the shared wind; cover softens shadows and takes some direct light
+  const Q=QUAL[FX.quality],cov=FX.cOn?Math.min(.97,weather.cloud*FX.cCover):0;
+  CU.cOff.value.x+=wind.dirX*(2+wind.air*1.2)*FX.cSpeed*dt;CU.cOff.value.y+=wind.dirZ*(2+wind.air*1.2)*FX.cSpeed*dt;
+  CU.cCov.value=cov;CU.cDen.value=FX.cDen;CU.cQ.value=Q.cQ;CU.shN.value=Q.shN;CU.shDen.value=FX.shDen;CU.shScat.value=FX.shScat;
+  tMat.uniforms.cTerr.value=Q.cTerr;pMat.uniforms.hQ.value=Q.heat;
+  const wl=Math.min(1,weather.dust/4*FX.wxLight),dim=Math.pow(Math.max(0,Math.min(1,1-(weather.dust-.5)/3.5)),1.2);
+  U.Li.value=Math.max(wS,wM)*(1-.6*wl)*(1-.35*cov*FX.wxLight);U.soft.value=1+3*wl+2.5*cov*FX.wxLight;
+  U.L2.value.copy(_moon2);U.Li2.value=smooth(-.04,.16,_moon2.y)*FX.moon2*.35*dim;
+  const day=smooth(-.08,.2,_sun.y),twi=1-smooth(.03,.24,Math.abs(_sun.y+.03));
+  U.fill.value=FX.fill*(1+.6*twi*(1-U.Li.value))*(1+.35*wl);          // twilight keeps the stripes readable
+  U.shQ.value=FX.shQ;U.bump.value=FX.bump;U.rough.value=FX.rough;U.hi.value=FX.hi;U.pits.value=FX.pits;U.pitD.value=FX.pitDepth;
+  {const on=FX.slOn,Q={low:0,medium:1,high:2};      // Sand layers (section off: the main layer exactly as before)
+   for(const k of ['lmBl','lmSc','lmDp','lmBr','lmCl'])U[k].value=on?FX[k]:1;U.lmOn.value=on?+FX.lmOn:1;
+   for(const k of ['lfBl','lfSc','lfDp','lfBr','lfCl','lcBl','lcSc','lcDp','lcBr','lcCl','lRel','lHi'])U[k].value=FX[k];
+   U.lfOn.value=on&&FX.lfOn?1:0;U.lcOn.value=on&&FX.lcOn?1:0;U.lQ.value=Q[FX.lQ];U.lView.value=on?+FX.lView:0;
+   pMat.uniforms.olOn.value=U.lmOn.value*Math.min(1,U.lmBl.value*U.lmBr.value)}
+  U.sOn.value=+FX.sOn;U.lOn.value=+FX.lOn;U.hOn.value=+FX.hOn;U.haze.value=FX.haze;
+  DU.dPat.value=FX.pattern;DU.dInt.value=FX.dither;DU.dDis.value=FX.dissolve;DU.dOn.value=+FX.dOn;
+  // sky gradient: night is near-black with a faint horizon; day a dim glow; dawn and dusk warmest toward the sun
+  const G=FX.tOn?FX.skyGrad:0,hor=G*(.06+.22*day+.18*twi);
+  domeMat.uniforms.hor.value=hor;domeMat.uniforms.top.value=G*.03*day;domeMat.uniforms.warm.value=G*.5*twi;domeMat.uniforms.sunD.value.copy(_sun);
+  U.hazeV.value=hor;
+  CU.sL.value.copy(L);CU.shK.value=FX.cOn&&FX.shOn?FX.shInt*weather.shaft*(.55+.2*weather.dust)*U.Li.value*1.6:0;   // shafts light the dust
+  {const D2=domeMat.uniforms;D2.lS.value.copy(_sun);D2.lM.value.copy(_moon);D2.lM2.value.copy(_moon2);
+   D2.iS.value=smooth(-.06,.1,_sun.y)*FX.sun;D2.iM.value=smooth(-.06,.1,_moon.y)*FX.moon;D2.iM2.value=smooth(-.06,.1,_moon2.y)*FX.moon2*.6;D2.cBase.value=.025+.08*day}
+  const dV=.055+.05*day;                 // dust is a darker tone: fewer, dimmer pixelsU.dustV.value=dV;U.dustK.value=weather.dustK;U.dustVis.value=weather.vis;
+  domeMat.uniforms.dustK.value=weather.dustK;domeMat.uniforms.dustV.value=dV;
+  const PP=pMat.uniforms;PP.visD.value=weather.vis;PP.dustK.value=weather.dustK;
+  PP.hz.value=weather.heat;PP.hAmp.value=FX.hhAmp;PP.hFq.value=FX.hhFreq;PP.hBand.value=FX.hhHeight*.02;PP.hDist.value=FX.hhDist;PP.tm.value=reduceMotion?0:tm%1000;
+  const ppr=LH/(cam.fov*Math.PI/180);domeMat.uniforms.K.value=ppr;     // sky grid: about one cell per pixel
+  for(const[m,dir,lvl]of[[moon,_moon,1],[moon2,_moon2,Math.min(1,.5+FX.moon2)],[sunM,_sun,1]]){
+    m.position.copy(dir).multiplyScalar(D);m.quaternion.copy(cam.quaternion);
+    m.visible=FX.bOn&&dir.y>-.15&&dim>.02;                             // severe storm: sun and both moons hidden
+    const u=m.material.uniforms;u.glow.value=FX.lOn?FX.glow*dim:0;u.vis.value=lvl*dim;u.k.value=m.scale.x/D*ppr;
+  }
+  starMat.uniforms.tm.value=reduceMotion?0:tm;starMat.uniforms.dens.value=FX.stars;
+  starMat.uniforms.vis.value=FX.bOn?(1-smooth(-.14,.02,_sun.y))*Math.max(0,1-weather.dust/2):0;
+  const P=pMat.uniforms;
+  P.bg.value.copy(PAL.nBg).lerp(PAL.dBg,day).lerp(PAL.tBg,twi*.7);
+  P.ink.value.copy(PAL.nInk).lerp(PAL.dInk,day).lerp(PAL.tInk,twi*.5);
+  skyState.day=day;skyState.twi=twi;skyState.light=wS>wM?'sun':wM>0?'main moon':'none';
+  skyState.both=_moon.y>0&&_moon2.y>0;skyState.small=_moon2.y>0;
+}
 
 /* ---------- wind: ONE shared source. Other systems only read wind.* ----------
    wind.heading   compass degrees the wind blows TOWARD (0 = N, the way you face at the start; 90 = E)
@@ -552,6 +1148,48 @@ const ctl={on:true,dirAuto:true,strAuto:true,strength:.5,gustScale:1};
 const CTL0={...ctl},GPM0=WIND.gustsPerMinute;
 let gStart=-99,gLen=1,gPow=0,gNext=8;
 const lerp=(a,b,k)=>a+(b-a)*k;
+/* ---------- weather: ONE shared state that other systems read (like wind) ----------
+   weather.dust     0..4 storm level now (eases toward the target at FX.wSpeed levels per minute)
+   weather.windMul / gustMul   multipliers the wind applies to its strength and gusts
+   weather.vis      metres you can see through the dust     weather.dustK  0..1 how thick the dust haze is
+   weather.tempC    air temperature (follows the time of day)  weather.heat  0..1 heat shimmer strength
+   weather.duneMul  how much faster the dunes move (capped at 1.6: same tick count, so it stays cheap)   */
+const COND={
+  clear:   {label:'clear',              dust:0, wind:1,   gust:1,   heat:0,next:['light','windy','hot','overcast','clear']},
+  overcast:{label:'overcast',           dust:0, wind:1.1, gust:1.1, heat:0,cloud:.66,next:['clear','heavyOvercast','light']},
+  heavyOvercast:{label:'heavy overcast (light shafts)',dust:.4,wind:1.25,gust:1.3,heat:0,cloud:.74,shaft:1,next:['overcast','moderate']},
+  light:   {label:'light dust',         dust:1, wind:1.15,gust:1.15,heat:0,next:['clear','windy','moderate']},
+  windy:   {label:'windy',              dust:.5,wind:1.5, gust:1.6, heat:0,next:['clear','light','moderate']},
+  moderate:{label:'moderate dust storm',dust:2, wind:1.7, gust:1.7, heat:0,next:['light','windy','heavy']},
+  heavy:   {label:'heavy dust storm',   dust:3, wind:2,   gust:2.1, heat:0,next:['moderate','severe','moderate']},
+  severe:  {label:'severe dust storm',  dust:4, wind:2.3, gust:2.5, heat:0,next:['heavy']},
+  hot:     {label:'hot, heat haze',     dust:0, wind:.6,  gust:.6,  heat:1,next:['clear','light']}};
+for(const[k,c]of Object.entries({clear:.08,light:.2,windy:.25,moderate:.35,heavy:.4,severe:.4,hot:0}))COND[k].cloud=c;
+for(const c of Object.values(COND))c.shaft=c.shaft||0;
+const weather={target:'clear',cloud:.08,shaft:0,dust:0,windMul:1,gustMul:1,heatBoost:0,vis:2500,dustK:0,tempC:14,heat:0,duneMul:1,nextChange:120};
+function updateWeather(dt){
+  const on=FX.wOn,auto=FX.wMode==='auto';
+  if(on&&auto){
+    if((weather.nextChange-=dt)<=0){              // auto: drift to a neighbouring condition every 1-3 minutes
+      const opts=COND[weather.target].next.filter(k=>k!=='hot'||skyState.day>.5);
+      weather.target=opts[Math.random()*opts.length|0]||'clear';FX.cond=weather.target;FX.dust=COND[weather.target].dust;
+      weather.nextChange=60+Math.random()*120}
+  }else if(on)weather.target=FX.cond;
+  const tc=on?COND[weather.target]:COND.clear,tDust=on?(auto?tc.dust:FX.dust):0;
+  const step=FX.wSpeed/60*dt,kk=1-Math.exp(-FX.wSpeed*dt/25);
+  weather.dust+=Math.max(-step,Math.min(step,tDust-weather.dust));
+  weather.windMul+=((on?tc.wind*FX.windMul:1)-weather.windMul)*kk;
+  weather.gustMul+=((on?tc.gust*FX.gustMul:1)-weather.gustMul)*kk;
+  weather.heatBoost+=((on?tc.heat:0)-weather.heatBoost)*kk;
+  weather.cloud+=((on?tc.cloud:COND.clear.cloud)-weather.cloud)*kk;weather.shaft+=((on?tc.shaft:0)-weather.shaft)*kk;
+  const d=weather.dust;
+  weather.vis=Math.exp(lerp(Math.log(2500),Math.log(FX.visMin),Math.pow(d/4,.8)));
+  weather.dustK=Math.min(1,d/1.2)*(.6+.38*d/4);
+  weather.duneMul=Math.min(1.6,1+.15*d);
+  const curve=Math.pow(Math.max(0,Math.sin((FX.hour-7.5)/13*Math.PI)),1.3);   // 0 at night, peak ~14:00
+  weather.tempC=14+(FX.hhTemp+6*weather.heatBoost-14)*curve;
+  weather.heat=FX.hhOn?FX.hhInt*smooth(30,50,weather.tempC)*(1-smooth(.3,2.5,d))*(1-.6*weather.cloud):0;  // weaker in dust and cloud
+}
 function updateWind(dt){
   const ds=dt*wind.timeScale,T=wind.time+=ds,TAU=Math.PI*2;
   // direction: the turn RATE is a slow smooth wave, so the heading eases and never jumps
@@ -567,13 +1205,14 @@ function updateWind(dt){
     gNext=T+Math.max(gLen+1,60/WIND.gustsPerMinute*(.4+Math.random()*1.2))}
   const u=(T-gStart)/gLen;
   wind.gust=u>0&&u<1?Math.min(1,gPow*ctl.gustScale*Math.sin(Math.PI*Math.pow(u,.7))**2):0;
+  wind.strength=Math.min(1,wind.strength*weather.windMul);wind.gust=Math.min(1,wind.gust*weather.gustMul);   // weather
   if(!ctl.on)wind.strength=wind.gust=0;
   wind.level=Math.min(1,wind.strength+wind.gust*.6);
-  wind.speed=ctl.on?lerp(WIND.speedCalm,WIND.speedFull,wind.level):0;
-  wind.air=wind.level*WIND.speedFull;
+  wind.speed=ctl.on?lerp(WIND.speedCalm,WIND.speedFull,wind.level)*(1+.12*weather.dust):0;
+  wind.air=wind.level*WIND.speedFull*(1+.12*weather.dust);
 }
 
-/* ---------- wind debug (V): compass strip, wind marker, numbers; [ and ] change the wind's time speed ---------- */
+/* ---------- wind debug (V): compass strip, wind marker, numbers; - and = change the wind's time speed ---------- */
 let wdbgOn=false;const TSTEPS=[1,2,5,10,30,60];
 const wdbgEl=document.getElementById('wdbg'),wtx=document.getElementById('wtx'),wcv=document.getElementById('wcv'),wc=wcv.getContext('2d');
 const COMP=['N','NE','E','SE','S','SW','W','NW'];
@@ -593,7 +1232,7 @@ function drawWindDebug(){
   else{wc.moveTo(x-12,Hh/2-8);wc.lineTo(x+12,Hh/2-8);wc.lineTo(x,Hh/2+10)}
   wc.fill();
   const from=COMP[Math.round(((wind.heading+180)%360)/45)%8],to=COMP[Math.round(wind.heading/45)%8];
-  wtx.textContent=`wind from ${from} → ${to} (${wind.heading.toFixed(0)}°) · strength ${wind.strength.toFixed(2)} · gust ${wind.gust.toFixed(2)} · level ${wind.level.toFixed(2)} · ${wind.speed.toFixed(1)} m/s · time ×${wind.timeScale} ( [ ] )\n`+
+  wtx.textContent=`wind from ${from} → ${to} (${wind.heading.toFixed(0)}°) · strength ${wind.strength.toFixed(2)} · gust ${wind.gust.toFixed(2)} · level ${wind.level.toFixed(2)} · ${wind.speed.toFixed(1)} m/s · time ×${wind.timeScale} ( - = )\n`+
     `pushing you ${Math.hypot(pw.x,pw.z).toFixed(1)} m/s${held&&!fly.on?' · sail '+sailA.toFixed(1)+' m/s²':''} · gliders ${cubes.length}/${CUBE.max} (${cubes.filter(c=>c.asleep).length} resting)`+
     (held||fly.on?`\nglider: ${fly.state} · airspeed ${air.speed.toFixed(1)} m/s · lift ${(air.ratio*100).toFixed(0)}% · vertical air ${air.up.toFixed(2)} m/s · wind on wing ${air.ws.toFixed(1)} m/s · bank ${(fly.bank*57.3).toFixed(0)}°${fly.on?' · '+air.agl.toFixed(1)+' m up':''}`:'');
   syncPanel();
@@ -639,16 +1278,16 @@ const PART={offset:.45,       // m above the sand a grain spawns at             
   floor:.03,                  // m: a grain never goes lower than this above the sand
   tint:false};                // debug: colour grains by their height above the sand    (checkbox)
 const PART0={...PART};
-const NDR=1200;
+const NDR=5000,NP=1200;               // one pool: slots 0..1199 crest puffs (as before), the rest storm streams
 const dPos=new Float32Array(NDR*6),dCol=new Float32Array(NDR*6);
 const P=new Float32Array(NDR*3),V=new Float32Array(NDR*3),life=new Float32Array(NDR),maxL=new Float32Array(NDR),gF=new Float32Array(NDR);
-const AG=new Float32Array(NDR),VY=new Float32Array(NDR);   // hop height above the sand · drawn vertical speed (for the streak)
+const AG=new Float32Array(NDR),VY=new Float32Array(NDR),ST=new Uint8Array(NDR);   // ST: 1 = storm stream grain   // hop height above the sand · drawn vertical speed (for the streak)
 const dGeo=new THREE.BufferGeometry();
 dGeo.setAttribute('position',new THREE.BufferAttribute(dPos,3).setUsage(THREE.DynamicDrawUsage));
 dGeo.setAttribute('color',new THREE.BufferAttribute(dCol,3).setUsage(THREE.DynamicDrawUsage));
 const drift=new THREE.LineSegments(dGeo,new THREE.LineBasicMaterial({vertexColors:true,depthWrite:false}));
 drift.frustumCulled=false;scene.add(drift);
-let dNext=0,spawnAcc=0,driftOn=true;
+let dNext=0,sNext=NP,sLive=0,spawnAcc=0,streamAcc=0,driftOn=true;
 const gH=(x,z)=>heightmap.heightAt(x,z);
 function puff(cx,cz,wx,wz){
   // look for a crest: the top of a windward slope, with the ground dropping away just downwind
@@ -660,48 +1299,70 @@ function puff(cx,cz,wx,wz){
     else if(h<gH(x-wx*10,z-wz*10)+.3||h<gH(x+wx*6,z+wz*6)+.05)continue;   // otherwise: off crests
     const n=7+(Math.random()*8|0);
     for(let j=0;j<n;j++){
-      const i=dNext;dNext=(dNext+1)%NDR;
+      const i=dNext;dNext=(dNext+1)%NP;
       const o=(Math.random()-.5)*6,px=x-wz*o,pz=z+wx*o;
-      AG[i]=Math.max(PART.floor,PART.offset+(Math.random()*2-1)*PART.spread);   // its own height above the sand here
+      ST[i]=0;AG[i]=Math.max(PART.floor,PART.offset+(Math.random()*2-1)*PART.spread);   // its own height above the sand here
       P[i*3]=px;P[i*3+1]=gH(px,pz)+AG[i];P[i*3+2]=pz;VY[i]=0;
-      gF[i]=.8+Math.random()*.4;const v=wind.speed*gF[i];       // faster in stronger wind
+      gF[i]=(.8+Math.random()*.4)*FX.uSpeed;const v=wind.speed*gF[i];       // faster in stronger wind
       V[i*3]=wx*v;V[i*3+1]=.4+Math.random()*1.1;V[i*3+2]=wz*v;
-      maxL[i]=life[i]=(.8+Math.random()*1.6)*(.75+.5*wind.level);   // and they stay up longer: farther
+      maxL[i]=life[i]=(.8+Math.random()*1.6)*(.75+.5*wind.level)*FX.uLife;   // and they stay up longer: farther
     }
     return;
   }
 }
+// storm stream: a ribbon of grains strung out along the wind, at a height that grows with the storm
+function stream(cx,cz,wx,wz){
+  const R=Math.min(140,Math.max(25,weather.vis*1.4)),a=Math.random()*Math.PI*2,r=6+Math.sqrt(Math.random())*(R-6);   // never right on top of you
+  const x=cx+Math.cos(a)*r-wx*R*.35,z=cz+Math.sin(a)*r-wz*R*.35;          // upwind-biased: streams pour past you
+  const n=Math.max(1,Math.round((6+Math.random()*10)*FX.uDens)),h0=.15+Math.random()**2*(.6+weather.dust*1.6);
+  for(let j=0;j<n;j++){
+    const i=sNext;sNext=sNext+1>=NDR?NP:sNext+1;sLive=Math.max(sLive,1);
+    const along=j*(.6+Math.random()*.7),side=(Math.random()-.5)*1.2,px=x+wx*along-wz*side,pz=z+wz*along+wx*side;
+    ST[i]=1;AG[i]=Math.max(PART.floor,h0+(Math.random()-.5)*.4);
+    P[i*3]=px;P[i*3+1]=gH(px,pz)+AG[i];P[i*3+2]=pz;VY[i]=0;
+    gF[i]=(.85+Math.random()*.35)*FX.uSpeed;const v=wind.speed*gF[i];
+    V[i*3]=wx*v;V[i*3+1]=(Math.random()-.5)*.3;V[i*3+2]=wz*v;
+    maxL[i]=life[i]=(2+Math.random()*2.5)*FX.uLife;
+  }
+}
 const _tc=[0,0,0];
 function updateDrift(dt,t,cx,cz){
-  const wx=wind.dirX,wz=wind.dirZ,g=wind.level,ease=Math.min(1,2*dt),fk=1-Math.exp(-PART.follow*dt),tint=PART.tint;
+  const wx=wind.dirX,wz=wind.dirZ,g=wind.level,ease=1-Math.exp(-2*dt),fk=1-Math.exp(-PART.follow*dt),tint=PART.tint;
   const tintTop=Math.max(.5,PART.offset+PART.spread+1);   // tint scale: blue on the sand ... pale at the top of a hop
   spawnAcc+=g*g*90*dt;                                   // up to ~90 crest searches a second in a strong gust (~30 hit)
   while(spawnAcc>=1){spawnAcc--;puff(cx,cz,wx,wz)}
-  for(let i=0;i<NDR;i++){
+  if(FX.uOn&&FX.wOn&&weather.dust>.05){streamAcc+=FX.uRate*QUAL[FX.quality].dust*Math.pow(weather.dust,1.6)*14*dt;   // storms: streams, more as it grows
+    while(streamAcc>=1){streamAcc--;stream(cx,cz,wx,wz)}}else streamAcc=0;
+  const end=sLive>0?NDR:NP;let live=0;                 // the storm part of the pool is touched only while it has grains up
+  for(let i=0;i<end;i++){
     const o=i*6;
+    if(i>=NP&&life[i]>0)live++;
     if(life[i]<=0){dCol[o]=dCol[o+1]=dCol[o+2]=dCol[o+3]=dCol[o+4]=dCol[o+5]=0;continue}
     life[i]-=dt;
-    V[i*3+1]-=1.1*dt;
+    if(ST[i])V[i*3+1]=(V[i*3+1]+(Math.random()-.5)*2.4*dt)*Math.exp(-1.2*dt);else V[i*3+1]-=1.1*dt;   // stream grains ride the air
     V[i*3]+=(wx*wind.speed*gF[i]-V[i*3])*ease;V[i*3+2]+=(wz*wind.speed*gF[i]-V[i*3+2])*ease;   // carried by the wind as it turns
     const x=P[i*3]+=V[i*3]*dt,z=P[i*3+2]+=V[i*3+2]*dt;
     // the hop happens in height above the sand; landing on it, the grain skims along
-    if(DUNE.running&&dune.S.dMax>0){const st2=dune.depositAt(x,z)/dune.S.dMax;          // over settling sand: drop and fade
+    if(!ST[i]&&DUNE.running&&dune.S.dMax>0){const st2=dune.depositAt(x,z)/dune.S.dMax;          // over settling sand: drop and fade
       if(st2>.15){V[i*3+1]-=2.5*st2*dt;life[i]-=1.5*st2*dt}}
     let ag=AG[i]+=V[i*3+1]*dt;if(ag<PART.floor){ag=AG[i]=PART.floor;if(V[i*3+1]<0)V[i*3+1]=0}
     const gr=gH(x,z),y0=P[i*3+1];
     let y=y0+(gr+ag-y0)*fk;                            // ease toward ground + hop: rides over crests, dips into hollows
     if(y<gr+PART.floor)y=gr+PART.floor;                // but never under the sand
     P[i*3+1]=y;VY[i]=dt>0?(y-y0)/dt:0;
-    const k=.28*(1+1.5*wind.gust);                     // streak length: longer in gusts
+    if(DOME.inside(x,y,z)){life[i]=0;dCol[o]=dCol[o+1]=dCol[o+2]=dCol[o+3]=dCol[o+4]=dCol[o+5]=0;continue}   // no blowing sand under the dome
+    const k=(ST[i]?.16*(1+wind.gust):.28*(1+1.5*wind.gust))*FX.uSize;   // streak length: longer in gusts
     dPos[o]=x;dPos[o+1]=y;dPos[o+2]=z;
     dPos[o+3]=x-V[i*3]*k;dPos[o+4]=y-VY[i]*k;dPos[o+5]=z-V[i*3+2]*k;
-    const f=Math.sqrt(Math.sin(Math.PI*Math.max(0,life[i])/maxL[i]))*(.55+.45*g);   // fade in/out, brighter in strong wind
+    const f=Math.sqrt(Math.sin(Math.PI*Math.max(0,life[i])/maxL[i]))*(ST[i]?.45+.35*g:.55+.45*g);   // fade in/out; storm dust a darker tone
     let r=AMB.r,gg=AMB.g,b=AMB.b;
     if(tint){rampCol((y-gr)/tintTop,_tc);r=_tc[0]/255;gg=_tc[1]/255;b=_tc[2]/255}  // debug: colour = height above the sand
     dCol[o]=r*f;dCol[o+1]=gg*f;dCol[o+2]=b*f;          // bright head...
     dCol[o+3]=r*f*.15;dCol[o+4]=gg*f*.15;dCol[o+5]=b*f*.15;   // ...fading toward the tail
   }
-  dGeo.attributes.position.needsUpdate=true;dGeo.attributes.color.needsUpdate=true;
+  sLive=live;
+  for(const a of[dGeo.attributes.position,dGeo.attributes.color]){a.updateRange.offset=0;a.updateRange.count=end*6;a.needsUpdate=true}
+  dGeo.setDrawRange(0,end*2);
 }
 
 /* ---------- footprints: a fading trail of prints, left and right, lying on the sand ---------- */
@@ -910,7 +1571,8 @@ function pyrPushCube(b){
 // air on a loose wing: a flat plate. The air moving past pushes mostly across its face, a little along its edges
 function windOnCube(b,h){
   const e=b.m.elements,nx=e[4],ny=e[5],nz=e[6];
-  const rx=wind.dirX*wind.air-b.v.x,ry=-b.v.y,rz=wind.dirZ*wind.air-b.v.z,rm=Math.hypot(rx,ry,rz);
+  const wa=DOME.inside(b.p.x,b.p.y,b.p.z)?0:wind.air;   // sheltered under the dome
+  const rx=wind.dirX*wa-b.v.x,ry=-b.v.y,rz=wind.dirZ*wa-b.v.z,rm=Math.hypot(rx,ry,rz);
   const rn=rx*nx+ry*ny+rz*nz,c=CUBE.windScale*SAIL.catch,kn=c*AREA*rn*rm,ke=c*EDGE*rm;
   const fx=nx*kn+(rx-nx*rn)*ke,fy=ny*kn+(ry-ny*rn)*ke,fz=nz*kn+(rz-nz*rn)*ke;
   b.v.x+=fx*h;b.v.y+=fy*h;b.v.z+=fz*h;
@@ -937,6 +1599,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function gliderWind(){
   const base=Math.min(wind.air,wind.strength*WIND.speedFull),gusty=Math.max(0,wind.air-base);
   air.ws=GLIDE.windMul*(base+GLIDE.gust*gusty);air.wx=wind.dirX*air.ws;air.wz=wind.dirZ*air.ws;
+  if(domeIn&&DOME.inside(st.x,feet+1,st.z)){air.ws=air.wx=air.wz=0}   // sheltered
 }
 // vertical air: wind climbing the dune slope just upwind of you rises; wind dropping off a crest sinks
 // ridge lift: wind meeting a windward slope is pushed up; the air above you rose off the face just upwind of you.
@@ -1117,7 +1780,7 @@ function updateCubes(dt,t,wvx,wvz){
   for(const b of cubes){
     if(b===held)continue;
     const dx=b.p.x-st.x,dz=b.p.z-st.z,d=Math.hypot(dx,dz);
-    if(d>=RR||d<1e-4||b.p.y-HY>feet+1.9||b.p.y+HZ<feet+.3)continue;
+    if(d>=RR||d<1e-4||b.p.y-HY>feet+1.9-.9*crouchK||b.p.y+HZ<feet+.3)continue;
     const nx=dx/d,nz=dz/d;b.p.x+=nx*(RR-d);b.p.z+=nz*(RR-d);
     const vn=b.v.x*nx+b.v.z*nz,want=Math.max(1,ps);if(vn<want){b.v.x+=nx*(want-vn);b.v.z+=nz*(want-vn)}
     wake(b);
@@ -1127,7 +1790,7 @@ function updateCubes(dt,t,wvx,wvz){
     for(const b of cubes){
       if(b===held)continue;                           // posed each frame by poseHeld
       if(b.asleep){
-        if(wind.air>4&&CUBE.windScale*SAIL.catch*faceArea(b,wind.dirX,wind.dirZ)*wind.air**2>CUBE.wake)wake(b);else continue}
+        if(wind.air>4&&!DOME.inside(b.p.x,b.p.y,b.p.z)&&CUBE.windScale*SAIL.catch*faceArea(b,wind.dirX,wind.dirZ)*wind.air**2>CUBE.wake)wake(b);else continue}
       b.v.y-=CUBE.gravity*h;b.wA=windOnCube(b,h);
       b.v.multiplyScalar(1-.05*h);b.w.multiplyScalar(1-.6*h);
       b.p.addScaledVector(b.v,h);
@@ -1137,7 +1800,7 @@ function updateCubes(dt,t,wvx,wvz){
     }
     for(const b of cubes){
       if(b===held||b.asleep)continue;
-      b.touch=groundContacts(b);pyrPushCube(b);
+      b.touch=groundContacts(b);pyrPushCube(b);domePushCube(b);
     }
     for(let i=0;i<cubes.length;i++)for(let j=i+1;j<cubes.length;j++){
       const a=cubes[i],b=cubes[j];if(a.asleep&&b.asleep)continue;
@@ -1164,16 +1827,30 @@ function updateCubes(dt,t,wvx,wvz){
 }
 
 /* ---------- player ---------- */
-const st={x:30,z:120,yaw:0,pitch:.05};
+const st={x:SPAWN.x,z:SPAWN.z,yaw:Math.atan2(-DOME.dn[0],-DOME.dn[2]),pitch:.05};   // inside the shelter, facing its doorway
 let vy=0,feet=H(st.x,st.z),onGround=true,bob=0,landDip=0,camRoll=0;
 const slide={x:0,z:0},gv={x:0,y:0,z:0};   // landing slide · your velocity on the last frame on the sand
 const keys={};
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space')e.preventDefault();if(e.code==='Tab'){e.preventDefault();if(!e.repeat)setInsp(true)}if(e.code==='KeyM')toggleSound();if(e.code==='KeyG'){driftOn=!driftOn;drift.visible=driftOn}
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'||(e.ctrlKey&&started&&!/^(Key[CVXZ]|KeyR)$/.test(e.code)))e.preventDefault();if(e.code==='Tab'){e.preventDefault();if(!e.repeat)setInsp(true)}if(e.code==='KeyM')toggleSound();if(e.code==='KeyG'){driftOn=!driftOn;drift.visible=driftOn}
   if(e.repeat)return;
+  if(e.code==='KeyZ'&&started&&!paused)zCrouch=!zCrouch;
   if(e.code==='KeyE')toggleHold();if(e.code==='KeyB')spawnCube();if(e.code==='KeyN')clearCubes();if(e.code==='KeyK')toggleMap();
-  if(e.code==='KeyV'){wdbgOn=!wdbgOn;wdbgEl.classList.toggle('on',wdbgOn);if(!wdbgOn)wind.timeScale=1}
-  if(wdbgOn&&(e.code==='BracketRight'||e.code==='BracketLeft')){const i=TSTEPS.indexOf(wind.timeScale)+(e.code==='BracketRight'?1:-1);wind.timeScale=TSTEPS[Math.max(0,Math.min(TSTEPS.length-1,i))]}});
+  if(e.code==='KeyV'){if(wdbgOn)closeDbg();else openDbg(paused&&!exited?'pause':'game')}
+  if(wdbgOn&&(e.code==='Equal'||e.code==='Minus')){const i=TSTEPS.indexOf(wind.timeScale)+(e.code==='Equal'?1:-1);wind.timeScale=TSTEPS[Math.max(0,Math.min(TSTEPS.length-1,i))]}});
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Tab')setInsp(false)});
+// middle mouse: hold to crouch, like Ctrl. While playing, the browser's own middle click (auto-scroll, paste) is blocked
+addEventListener('mousedown',e=>{if(e.button!==1||!started)return;e.preventDefault();if(!paused)keys.MouseMiddle=1},true);
+addEventListener('mouseup',e=>{if(e.button!==1)return;keys.MouseMiddle=0;if(started)e.preventDefault()},true);
+addEventListener('auxclick',e=>{if(e.button===1&&started)e.preventDefault()},true);
+// Ctrl+W is the browser's close-tab shortcut and a page can't block it: while crouching, ask before leaving
+addEventListener('beforeunload',e=>{if(started&&(keys.ControlLeft||keys.ControlRight)){e.preventDefault();e.returnValue=''}});
+/* crouch: hold Ctrl. crouchK eases 0 (standing) to 1 (crouched); eye 2 m -> 1 m, body 1.9 m -> 1 m */
+let crouchK=0,zCrouch=false;                    // Z: crouch stays on until Z again, or a jump
+function headroomBlocked(){                       // a glider resting above you stops you standing up
+  const RR=.35+HZ*1.15;                           // anything between crouched head height and standing head height
+  for(const b of cubes){if(b===held)continue;
+    if(Math.hypot(b.p.x-st.x,b.p.z-st.z)<RR&&b.p.y-HY>=feet+.9&&b.p.y-HY<feet+1.95)return true}
+  return false}
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;setInsp(false)});
 
 const intro=document.getElementById('intro');
@@ -1183,8 +1860,41 @@ function begin(){
   if(matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}
 }
 intro.addEventListener('click',begin);
-cv.addEventListener('click',()=>{if(started&&!locked&&matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}});
+cv.addEventListener('click',()=>{if(started&&!locked&&!wdbgOn&&matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}});
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===cv);
+/* ---------- Esc menu: opens whenever the mouse is released, pauses the game ---------- */
+let paused=false,exited=false;
+const escEl=document.getElementById('esc'),exitEl=document.getElementById('exitScr'),toastEl=document.getElementById('toast');
+function showMenu(on){escEl.classList.toggle('on',on);document.getElementById('mConfirm').hidden=true;if(on)document.getElementById('mResume').focus()}
+function setPaused(p){paused=p;for(const k in keys)keys[k]=0;try{ac&&(p?ac.suspend():ac.resume())}catch(e){}}
+function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove('on'),1600)}
+function relock(){if(matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}else{showMenu(false);setPaused(false)}}
+/* debug menu: opening it frees the mouse for its controls; while it is open the pause menu never appears */
+let dbgFrom='game';
+function openDbg(from){
+  dbgFrom=from;wdbgOn=true;wdbgEl.classList.add('on');
+  if(from==='pause')showMenu(false);
+  if(document.pointerLockElement)document.exitPointerLock();
+}
+function closeDbg(){
+  wdbgOn=false;wdbgEl.classList.remove('on');wind.timeScale=1;
+  if(dbgFrom==='pause'&&paused&&!exited)showMenu(true);         // opened from Settings: back to the pause menu
+}                                                                // opened in game: click the scene to look again
+document.addEventListener('pointerlockchange',()=>{
+  if(locked){showMenu(false);setPaused(false);dbgFrom='game'}      // clicking back in (or Resume) closes it
+  else if(started&&!exited&&!wdbgOn){setPaused(true);showMenu(true)}});
+addEventListener('keydown',e=>{if(e.code!=='Escape'||exited)return;
+  if(wdbgOn)closeDbg();
+  else if(paused&&!escEl.classList.contains('on'))showMenu(true)});
+document.getElementById('mResume').addEventListener('click',relock);
+document.getElementById('mSave').addEventListener('click',()=>saveGame());
+document.getElementById('mSettings').addEventListener('click',()=>openDbg('pause'));
+document.getElementById('mNew').addEventListener('click',()=>{document.getElementById('mConfirm').hidden=false;document.getElementById('mNo').focus()});
+document.getElementById('mNo').addEventListener('click',()=>{document.getElementById('mConfirm').hidden=true});
+document.getElementById('mYes').addEventListener('click',()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.reload()});
+document.getElementById('mExit').addEventListener('click',()=>{exited=true;setPaused(true);showMenu(false);exitEl.classList.add('on');exitEl.focus()});
+function backFromExit(){exited=false;exitEl.classList.remove('on');applySave(readSave());relock()}
+exitEl.addEventListener('click',backFromExit);exitEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')backFromExit()});
 document.addEventListener('mousemove',e=>{if(locked){if(inspOn)orbit(e.movementX,e.movementY);else look(e.movementX,e.movementY,.0022)}});
 cv.addEventListener('mousedown',e=>{if(e.button===0&&locked&&held&&!inspOn)throwHeld()});      // left click throws
 addEventListener('wheel',e=>{if(!inspOn)return;e.preventDefault();orb.td=clamp(orb.td*Math.exp(e.deltaY*.0012),40,900)},{passive:false});
@@ -1244,15 +1954,16 @@ function step(run){
   const s=ac.createBufferSource();s.buffer=noiseBuf;
   const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=1400+Math.random()*900;
   const g=ac.createGain(),t=ac.currentTime;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(run?.5:.32,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((run?.5:.32)*(1-.65*crouchK),t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);
   s.connect(f);f.connect(g);g.connect(sfxBus);s.start(t,Math.random()*3,.25);
 }
 // called every frame; nudges the wind with the same gusts that blow the sand, and the hum with distance
 function updateSound(t){
   if(!ac||t-sndT<.1)return;sndT=t;
   const now=ac.currentTime;
-  windGain.gain.setTargetAtTime((ctl.on?.08:0)+.24*wind.strength+.3*wind.gust,now,.5);       // swells with strength, more in gusts
-  windBP.frequency.setTargetAtTime(300+260*wind.strength+340*wind.gust,now,.8);  // and gets brighter
+  const shel=domeIn&&DOME.inside(st.x,feet+1,st.z)?.35:1;   // muffled under the dome
+  windGain.gain.setTargetAtTime(((ctl.on?.08:0)+.24*wind.strength+.3*wind.gust)*shel,now,.5);       // swells with strength, more in gusts
+  windBP.frequency.setTargetAtTime((300+260*wind.strength+340*wind.gust)*(shel<1?.6:1),now,.8);  // and gets brighter
   const d=Math.max(0,Math.hypot(st.x-PX,st.z-PZ)-PB),k=Math.max(0,1-d/950);
   humGain.gain.setTargetAtTime(.2*k*k,now,.6);                  // silent at the start, grows as you close in
   const r=fly.on?Math.min(1,air.speed/28):0;rushGain.gain.setTargetAtTime(.55*r*r,now,.25);rushBP.frequency.setTargetAtTime(500+900*r,now,.3);
@@ -1346,7 +2057,7 @@ const dune=(()=>{
       mn[b*WW+a]=s/c}
     const mean=(fa,fb)=>mn[Math.min(WW-1,Math.max(0,Math.round(fb)))*WW+Math.min(WW-1,Math.max(0,Math.round(fa)))];
     dh.fill(0);S.ero.fill(0);S.dep.fill(0);
-    const k0=DUNE.speed*DUNE.erosion*DUNE.rate*q*dt;
+    const k0=DUNE.speed*DUNE.erosion*DUNE.rate*q*dt*weather.duneMul;   // storms: a little more sand lifted (capped ×1.6)
     const inR=(a,b)=>a>=MG&&b>=MG&&a<MG+W&&b<MG+W;
     // region weight: fades to 0 at the edge (so the edge doesn't tear) and on the pyramid's pad
     if(wts.length!==W*W)wts=new Float32Array(W*W);
@@ -1403,10 +2114,12 @@ const dune=(()=>{
         const r=b*W+a,v0=dh[r]*(1-u)+dh[r+1]*u,v1=dh[r+W]*(1-u)+dh[r+W+1]*u;SAND.d[J*N+I]+=v0*(1-v)+v1*v}}
     const sm=Math.min(.5,DUNE.smooth*dt*DUNE.speed);
     let net=0,mx=0;
-    if(sm>0){const tmp=SAND.d;
-      for(let j=Math.max(1,gj0);j<Math.min(N-1,gj0+span);j++)for(let i=Math.max(1,gi0);i<Math.min(N-1,gi0+span);i++){
-        const k=j*N+i,lap=(tmp[k-1]+tmp[k+1]+tmp[k-N]+tmp[k+N])*.25-tmp[k];
-        tmp[k]+=lap*sm}}
+    if(sm>0){                                   // smoothing as equal-and-opposite exchanges between neighbours:
+      const src=SAND.d.slice(),d2=SAND.d,k4=sm*.25;  // same strength as before, but the total sand never changes
+      const j0=Math.max(0,gj0),j1=Math.min(N-1,gj0+span),i0=Math.max(0,gi0),i1=Math.min(N-1,gi0+span);
+      for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*N+i;
+        if(i<i1){const f=(src[k+1]-src[k])*k4;d2[k]+=f;d2[k+1]-=f}
+        if(j<j1){const f=(src[k+N]-src[k])*k4;d2[k]+=f;d2[k+N]-=f}}}
     for(let j=Math.max(0,gj0);j<=Math.min(N-1,gj0+span);j++)for(let i=Math.max(0,gi0);i<=Math.min(N-1,gi0+span);i++){
       const k=j*N+i;let v=SAND.d[k];if(v>DUNE.maxDisp)v=DUNE.maxDisp;else if(v<-DUNE.maxDisp)v=-DUNE.maxDisp;SAND.d[k]=v;net+=v;mx=Math.max(mx,Math.abs(v))}
     sandTex.needsUpdate=true;
@@ -1648,10 +2361,191 @@ $('dReset').addEventListener('click',()=>dune.reset());
 $('dDefaults').addEventListener('click',()=>{const r=DUNE.running,v=DUNE.view;Object.assign(DUNE,DUNE0,{running:r,view:v});showSliders()});
 $('pReset').addEventListener('click',()=>{Object.assign(PART,PART0);$('pTint').checked=false;showSliders()});
 
+/* ---------- V menu, top: Dithering · Sand · Sky & Time · Sun & Moons · Lighting · Distance ----------
+   each section: an on/off toggle, its sliders, and 3 preset slots kept in localStorage.
+   empty slot: click saves · filled slot: click loads · Shift+click overwrites · right-click clears */
+const pct=v=>Math.round(v*100)+'%',xf=v=>'×'+v.toFixed(2),f2=v=>v.toFixed(2);
+const fmtHour=v=>{const m=Math.round(v*60)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const FXS=[
+  {id:'dither',title:'Dithering',tog:'dOn',rows:[['pattern','pattern',0,1,.05,v=>v<.03?'Bayer':v>.97?'clustered':Math.round((1-v)*100)+'% Bayer'],
+    ['dither','intensity',0,1,.05,pct],['px','pixel size',1,8,.25,v=>v.toFixed(2)+' px'],['dissolve','dissolve threshold',.3,1,.01,pct]]},
+  {id:'sand',title:'Sand',tog:'sOn',rows:[['bump','bump',0,2.5,.05,xf],['rough','roughness',.05,1,.05,f2],['hi','highlights',0,1,.05,pct],
+    ['pits','pit density',0,1,.01,pct],['pitDepth','pit depth',0,2,.05,xf]]},
+  {id:'time',title:'Sky & Time',tog:'tOn',extra:['running'],rows:[['hour','time',0,23.99,.05,fmtHour],['dayMin','cycle speed',.5,30,.5,v=>v+' min / day'],
+    ['skyGrad','sky gradient',0,1,.05,pct]]},
+  {id:'bodies',title:'Sun & Moons',tog:'bOn',rows:[['sun','sun',0,1.5,.05,f2],['moon','main moon',0,1.5,.05,f2],['moon2','small moon',0,1,.05,f2],
+    ['stars','star density',0,1,.01,pct]]},
+  {id:'light',title:'Lighting',tog:'lOn',rows:[['fill','ambient fill',0,1,.05,pct],['shQ','shadow quality',0,40,1,v=>v?v+' steps':'off'],['glow','glow',0,1.5,.05,f2],
+    ['wxLight','weather effect',0,1.5,.05,xf]]},
+  {id:'dist',title:'Distance',tog:'hOn',rows:[['haze','haze distance',200,2000,25,v=>v+' m']]},
+  {id:'weather',title:'Weather',tog:'wOn',foot:'wxt',rows:[['wMode','mode',[['auto','auto (drifts)'],['manual','manual']]],
+    ['cond','condition',Object.entries(COND).map(([k,c])=>[k,c.label]),v=>{FX.dust=COND[v].dust;FX.wMode='manual'}],
+    ['dust','dust level',0,4,.05,v=>v.toFixed(2),()=>FX.wMode='manual'],['wSpeed','transition speed',.05,20,.05,v=>v.toFixed(2)+' lvl/min'],
+    ['windMul','wind',0,2,.05,xf],['gustMul','gusts',0,3,.05,xf],['visMin','visibility (level 4)',15,200,5,v=>v+' m']]},
+  {id:'dustp',title:'Dust',tog:'uOn',rows:[['uDens','density',.2,3,.05,xf],['uSize','size',.3,3,.05,xf],['uSpeed','speed',.3,2.5,.05,xf],
+    ['uLife','lifetime',.3,3,.05,xf],['uRate','emission rate',0,3,.05,xf]]},
+  {id:'clouds',title:'Clouds & Light Shafts',tog:'cOn',rows:[['cCover','coverage',0,2,.05,xf],['cDen','density',0,1,.05,pct],['cSpeed','speed',0,4,.05,xf],
+    ['shOn','light shafts','bool'],['shDen','shaft density',0,1,.05,pct],['shInt','shaft intensity',0,2,.05,xf],['shScat','scattering',0,1,.05,pct]]},
+  {id:'layers',title:'Sand Layers',tog:'slOn',rows:[
+    ['lmOn','main: stripes and outlines','bool'],['lmBl','main · blend',0,1,.05,pct],['lmSc','main · scale',.5,2,.05,xf],['lmDp','main · relief depth',0,3,.05,xf],['lmBr','main · brightness',0,1.5,.05,xf],['lmCl','main · cluster size',.5,2,.05,xf],
+    ['lfOn','fine sand','bool'],['lfBl','fine · blend',0,1,.05,pct],['lfSc','fine · scale',.5,2,.05,xf],['lfDp','fine · relief depth',0,3,.05,xf],['lfBr','fine · brightness',0,1.5,.05,xf],['lfCl','fine · cluster size',.5,1.6,.05,xf],
+    ['lcOn','coarse sand','bool'],['lcBl','coarse · blend',0,1,.05,pct],['lcSc','coarse · scale',.5,2,.05,xf],['lcDp','coarse · relief depth',0,3,.05,xf],['lcBr','coarse · brightness',0,1.5,.05,xf],['lcCl','coarse · cluster size',.5,1.6,.05,xf],
+    ['lRel','overall relief',0,3,.05,xf],['lHi','highlights',0,2,.05,xf],
+    ['lQ','relief quality',[['low','low'],['medium','medium'],['high','high (parallax, triplanar)']]],
+    ['lView','view',[['0','normal'],['1','height maps only'],['2','lighting detail only']]]]},
+  {id:'xhair',title:'Crosshair',tog:'xOn',rows:[['xSize','size',5,61,1,v=>v+' px'],
+    ['xShape','shape',[['cross','cross'],['gap','cross with gap'],['dot','dot'],['circle','circle'],['circdot','circle and dot'],['x','diagonal cross'],['chev','chevron'],['bracket','corners']]],
+    ['xCol','colour','color'],['xThick','thickness',1,8,1,v=>v+' px']]},
+  {id:'quality',title:'Quality',rows:[['quality','clouds · shafts · dust · heat',[['low','low'],['medium','medium'],['high','high']]]]},
+  {id:'heat',title:'Heat haze',tog:'hhOn',rows:[['hhInt','intensity',0,2,.05,xf],['hhAmp','amplitude',0,4,.1,v=>v.toFixed(1)+' px'],['hhFreq','frequency',.2,3,.05,xf],
+    ['hhTemp','temperature',30,60,1,v=>v+' °C peak'],['hhHeight','height above ground',.5,10,.25,v=>v.toFixed(2)+' m'],['hhDist','distance influence',0,1,.05,pct]]}];
+const PKEY='amberDunes.ditherPresets';
+let PRE={};try{PRE=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){PRE={}}
+const savePre=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PRE))}catch(e){}};
+const fxCtl=[];
+let xhDirty=true;
+function showFX(){
+  for(const c of fxCtl){const v=FX[c.key];if(c.last===v)continue;c.last=v;                  // touch the page only when something changed
+    if(c.key[0]==='x'&&c.key[1]<'a')xhDirty=true;
+    if(c.cb)c.cb.checked=!!v;else if(c.sel)c.sel.value=v;else if(c.col)c.col.value=v;else{if(dragging!==c.inp)c.inp.value=v;c.out.textContent=c.fmt(v)}}
+  const wt=`now: ${COND[weather.target].label}${Math.abs(weather.dust-(FX.wMode==='auto'?COND[weather.target].dust:FX.dust))>.02?' (changing)':''} · dust ${weather.dust.toFixed(2)} · clouds ${Math.round(weather.cloud*100)}% · see ${Math.round(weather.vis)} m · ${weather.tempC.toFixed(0)} °C · shimmer ${weather.heat.toFixed(2)}`;
+  if($('wxt').textContent!==wt)$('wxt').textContent=wt;
+  const run=FX.running?'pause':'resume';if($('tRun').textContent!==run)$('tRun').textContent=run;
+  const st=`${skyState.twi>.5?(FX.hour<12?'dawn':'dusk'):skyState.day>.5?'day':'night'} · lit by ${skyState.light}${skyState.small?' · small moon up':''}`;
+  if($('ttx').textContent!==st)$('ttx').textContent=st;
+  if(xhDirty&&uiReady)paintUI();
+}
+function applyFX(o){const px=FX.px;Object.assign(FX,o);if(FX.px!==px)resize();showFX()}
+{
+  const fxpan=$('fxpan');
+  for(const sec of FXS){
+    if(!Array.isArray(PRE[sec.id]))PRE[sec.id]=[null,null,null];
+    const keysOf=()=>[...(sec.tog?[sec.tog]:[]),...sec.rows.map(r=>r[0]),...(sec.extra||[])];
+    const head=document.createElement('div');head.className='sec fxsec';
+    head.innerHTML=`<span>${sec.title}</span>${sec.tog?`<label><input type="checkbox" aria-label="${sec.title} on or off">on</label>`:''}<span class="pre"></span>`;
+    if(sec.tog){const cb=head.querySelector('input');cb.addEventListener('change',()=>{FX[sec.tog]=cb.checked});fxCtl.push({cb,key:sec.tog})}
+    for(let i=0;i<3;i++){
+      const b=document.createElement('button');b.textContent=i+1;head.querySelector('.pre').append(b);
+      const paint=()=>{const full=!!PRE[sec.id][i];b.classList.toggle('full',full);
+        b.title=full?`${sec.title} preset ${i+1}: click loads · Shift+click overwrites · right-click clears`:`${sec.title} preset ${i+1}: empty, click saves the current settings`;
+        b.setAttribute('aria-label',b.title)};
+      paint();
+      b.addEventListener('click',e=>{
+        if(!PRE[sec.id][i]||e.shiftKey){const o={};for(const k of keysOf())o[k]=FX[k];PRE[sec.id][i]=o;savePre();flash(`${sec.title}: saved to slot ${i+1}`)}
+        else{applyFX(PRE[sec.id][i]);flash(`${sec.title}: slot ${i+1} loaded`)}
+        paint()});
+      b.addEventListener('contextmenu',e=>{e.preventDefault();if(!PRE[sec.id][i])return;PRE[sec.id][i]=null;savePre();paint();flash(`${sec.title}: slot ${i+1} cleared`)});
+    }
+    fxpan.append(head);
+    for(const row of sec.rows){
+      const[key,label]=row,lab=document.createElement('span');lab.textContent=label;
+      if(row[2]==='bool'){                          // an on/off row
+        const l=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('aria-label',label);
+        l.append(cb,'on');cb.addEventListener('change',()=>{FX[key]=cb.checked});
+        fxpan.append(lab,l,document.createElement('span'),document.createElement('span'));fxCtl.push({cb,key});continue}
+      if(row[2]==='color'){                         // a colour picker, plus quick swatches
+        const inp=document.createElement('input');inp.type='color';inp.setAttribute('aria-label',label);
+        inp.addEventListener('input',()=>{FX[key]=inp.value});
+        const cell=document.createElement('span');cell.style.cssText='grid-column:2 / 4;display:flex;gap:6px;align-items:center';cell.append(inp);
+        for(const[c,n]of [['#ff961e','amber'],['#5dff8a','green'],['#ffffff','white'],['#ff3b30','red'],['#000000','black']]){
+          const b=document.createElement('button');b.type='button';b.title=n;b.setAttribute('aria-label',label+' '+n);
+          b.style.cssText=`width:16px;height:16px;min-height:0;padding:0;margin:0;border:1px solid var(--g);background:${c}`;
+          b.addEventListener('click',()=>{FX[key]=c});cell.append(b)}
+        fxpan.append(lab,cell,document.createElement('span'));fxCtl.push({col:inp,key});continue}
+      if(Array.isArray(row[2])){                   // a choice: [key, label, [[value,text]...], onChange]
+        const sel=document.createElement('select');sel.setAttribute('aria-label',label);
+        for(const[v,t]of row[2]){const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)}
+        sel.addEventListener('change',()=>{FX[key]=sel.value;if(row[3])row[3](sel.value);sel.blur()});
+        const cell=document.createElement('span');cell.style.gridColumn='2 / 4';cell.append(sel);
+        fxpan.append(lab,cell,document.createElement('span'));fxCtl.push({sel,key});continue}
+      const[,,mn,mx,st,fmt,hook]=row;
+      const inp=document.createElement('input');Object.assign(inp,{type:'range',min:mn,max:mx,step:st});inp.setAttribute('aria-label',label);
+      const out=document.createElement('output');
+      inp.addEventListener('input',()=>{FX[key]=+inp.value;out.textContent=fmt(FX[key]);if(key==='px')resize();if(hook)hook()});
+      fxpan.append(lab,inp,out,document.createElement('span'));fxCtl.push({inp,out,key,fmt});
+    }
+    if(sec.foot){const f=document.createElement('small');f.id=sec.foot;fxpan.append(f)}
+    if(sec.id==='time'){const f=document.createElement('div');f.className='foot';f.innerHTML='<span id="ttx"></span><button id="tRun">pause</button>';fxpan.append(f);
+      f.querySelector('button').addEventListener('click',()=>{FX.running=!FX.running;showFX()})}
+  }
+  const f=document.createElement('div');f.className='foot';
+  f.innerHTML='<span style="opacity:.75">slots: click empty = save · click filled = load · Shift+click = overwrite · right-click = clear</span><button id="fxReset">defaults</button>';
+  fxpan.append(f);$('fxReset').addEventListener('click',()=>applyFX(FX0));
+  showFX();
+}
+// crosshair ( ] ) and the key list ( [ ), remembered between sessions
+const xhEl=$('xh'),hudEl=$('hud');
+var uiReady=false;let keysOn=true;
+const XK=['xSize','xShape','xCol','xThick'];
+try{FX.xOn=localStorage.getItem('amberDunes.crosshair')!=='0';keysOn=localStorage.getItem('amberDunes.keyList')!=='0';
+  const xs=JSON.parse(localStorage.getItem('amberDunes.crosshairStyle')||'{}');for(const k of XK)if(k in xs)FX[k]=xs[k]}catch(e){}
+let xhKey='';
+function drawCrosshair(){
+  const T=Math.round(FX.xThick),S0=Math.round(FX.xSize),S=S0+((S0-T)%2+2)%2,c=FX.xCol,m=S/2,h=T/2;   // size matched to thickness: crisp, centred
+  const key=[S,T,c,FX.xShape].join();if(key===xhKey)return;xhKey=key;
+  const R=(x,y,w,hh)=>`<rect x="${x}" y="${y}" width="${w}" height="${hh}"/>`,g=Math.max(2,Math.round(S*.22));
+  let body='';
+  switch(FX.xShape){
+    case'gap':body=R(m-h,0,T,m-g)+R(m-h,m+g,T,m-g)+R(0,m-h,m-g,T)+R(m+g,m-h,m-g,T);break;
+    case'dot':body=`<circle cx="${m}" cy="${m}" r="${Math.max(1,T*1.2)}"/>`;break;
+    case'circle':body=`<circle cx="${m}" cy="${m}" r="${m-h}" fill="none" stroke="${c}" stroke-width="${T}"/>`;break;
+    case'circdot':body=`<circle cx="${m}" cy="${m}" r="${m-h}" fill="none" stroke="${c}" stroke-width="${T}"/><circle cx="${m}" cy="${m}" r="${Math.max(1,T)}"/>`;break;
+    case'x':body=`<path d="M${h} ${h}L${S-h} ${S-h}M${S-h} ${h}L${h} ${S-h}" stroke="${c}" stroke-width="${T}" fill="none"/>`;break;
+    case'chev':body=`<path d="M${h} ${S*.8}L${m} ${S*.35}L${S-h} ${S*.8}" stroke="${c}" stroke-width="${T}" fill="none" stroke-linejoin="miter"/>`;break;
+    case'bracket':{const a=Math.max(T+2,Math.round(S*.3));body=R(0,0,a,T)+R(0,0,T,a)+R(S-a,0,a,T)+R(S-T,0,T,a)+R(0,S-T,a,T)+R(0,S-a,T,a)+R(S-a,S-T,a,T)+R(S-T,S-a,T,a);break}
+    default:body=R(m-h,0,T,S)+R(0,m-h,S,T);
+  }
+  xhEl.innerHTML=`<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" fill="${c}" aria-hidden="true">${body}</svg>`;
+}
+function paintUI(){xhDirty=false;drawCrosshair();xhEl.classList.toggle('on',!!FX.xOn);hudEl.classList.toggle('off',!keysOn);
+  try{localStorage.setItem('amberDunes.crosshair',FX.xOn?'1':'0');localStorage.setItem('amberDunes.keyList',keysOn?'1':'0');
+    const xs={};for(const k of XK)xs[k]=FX[k];localStorage.setItem('amberDunes.crosshairStyle',JSON.stringify(xs))}catch(e){}}
+paintUI();uiReady=true;
+addEventListener('keydown',e=>{if(e.repeat)return;
+  if(e.code==='BracketRight'){FX.xOn=!FX.xOn;paintUI()}
+  if(e.code==='BracketLeft'){keysOn=!keysOn;paintUI()}});
+
 /* ---------- for other scripts and the console: window.amberDunes ---------- */
 window.amberDunes={heightmap,get player(){return{x:st.x,z:st.z,yaw:st.yaw,feet,onGround,flying:fly.on,holding:!!held}},
-  debug:{st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P,AG,life,NDR},setInsp(v){setInsp(v)},
+  debug:{DOME,TORCH,get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P,AG,life,NDR},setInsp(v){setInsp(v)},
     grab(){if(held)return true;spawnCube(2);const b=cubes[cubes.length-1];if(!b)return false;held=b;wake(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=GLIDE.trim;return true}}};
+
+/* ---------- save game: position, facing, time, weather, every debug setting, and the dune shapes ---------- */
+const SAVE_KEY='amberDunes.save',DBG={WIND,ctl,GLIDE,DUNE,PART,VOL};
+const toB64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const fromB64=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
+function saveGame(){
+  const snap={v:1,at:Date.now(),player:{x:st.x,z:st.z,yaw:st.yaw,pitch:st.pitch},days:skyDays,FX:{...FX},weather:{...weather},
+    wind:{heading:wind.heading,time:wind.time},cloud:[CU.cOff.value.x,CU.cOff.value.y],dbg:{}};
+  for(const[k,o]of Object.entries(DBG))snap.dbg[k]=JSON.parse(JSON.stringify(o));
+  const q=new Int16Array(SAND.d.length);for(let i=0;i<q.length;i++)q[i]=Math.round(SAND.d[i]*100);   // moved sand, to the centimetre
+  snap.sand={ox:SAND.ox,oz:SAND.oz,N:SAND.N,res:SAND.res,b64:toB64(q.buffer)};
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(snap));toast('Saved');return 'full'}
+  catch(e){delete snap.sand;
+    try{localStorage.setItem(SAVE_KEY,JSON.stringify(snap));toast('Saved (dune shapes did not fit)');return 'no-sand'}
+    catch(e2){toast('Could not save');return 'failed'}}
+}
+function readSave(){try{return JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){return null}}
+function applySave(sv){
+  if(!sv||sv.v!==1)return false;
+  Object.assign(st,sv.player);vy=0;onGround=true;
+  for(const[k,o]of Object.entries(sv.dbg||{}))if(DBG[k])Object.assign(DBG[k],o);
+  const px=FX.px;Object.assign(FX,sv.FX);if(FX.px!==px)resize();
+  Object.assign(weather,sv.weather);skyDays=sv.days||0;
+  if(sv.wind){wind.heading=sv.wind.heading;wind.time=sv.wind.time}
+  if(sv.cloud)CU.cOff.value.set(sv.cloud[0],sv.cloud[1]);
+  heightmap.follow(st.x,st.z);
+  const sd=sv.sand;
+  if(sd&&sd.N===SAND.N&&sd.res===SAND.res&&Number.isFinite(SAND.ox)){
+    const q=new Int16Array(fromB64(sd.b64)),N=SAND.N,di=Math.round((SAND.ox-sd.ox)/SAND.res),dj=Math.round((SAND.oz-sd.oz)/SAND.res);
+    SAND.d.fill(0);
+    for(let j=0;j<N;j++){const sj=j+dj;if(sj<0||sj>=N)continue;for(let i=0;i<N;i++){const si=i+di;if(si>=0&&si<N)SAND.d[j*N+i]=q[sj*N+si]/100}}
+    sandTex.needsUpdate=true;heightmap.invalidate();
+  }
+  feet=H(st.x,st.z);
+  showSliders();showFX();applyVol();$('dRun').textContent=DUNE.running?'pause':'resume';
+  return true;
+}
 
 /* ---------- keep place across reloads ---------- */
 const hot=window.claude&&window.claude.hot;
@@ -1659,29 +2553,41 @@ hot&&hot.snapshot&&hot.snapshot(()=>({x:st.x,z:st.z,yaw:st.yaw,pitch:st.pitch}))
 function start(d){
   if(d&&typeof d.x==='number'){Object.assign(st,d);feet=H(st.x,st.z)}
   heightmap.follow(st.x,st.z);dune.attach();
+  if(!(d&&typeof d.x==='number'))applySave(readSave());   // a saved game loads by itself
   spawnCube(5);                                       // one glider waiting a few steps ahead
   resize();requestAnimationFrame(loop);
 }
 
-function resize(){const w=innerWidth,h=innerHeight,r=R.getPixelRatio();R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();rt.setSize(Math.round(w*r),Math.round(h*r));pMat.uniforms.px.value.set(r/(w*r),r/(h*r));
-  const rpp=cam.fov*Math.PI/180/(h*r);tMat.uniforms.dN.value=Math.round(2*Math.PI/(rpp*6*r));tMat.uniforms.dpr.value=r}
+function resize(){const w=innerWidth,h=innerHeight,r=R.getPixelRatio(),P=FX.px;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  const lw=Math.ceil(w/P),lh=Math.ceil(h/P);rt.setSize(lw,lh);LH=lh;                 // the low internal resolution
+  pMat.uniforms.px.value.set(1/lw,1/lh);pMat.uniforms.rs.value.set(lw,lh);pMat.uniforms.pd.value=P*r;
+  const rpp=cam.fov*Math.PI/180/lh;tMat.uniforms.dN.value=Math.round(2*Math.PI/(rpp*6));tMat.uniforms.dpr.value=1;tMat.uniforms.lpx.value=P*r;
+  starMat.uniforms.px.value=1/P}
 addEventListener('resize',resize);
 
 let last=performance.now(),lastStep=0,t=0,fN=0,fT=0;
 const fpsEl=document.getElementById('fps');
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce=reduceMotion;
 function loop(now){
+  if(paused){                                          // menu open: the world stands still, but settings still show
+    last=now;updateSky(0,t);if(wdbgOn){drawWindDebug();showFX()}
+    R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(post,ocam);
+    requestAnimationFrame(loop);return}
   const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;t+=dt;
   fN++;fT+=raw;if(fT>=.5){fpsEl.textContent=Math.round(fN/fT)+' fps · '+(fT/fN*1000).toFixed(1)+' ms';fN=fT=0}
   let fx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;
   let fz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+jy;
   const m=Math.hypot(fx,fz);if(m>1){fx/=m;fz/=m}
-  const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(jx,jy)>.95;
+  {const want=!fly.on&&(keys.ControlLeft||keys.ControlRight||zCrouch||keys.MouseMiddle)?1:0;
+   const tgt=want||(crouchK>.01&&headroomBlocked())?Math.max(want,crouchK):0;   // stay down while something is overhead
+   crouchK+=(tgt-crouchK)*(1-Math.exp(-(reduce?30:9)*dt));if(crouchK<1e-3)crouchK=0}
+  const run=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(jx,jy)>.95)&&crouchK<.5;
   const boost=glider.runBoost(dt,run&&onGround,fz<-.5);   // sprinting with a glider builds speed (downhill most)
   // after a landing, control comes back over ~0.4 s while the slide fades
   if(fly.landT>0)fly.landT-=dt;
   const ctrl=fly.landT>0?1-.7*fly.landT/.4:1;
-  const sp=(run?9+boost:3.6)*Math.min(1,m)*ctrl;
+  const sp=(run?9+boost:3.6)*Math.min(1,m)*ctrl*(1-.55*crouchK);
+  updateWeather(dt);
   updateWind(dt);
   dune.update(dt);                                     // moving dunes: a few ticks a second, on the region around you
   let wvx=0,wvz=0;
@@ -1698,12 +2604,12 @@ function loop(now){
     st.x+=(wvx+slide.x)*dt;st.z+=(wvz+slide.z)*dt;glider.groundPush(dt);
     const f=Math.exp(-2.2*dt);slide.x*=f;slide.z*=f;   // the landing slide fades; you can steer across it
   }
-  {const ox=st.x,oz=st.z;pyrCollide();                 // the pyramid stops a glide too: lose the speed into it
+  {const ox=st.x,oz=st.z;pyrCollide();domeCollide();TORCH.collide();                 // the pyramid stops a glide too: lose the speed into it
     const dx=st.x-ox,dz=st.z-oz,d=Math.hypot(dx,dz);
     if(fly.on&&d>1e-6){const nx=dx/d,nz=dz/d,vn=fly.vx*nx+fly.vz*nz;if(vn<0){fly.vx-=nx*vn;fly.vz-=nz*vn}}}
   const g=H(st.x,st.z);
   if(!fly.on&&!landed){
-    if(onGround&&keys.Space){
+    if(onGround&&keys.Space){zCrouch=false;
       if(held){glider.takeoff(gv.x,gv.y,gv.z,true);onGround=false}   // your measured ground velocity carries into the air
       else{vy=Math.max(0,gv.y)+GLIDE.jump;onGround=false}
     }
@@ -1730,9 +2636,9 @@ function loop(now){
     const ph=Math.floor(bob/Math.PI);if(ph!==lastStep){lastStep=ph;step(run);footprint(st.x,st.z,st.yaw,t)}
   }
   const by=reduce?0:Math.sin(bob)*.05*Math.min(1,sp/3.6);
-  cam.position.set(st.x,feet+2+by-landDip,st.z);
+  cam.position.set(st.x,feet+2-crouchK+by-landDip,st.z);
   cam.rotation.set(st.pitch,st.yaw,camRoll);
-  if(held)poseHeld(dt,t,feet+2+by-landDip);
+  if(held)poseHeld(dt,t,feet+2-crouchK+by-landDip);
 
   heightmap.follow(st.x,st.z);
   if(mapOn)drawMinimap(t);
@@ -1744,6 +2650,7 @@ function loop(now){
   prMat.uniforms.now.value=t;
   updateSound(t);
   updateFar();
+  updateSky(dt,t);TORCH.update(t);if(wdbgOn)showFX();
   beam.rotation.y=Math.atan2(cam.position.x-PX,cam.position.z-PZ)-ROT;   // beam always faces you
   if(!reduce){const p=1+Math.sin(t*2.3)*.025+Math.sin(t*7.1)*.012;burst.scale.set(BS*p,BS*p,1);burst2.material.rotation=1.1+t*.03}
 
