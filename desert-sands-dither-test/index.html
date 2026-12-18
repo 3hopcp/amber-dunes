@@ -43,7 +43,12 @@ button:focus-visible{outline:3px solid var(--a);outline-offset:4px}
 #prompt{position:fixed;left:50%;top:calc(50% + 30px);transform:translateX(-50%);display:none;padding:2px 10px;background:#000a;font-size:14px;font-weight:700;pointer-events:none;white-space:nowrap}
 #prompt.on{display:block}
 #pick{position:fixed;left:50%;top:calc(50% + 54px);transform:translateX(-50%);display:none;padding:1px 8px;background:#000a;color:var(--g);font-size:12px;font-weight:700;pointer-events:none;white-space:nowrap;text-shadow:0 0 3px #000}
-#pick.on{display:block}body.insp #pick{visibility:hidden}
+#pick.on{display:block}
+#chud{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:none;pointer-events:none;line-height:0}
+#chud.on{display:block}
+#chud canvas{width:480px;height:38px;max-width:60vw;background:#000c;border:1px solid var(--g)}
+body.touch #chud{top:calc(6px + env(safe-area-inset-top))}body.touch #chud canvas{width:min(380px,48vw);height:auto}
+body.touch.compass #hud{top:calc(54px + env(safe-area-inset-top))}body.insp #pick{visibility:hidden}
 #inv{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;z-index:5;color:var(--g);background:#000c;border:1px solid var(--g);padding:10px 12px 8px;font-size:12px;text-shadow:0 0 3px #000;width:min(282px,92vw)}
 #inv.on{display:block}
 #inv .hd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin-bottom:8px}
@@ -127,6 +132,18 @@ body.touch #wpan button{min-height:34px;min-width:38px}
 body.touch #esc .box{max-height:calc(100vh - 24px);overflow-y:auto;touch-action:pan-y}
 body.touch #esc button{padding:12px 18px}
 body.touch #mmap{right:auto;left:calc(8px + env(safe-area-inset-left));top:calc(40px + env(safe-area-inset-top))}
+#fpRow{pointer-events:auto;display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center;width:480px;max-width:90vw;margin:0 auto 6px;padding:5px 8px;background:#000c;border:1px solid var(--g);font-size:12px}
+#fpRow b{margin-right:4px}
+#fpRow button{margin:0;min-height:24px;padding:0 8px;font:inherit;font-size:11px;cursor:pointer;background:transparent;color:var(--g);border:1px dashed #5dff8a88;max-width:84px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-shadow:inherit}
+#fpRow #fpSlots{display:contents}
+#fpRow button.full{background:var(--g);color:#000;border:1px solid var(--g);text-shadow:none;font-weight:700}
+#fpRow #fpExp,#fpRow #fpImp{border-style:solid}
+#fpBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;display:none;flex-direction:column;gap:6px;padding:10px;background:#000e;border:1px solid var(--g);color:var(--g);font-size:12px;width:min(460px,92vw)}
+#fpBox.on{display:flex}#fpBox p{margin:0}
+#fpBox textarea{width:100%;box-sizing:border-box;height:150px;background:#000;color:var(--g);border:1px solid var(--g);font:11px/1.3 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
+#fpBox div{display:flex;gap:6px;justify-content:flex-end}
+#fpBox button{margin:0;min-height:28px;padding:0 12px;font:inherit;background:#000;color:var(--g);border:1px solid var(--g);cursor:pointer}
+body.touch #fpRow{width:auto;max-width:100%;touch-action:manipulation}body.touch #fpRow button{min-height:32px}
 #slotPop{position:fixed;z-index:9;background:#000e;border:1px solid var(--g);padding:6px;gap:6px;color:var(--g);font-size:12px}
 #slotPop.on{display:flex}
 #slotPop button{margin:0;min-height:34px;padding:4px 12px;font:inherit;background:#000;color:var(--g);border:1px solid var(--g)}
@@ -136,7 +153,7 @@ body.touch #mmap{right:auto;left:calc(8px + env(safe-area-inset-left));top:calc(
 <canvas id="c"></canvas>
 <div id="xh"></div>
 <div id="fps">– fps</div>
-<div id="wdbg"><canvas id="wcv" width="960" height="88"></canvas><div id="wtx"></div>
+<div id="wdbg"><div id="fpRow"><b>All settings</b><span id="fpSlots"></span><button id="fpExp" type="button">Export</button><button id="fpImp" type="button">Import</button></div><canvas id="wcv" width="960" height="88"></canvas><div id="wtx"></div>
   <div id="wpan">
     <div id="fxpan" style="display:contents"></div>
     <span>direction</span><input type="range" id="sDir" min="0" max="359" step="1" aria-label="wind direction"><output id="oDir"></output><label><input type="checkbox" id="cDir" checked>drift</label>
@@ -181,12 +198,14 @@ body.touch #mmap{right:auto;left:calc(8px + env(safe-area-inset-left));top:calc(
     <span class="sec">sound</span>
     <span>music</span><input type="range" id="sMus" min="0" max="1" step=".05" value="1" aria-label="music volume"><output id="oMus"></output><span></span>
     <span>effects</span><input type="range" id="sSfx" min="0" max="1" step=".05" value="1" aria-label="sound effects volume"><output id="oSfx"></output><span></span>
+    <span>speakers' song</span><input type="range" id="sSong" min="0" max="1.5" step=".05" value=".8" aria-label="speakers' song volume"><output id="oSong"></output><label><input type="checkbox" id="cSong" checked>on</label>
     <small>Esc or V closes this menu · then click the scene to take the mouse back</small>
   </div>
 </div>
 <div id="mmap"><canvas id="mcv" width="440" height="440"></canvas><div class="leg"><span id="mlo"></span><i></i><span id="mhi"></span></div><div id="mtx"></div></div>
 <div id="prompt"></div>
 <div id="pick">Pick up</div>
+<div id="chud"><canvas id="ccv" width="960" height="76"></canvas></div>
 <div id="inv" role="dialog" aria-label="Inventory"><div class="hd"><span id="invI"></span><span>Rucksack</span><small id="invN"></small><button id="invX" aria-label="Close inventory">✕</button></div><div id="invG"></div><div id="invD"></div></div>
 <div id="glhud"></div>
 <div id="insp"><span>3D height map · move the mouse to orbit · scroll to zoom</span><i id="itx"></i></div>
@@ -199,6 +218,7 @@ body.touch #mmap{right:auto;left:calc(8px + env(safe-area-inset-left));top:calc(
 </div></div>
 <div id="rot">Turn your phone sideways<br>for the best view</div>
 <div id="slotPop"></div>
+<div id="fpBox" role="dialog" aria-label="Presets as text"><p id="fpMsg"></p><textarea id="fpTxt" spellcheck="false"></textarea><div><button id="fpCopy" type="button">Copy</button><button id="fpLoad" type="button">Load these presets</button><button id="fpClose" type="button">Close</button></div></div>
 <div id="esc" role="dialog" aria-label="Game menu"><div class="box">
   <h2>Paused</h2>
   <button id="mResume">Resume</button><button id="mSave">Save Game</button><button id="mSettings">Settings</button><button id="mNew">New Game</button><button id="mExit">Exit Game</button>
@@ -232,7 +252,7 @@ const FX={
   dOn:true,pattern:.7,dither:1,px:3,dissolve:.85,           // Dithering   (pattern: 0 = Bayer, 1 = clustered stipple)
   sOn:true,bump:1,rough:.75,hi:.25,pits:.45,pitDepth:1,      // Sand
   tOn:true,hour:21.5,running:true,dayMin:6,skyGrad:.6,       // Sky & Time  (sunrise 6:00, sunset 18:00)
-  bOn:true,sun:.9,moon:1,moon2:.4,stars:.35,                 // Sun & Moons (stars .35 = the original sky)
+  bOn:true,sun:.9,moon:1,moon2:.4,stars:.35,sunCol:'#8e0b14',moonCol:'#14837d',moon2Col:'#a8285f',bTint:.35,   // colours: blood red, teal, dark pink · bTint: how much of their light on the sand takes their colour                 // Sun & Moons (stars .35 = the original sky)
   lOn:true,fill:.5,shQ:22,glow:.7,                           // Lighting    (shQ: shadow ray steps)
   hOn:true,haze:900,                                         // Distance    (metres to full haze)
   wxLight:1,                                                 // Lighting: how much weather dims and softens the light
@@ -246,7 +266,7 @@ const FX={
   lfOn:false,lfBl:1,lfSc:1,lfDp:1,lfBr:1,lfCl:1,
   lcOn:false,lcBl:1,lcSc:1,lcDp:1,lcBr:1,lcCl:1,
   lRel:1,lHi:.6,lQ:'medium',lView:'0',
-  xOn:true,xSize:15,xShape:'cross',xCol:'#ff961e',xThick:1,
+  xOn:true,xSize:15,xShape:'cross',xCol:'#22e4f0',xThick:1,
   // Rocks: cliffs/pillars/ledges/outcrops, boulders and rocks, pebbles
   rkOn:true,rkCliffOn:true,rkCliff:1,rkH:1,rkW:1,rkLayer:1,rkRockOn:true,rkBoulder:1,rkRock:1,rkPebOn:true,rkPebble:1,rkBury:.35,rkRand:.6};   // Crosshair (] toggles it too)                                         // low / medium / high: clouds, shafts, dust, heat haze
 const QUAL={low:{cQ:1,cTerr:0,shN:4,dust:.5,heat:1},medium:{cQ:2,cTerr:1,shN:8,dust:.8,heat:2},high:{cQ:3,cTerr:1,shN:12,dust:1,heat:3}};   // Heat haze (hhTemp: hottest °C of the day)
@@ -370,12 +390,17 @@ const burstDir=new THREE.Vector3(0,Math.sin(.42),-Math.cos(.42)).normalize();
 const RKU={rkA:{value:Array.from({length:24},()=>new THREE.Vector4())},rkB:{value:Array.from({length:24},()=>new THREE.Vector4())},rkN:{value:0}};
 const TL={tP0:{value:new THREE.Vector3(0,-1e4,0)},tP1:{value:new THREE.Vector3(0,-1e4,0)},tK:{value:new THREE.Vector2()}};
 const glslTorch=`uniform vec3 tP0,tP1;uniform vec2 tK;
-float tkS=0.;   // share of a pixel's light that comes from the torches (they tint it)
+float tkS=0.,tSun=0.,tMoon=0.,tM2=0.;   // shares of a pixel's light from the torches, the sun, the main moon, the small moon (they tint it)
+/* colour code, carried in red (r = ink × code; g = b = ink): 1 amber ink · .75 small moon · .5 main moon · .25 sun · 0 torches.
+   t: a dither threshold, so a share becomes that fraction of pixels in that colour */
+float tintCode(float t){
+  if(dOn<.5){float m=max(max(tkS,tSun),max(tMoon,tM2));if(m<.5)return 1.;return m==tkS?0.:m==tSun?.25:m==tMoon?.5:.75;}
+  float a=tkS<.03?0.:tkS;if(t<a)return 0.;a+=tSun;if(t<a)return .25;a+=tMoon;if(t<a)return .5;a+=tM2;if(t<a)return .75;return 1.;}
 float torchL(vec3 w,vec3 n){vec3 d0=tP0-w,d1=tP1-w;float r0=length(d0),r1=length(d1);
   return tK.x*clamp(dot(n,d0/r0)*.7+.3,0.,1.)/(1.+r0*r0*.45)+tK.y*clamp(dot(n,d1/r1)*.7+.3,0.,1.)/(1.+r1*r1*.45);}`;
 const tMat=new THREE.ShaderMaterial({
   extensions:{derivatives:true},
-  uniforms:{...DU,...CU,...TL,...RKU,lmOn:{value:1},lmBl:{value:1},lmSc:{value:1},lmDp:{value:1},lmBr:{value:1},lmCl:{value:1},lfOn:{value:0},lfBl:{value:1},lfSc:{value:1},lfDp:{value:1},lfBr:{value:1},lfCl:{value:1},lcOn:{value:0},lcBl:{value:1},lcSc:{value:1},lcDp:{value:1},lcBr:{value:1},lcCl:{value:1},lRel:{value:1},lHi:{value:1},lQ:{value:1},lView:{value:0},cTerr:{value:1},soft:{value:1},dustV:{value:.15},dustK:{value:0},dustVis:{value:2500},Li:{value:1},L2:{value:new THREE.Vector3(0,1,0)},Li2:{value:0},fill:{value:.5},shQ:{value:22},shD:{value:300},bump:{value:1},rough:{value:.75},hi:{value:.25},pits:{value:.45},pitD:{value:1},sOn:{value:1},lOn:{value:1},hOn:{value:1},haze:{value:900},hazeV:{value:.05},lpx:{value:3},
+  uniforms:{...DU,...CU,...TL,...RKU,sunK:{value:1},bTint:{value:.35},lmOn:{value:1},lmBl:{value:1},lmSc:{value:1},lmDp:{value:1},lmBr:{value:1},lmCl:{value:1},lfOn:{value:0},lfBl:{value:1},lfSc:{value:1},lfDp:{value:1},lfBr:{value:1},lfCl:{value:1},lcOn:{value:0},lcBl:{value:1},lcSc:{value:1},lcDp:{value:1},lcBr:{value:1},lcCl:{value:1},lRel:{value:1},lHi:{value:1},lQ:{value:1},lView:{value:0},cTerr:{value:1},soft:{value:1},dustV:{value:.15},dustK:{value:0},dustVis:{value:2500},Li:{value:1},L2:{value:new THREE.Vector3(0,1,0)},Li2:{value:0},fill:{value:.5},shQ:{value:22},shD:{value:300},bump:{value:1},rough:{value:.75},hi:{value:.25},pits:{value:.45},pitD:{value:1},sOn:{value:1},lOn:{value:1},hOn:{value:1},haze:{value:900},hazeV:{value:.05},lpx:{value:3},
     col:{value:AMB},L:{value:burstDir.clone()},t:{value:0},dN:{value:600},dpr:{value:1},uPyr:{value:new THREE.Vector4(PX,PZ,flatY,ROT)},uFl:{value:new THREE.Vector2(FL_IN,FL_OUT)},uD:{value:sandTex},uDg:{value:new THREE.Vector4(0,0,0,6)}},
   vertexShader:glslH+`
   varying vec3 vW;varying vec3 vN;
@@ -387,7 +412,8 @@ const tMat=new THREE.ShaderMaterial({
     vW=w.xyz;
     gl_Position=projectionMatrix*viewMatrix*w;
   }`,
-  fragmentShader:noise+glslH+glslDither+glslCloud+glslTorch+`
+  fragmentShader:noise+glslH+glslDither+glslCloud+glslTorch+`uniform float sunK,bTint;
+
   uniform vec3 col;uniform vec3 L;uniform float t;uniform float dN,dpr;
   uniform float lmOn,lmBl,lmSc,lmDp,lmBr,lmCl,lfOn,lfBl,lfSc,lfDp,lfBr,lfCl,lcOn,lcBl,lcSc,lcDp,lcBr,lcCl,lRel,lHi,lQ,lView;
   uniform float cTerr,soft,dustV,dustK,dustVis,Li,Li2,fill,shQ,shD,bump,rough,hi,pits,pitD,sOn,lOn,hOn,haze,hazeV,lpx;uniform vec3 L2;
@@ -608,6 +634,8 @@ const tMat=new THREE.ShaderMaterial({
       float cov=max(c,LP);
       v=cov*shade+(1.-cov)*clamp(catchL*.7+spv+rim+tl*.45,0.,1.);
       tkS=clamp((cov+.45*(1.-cov))*tl/max(v,1e-3),0.,1.);
+      {float iv=1./max(v,1e-3),dS=bTint*clamp(cov*(1.-fillA)*direct*iv,0.,1.);   // the sun's and moons' light on the sand takes their colour, softly
+       tSun=dS*sunK;tMoon=dS*(1.-sunK);tM2=bTint*clamp(cov*l2*iv,0.,1.);}
       if(lView>1.5)v=clamp(.35+1.6*(dot(Nd,L)-dot(N0,L))+.8*(dot(Nd,L2)-dot(N0,L2))*Li2*3.+rim-.3*cav,0.,1.);   // view: lighting detail only
     }
     if(lView>.5&&lView<1.5){gl_FragColor=vec4(vec3(ditherTone(clamp(.5+.48*LV,0.,1.)*max(fF,fC),thrW(p,fpx*.8))),1.);return;}   // view: height maps only
@@ -618,8 +646,7 @@ const tMat=new THREE.ShaderMaterial({
     float dd=dist/dustVis;v=mix(v,dustV,dustK*(1.-exp(-1.6*dd*dd)));
     v+=shafts(cameraPosition,(vW-cameraPosition)/max(dist,1e-3),dist)*(1.-v);   // light shafts in the dust in front   // dust: thicker with distance, as sparse dim pixels
     float o_=ditherTone(clamp(v,0.,1.),thrW(p,fpx*.8));
-    float tk_=tkS<.03?0.:dOn<.5?step(.5,tkS):step(thrW(p+vec2(13.7,5.3),fpx*.8),tkS);   // torchlit pixels: dithered blue-green
-    gl_FragColor=vec4(o_*(1.-tk_),o_,o_,1.);
+    gl_FragColor=vec4(o_*tintCode(thrW(p+vec2(13.7,5.3),fpx*.8)),o_,o_,1.);   // torch / sun / moon light: dithered pixels in their colours
   }`
 });
 const terrain=new THREE.Mesh(geo,tMat);
@@ -695,11 +722,11 @@ const post=new THREE.Scene();
 rt.texture.minFilter=rt.texture.magFilter=THREE.NearestFilter;   // the scene is drawn small and blown up, pixel for pixel
 const pMat=new THREE.ShaderMaterial({
   uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},px:{value:new THREE.Vector2()},rs:{value:new THREE.Vector2(1,1)},pd:{value:3},
-    nr:{value:cam.near},fr:{value:cam.far},bg:{value:new THREE.Color(0)},ink:{value:AMB.clone()},tcol:{value:TORCH_COL},
+    nr:{value:cam.near},fr:{value:cam.far},bg:{value:new THREE.Color(0)},ink:{value:AMB.clone()},tcol:{value:TORCH_COL},cS:{value:new THREE.Color('#8e0b14')},cM:{value:new THREE.Color('#14837d')},cM2:{value:new THREE.Color('#a8285f')},
     olOn:{value:1},hQ:{value:2},visD:{value:2500},dustK:{value:0},hz:{value:0},hAmp:{value:1.2},hFq:{value:1},hBand:{value:.06},hDist:{value:.6},tm:{value:0},
     pInv:{value:cam.projectionMatrixInverse},cW:{value:cam.matrixWorld}},
   vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm;uniform vec3 bg,ink,tcol;uniform mat4 pInv,cW;varying vec2 vU;
+  fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm;uniform vec3 bg,ink,tcol,cS,cM,cM2;uniform mat4 pInv,cW;varying vec2 vU;
   vec2 uv;
   float z(vec2 o){float d=texture2D(tD,uv+o).x;return nr*fr/(fr-d*(fr-nr));}
   float brk(vec2 o,float z0){float a=z(o),b=z(-o);float j=a-z0,pv=max(z0-b,0.);return step(3.*pv+1.,j)*step(z0*.06,j);}
@@ -722,8 +749,9 @@ const pMat=new THREE.ShaderMaterial({
     if(z0<fr*.95&&C.a>.5){float e=max(max(brk(vec2(0.,px.y),z0),brk(vec2(px.x,0.),z0)),brk(vec2(-px.x,0.),z0));
       // in dust, crest outlines fade with distance; the nearest stay faintly visible so you can find your way
       v=max(v,olOn*e*mix(1.,clamp(exp(-z0/visD)*1.25,0.,1.)*(1.-.4*dustK),dustK));}
-    float tq=C.g>.02?step(.5,(C.g-C.r)/C.g):0.;       // torchlight and flames (red dropped): blue-green ink
-    gl_FragColor=vec4(mix(bg,mix(ink,tcol,tq),clamp(v,0.,1.)),1.);   // ink amount -> the two colours of this time of day
+    float kq=C.g>.02?C.r/C.g:1.;                       // the colour code (see tintCode): amber, small moon, main moon, sun, torches
+    vec3 ic=kq>.875?ink:kq>.625?cM2:kq>.375?cM:kq>.125?cS:tcol;
+    gl_FragColor=vec4(mix(bg,ic,clamp(v,0.,1.)),1.);   // ink amount -> the two colours of this time of day
   }`,
   depthTest:false,depthWrite:false
 });
@@ -1380,14 +1408,14 @@ const moonTex=tex(256,256,(g,w)=>{
 });
 // sun and moons: a solid glowing core with a dithered halo, on a quad that always faces you
 function bodyMat(map,core){return new THREE.ShaderMaterial({
-  uniforms:{...DU,map:{value:map},core:{value:core},glow:{value:.7},vis:{value:1},k:{value:100}},
+  uniforms:{...DU,map:{value:map},core:{value:core},glow:{value:.7},vis:{value:1},k:{value:100},code:{value:1}},
   vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:glslDither+`uniform sampler2D map;uniform float core,glow,vis,k;varying vec2 vU;
+  fragmentShader:glslDither+`uniform sampler2D map;uniform float core,glow,vis,k,code;varying vec2 vU;
   void main(){vec2 q=vU*2.-1.;float r=length(q);
     float c=r<core?step(.5,texture2D(map,q/core*.5+.5).a):0.;
     float halo=r<core?0.:glow*.55*exp(-(r-core)/(.12+.1*glow))*(1.-smoothstep(.85,1.,r));
     float o=ditherTone(max(c,halo)*vis,thrAt(mod(floor(vU*k),512.)));
-    if(o<.01)discard;gl_FragColor=vec4(vec3(o),1.);}`,
+    if(o<.01)discard;gl_FragColor=vec4(o*code,o,o,1.);}`,
   depthWrite:false})}
 const sunTex=tex(256,256,(g,w)=>{const c=w/2;g.beginPath();g.arc(c,c,c-4,0,7);g.fill();     // a low, sliced sun
   g.globalCompositeOperation='destination-out';for(let i=0;i<6;i++)g.fillRect(0,c+14+i*i*2.6+i*10,w,2+i*1.7)});
@@ -1399,17 +1427,18 @@ const quad=new THREE.PlaneGeometry(1,1);
 const BODIES=[];
 function body(map,coreSize,core){const m=new THREE.Mesh(quad,bodyMat(map,core));m.scale.setScalar(coreSize/core);m.frustumCulled=false;sky.add(m);BODIES.push(m);return m}
 const moon=body(moonTex,206,.42),moon2=body(moon2Tex,84,.42),sunM=body(sunTex,300,.45);
+moon.material.uniforms.code.value=.5;moon2.material.uniforms.code.value=.75;sunM.material.uniforms.code.value=.25;   // teal · dark pink · blood red
 for(const m of BODIES)m.renderOrder=-2;stars.renderOrder=-2;   // drawn before the sky dome, so clouds cover them
 
 // sky: darker overhead, lighter at the horizon, dithered on a grid fixed to the sky itself
 const domeMat=new THREE.ShaderMaterial({
-  uniforms:{...DU,...CU,lS:{value:new THREE.Vector3()},lM:{value:new THREE.Vector3()},lM2:{value:new THREE.Vector3()},iS:{value:0},iM:{value:0},iM2:{value:0},cBase:{value:.03},dustK:{value:0},dustV:{value:.15},top:{value:0},hor:{value:.04},sunD:{value:new THREE.Vector3(1,0,0)},warm:{value:0},K:{value:500}},
+  uniforms:{...DU,...CU,lS:{value:new THREE.Vector3()},lM:{value:new THREE.Vector3()},lM2:{value:new THREE.Vector3()},iS:{value:0},iM:{value:0},iM2:{value:0},cBase:{value:.03},bTint:{value:.35},dustK:{value:0},dustV:{value:.15},top:{value:0},hor:{value:.04},sunD:{value:new THREE.Vector3(1,0,0)},warm:{value:0},K:{value:500}},
   vertexShader:`varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:noise+glslDither+glslCloud+`uniform vec3 lS,lM,lM2;uniform float iS,iM,iM2,cBase,dustK,dustV,top,hor,warm,K;uniform vec3 sunD;varying vec3 vD;
+  fragmentShader:noise+glslDither+glslCloud+`uniform vec3 lS,lM,lM2;uniform float iS,iM,iM2,cBase,bTint,dustK,dustV,top,hor,warm,K;uniform vec3 sunD;varying vec3 vD;
   void main(){vec3 d=normalize(vD);float el=max(d.y,0.);
     float g=mix(hor,top,smoothstep(0.,.5,el));
     float tow=max(dot(normalize(d.xz+1e-5),normalize(sunD.xz+1e-5)),0.);
-    g+=warm*tow*tow*tow*exp(-el*7.);                                    // dawn/dusk: brighter toward the sun
+    float wg=warm*tow*tow*tow*exp(-el*7.);g+=wg;                          // dawn/dusk: brighter toward the sun
     g=mix(g,dustV*(.7+.3*exp(-el*3.)),dustK*.9);                        // dust storm: the sky fills with it
     g+=shafts(cameraPosition,d,1400.);
     vec2 cell=mod(floor(d.xz/(1.+max(d.y,-.8))*K),512.);
@@ -1418,14 +1447,18 @@ const domeMat=new THREE.ShaderMaterial({
       float dens=cloudAt(cameraPosition.xz+d.xz*(600./d.y))*smoothstep(.02,.2,d.y);
       if(dens*1.8>thrAt(mod(cell+vec2(5.,3.),512.))){                    // irregular, dithered edge
         float rim=smoothstep(.02,.3,dens)*(1.-smoothstep(.3,.75,dens));   // thin edges catch the light, thick middles stay dark
-        float lit=iS*(.25+1.2*pow(max(dot(d,lS),0.),4.))+iM*(.2+pow(max(dot(d,lM),0.),4.))+iM2*(.12+.5*pow(max(dot(d,lM2),0.),4.));
-        float c=cBase*(1.-.5*dens)+lit*(.06*(1.-dens)+.45*rim);
+        float a1=iS*(.25+1.2*pow(max(dot(d,lS),0.),4.)),a2=iM*(.2+pow(max(dot(d,lM),0.),4.)),a3=iM2*(.12+.5*pow(max(dot(d,lM2),0.),4.)),lit=a1+a2+a3;
+        float lc=lit*(.06*(1.-dens)+.45*rim),c=cBase*(1.-.5*dens)+lc;
         c=mix(c,dustV,dustK*.8);
-        gl_FragColor=vec4(vec3(ditherTone(clamp(c+shafts(cameraPosition,d,1400.)*.6,0.,1.),t)),1.);return;}
+        float o=ditherTone(clamp(c+shafts(cameraPosition,d,1400.)*.6,0.,1.),t);
+        float sh=bTint*lc/max(c,1e-3)/max(lit,1e-4),tt=thrAt(mod(cell+vec2(9.,4.),512.)),code=1.;   // edges lit by a body take its colour
+        if(tt<sh*a1)code=.25;else if(tt<sh*(a1+a2))code=.5;else if(tt<sh*lit)code=.75;
+        gl_FragColor=vec4(o*code,o,o,1.);return;}
     }
     float o=ditherTone(clamp(g,0.,1.),t);
     if(o<.01)discard;                                                    // empty sky: let the stars, sun and moons show
-    gl_FragColor=vec4(vec3(o),1.);}`,
+    float code=thrAt(mod(cell+vec2(9.,4.),512.))<bTint*1.6*wg/max(g,1e-3)?.25:1.;   // the glow toward the sun: blood red
+    gl_FragColor=vec4(o*code,o,o,1.);}`,
   side:THREE.BackSide,depthWrite:false});
 const dome=new THREE.Mesh(new THREE.SphereGeometry(3000,48,24),domeMat);dome.renderOrder=-1;dome.frustumCulled=false;sky.add(dome);
 
@@ -1487,6 +1520,8 @@ function updateSky(dt,tm){
   starMat.uniforms.tm.value=reduceMotion?0:tm;starMat.uniforms.dens.value=FX.stars;
   starMat.uniforms.vis.value=FX.bOn?(1-smooth(-.14,.02,_sun.y))*Math.max(0,1-weather.dust/2):0;
   const P=pMat.uniforms;
+  P.cS.value.set(FX.sunCol);P.cM.value.set(FX.moonCol);P.cM2.value.set(FX.moon2Col);
+  U.sunK.value=wS/Math.max(1e-6,wS+wM);U.bTint.value=FX.bOn?FX.bTint:0;domeMat.uniforms.bTint.value=FX.bOn?FX.bTint:0;
   P.bg.value.copy(PAL.nBg).lerp(PAL.dBg,day).lerp(PAL.tBg,twi*.7);
   P.ink.value.copy(PAL.nInk).lerp(PAL.dInk,day).lerp(PAL.tInk,twi*.5);
   skyState.day=day;skyState.twi=twi;skyState.light=wS>wM?'sun':wM>0?'main moon':'none';
@@ -2224,7 +2259,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=0;setInsp(false)});
 const intro=document.getElementById('intro');
 let locked=false,started=false;
 function begin(){
-  intro.classList.add('off');started=true;startSound();
+  intro.classList.add('off');started=true;startSound();MUSIC.start();
   if(matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}
 }
 intro.addEventListener('click',begin);
@@ -2290,7 +2325,7 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 /* ---------- sound: wind + sand steps ---------- */
 let ac=null,master=null,muted=false,stepGain=null,noiseBuf=null,windGain=null,windBP=null,humGain=null,sndT=0;
 // two volume buses under master: music = the pyramid's hum (the only tonal layer), effects = wind, steps, glide rush
-let musicBus=null,sfxBus=null,rushGain=null,rushBP=null;const VOL={music:1,sfx:1};
+let musicBus=null,sfxBus=null,rushGain=null,rushBP=null;const VOL={music:1,sfx:1,songOn:true,song:.8};   // songOn/song: the speakers' song (music/song.mp3)
 function startSound(){
   if(ac)return;
   try{
@@ -2728,9 +2763,10 @@ const SL=[
   ['d_speed','do_speed',DUNE,'speed',v=>'×'+v.toFixed(1)],['d_gust','do_gust',DUNE,'gust',v=>'×'+v.toFixed(2)],
   ['d_hz','do_hz',DUNE,'hz',v=>v.toFixed(0)+' / s'],['d_res','do_res',DUNE,'res',v=>v.toFixed(0)+' m'],
   ['p_offset','po_offset',PART,'offset',v=>v.toFixed(2)+' m'],['p_spread','po_spread',PART,'spread',v=>'± '+v.toFixed(2)+' m'],['p_follow','po_follow',PART,'follow',v=>v.toFixed(1)+' /s'],
-  ['sMus','oMus',VOL,'music',v=>Math.round(v*100)+'%'],['sSfx','oSfx',VOL,'sfx',v=>Math.round(v*100)+'%']];
+  ['sMus','oMus',VOL,'music',v=>Math.round(v*100)+'%'],['sSfx','oSfx',VOL,'sfx',v=>Math.round(v*100)+'%'],['sSong','oSong',VOL,'song',v=>Math.round(v*100)+'%']];
 function applyVol(){if(musicBus)musicBus.gain.value=VOL.music;if(sfxBus)sfxBus.gain.value=VOL.sfx}
-function showSliders(){for(const[si,oi,obj,key,fmt]of SL){$(si).value=obj[key];$(oi).textContent=fmt(obj[key])}}
+function showSliders(){for(const[si,oi,obj,key,fmt]of SL){$(si).value=obj[key];$(oi).textContent=fmt(obj[key])}$('cSong').checked=VOL.songOn!==false}
+$('cSong').addEventListener('change',e=>{VOL.songOn=e.target.checked});
 for(const[si,oi,obj,key,fmt]of SL)$(si).addEventListener('input',e=>{obj[key]=+e.target.value;$(oi).textContent=fmt(obj[key]);applyVol()});
 $('gReset').addEventListener('click',()=>{Object.assign(GLIDE,GLIDE0);showSliders()});
 showSliders();
@@ -2755,6 +2791,10 @@ const FXS=[
   {id:'time',title:'Sky & Time',tog:'tOn',extra:['running'],rows:[['hour','time',0,23.99,.05,fmtHour],['dayMin','cycle speed',.5,30,.5,v=>v+' min / day'],
     ['skyGrad','sky gradient',0,1,.05,pct]]},
   {id:'bodies',title:'Sun & Moons',tog:'bOn',rows:[['sun','sun',0,1.5,.05,f2],['moon','main moon',0,1.5,.05,f2],['moon2','small moon',0,1,.05,f2],
+    ['sunCol','sun colour','color',[['#8e0b14','blood red'],['#6e0710','darker'],['#b3141e','brighter']]],
+    ['moonCol','main moon colour','color',[['#14837d','teal'],['#0c605c','darker'],['#1fa89f','brighter']]],
+    ['moon2Col','small moon colour','color',[['#a8285f','dark pink'],['#7d1c47','darker'],['#c9387a','brighter']]],
+    ['bTint','their colour on the sand',0,1,.05,pct],
     ['stars','star density',0,1,.01,pct]]},
   {id:'light',title:'Lighting',tog:'lOn',rows:[['fill','ambient fill',0,1,.05,pct],['shQ','shadow quality',0,40,1,v=>v?v+' steps':'off'],['glow','glow',0,1.5,.05,f2],
     ['wxLight','weather effect',0,1.5,.05,xf]]},
@@ -2781,7 +2821,7 @@ const FXS=[
     ['rkBury','burial depth',0,1,.05,pct],['rkRand','randomness',0,1,.05,pct]]},
   {id:'xhair',title:'Crosshair',tog:'xOn',rows:[['xSize','size',5,61,1,v=>v+' px'],
     ['xShape','shape',[['cross','cross'],['gap','cross with gap'],['dot','dot'],['circle','circle'],['circdot','circle and dot'],['x','diagonal cross'],['chev','chevron'],['bracket','corners']]],
-    ['xCol','colour','color'],['xThick','thickness',1,8,1,v=>v+' px']]},
+    ['xCol','colour','color',[['#22e4f0','jet-fuel blue-green'],['#ff2d95','hot pink'],['#5dff8a','green'],['#ffffff','white']]],['xThick','thickness',1,8,1,v=>v+' px']]},
   {id:'quality',title:'Quality',rows:[['quality','clouds · shafts · dust · heat',[['low','low'],['medium','medium'],['high','high']]]]},
   {id:'heat',title:'Heat haze',tog:'hhOn',rows:[['hhInt','intensity',0,2,.05,xf],['hhAmp','amplitude',0,4,.1,v=>v.toFixed(1)+' px'],['hhFreq','frequency',.2,3,.05,xf],
     ['hhTemp','temperature',30,60,1,v=>v+' °C peak'],['hhHeight','height above ground',.5,10,.25,v=>v.toFixed(2)+' m'],['hhDist','distance influence',0,1,.05,pct]]}];
@@ -2840,7 +2880,7 @@ function applyFX(o){const px=FX.px;Object.assign(FX,o);if(FX.px!==px)resize();sh
         const inp=document.createElement('input');inp.type='color';inp.setAttribute('aria-label',label);
         inp.addEventListener('input',()=>{FX[key]=inp.value});
         const cell=document.createElement('span');cell.style.cssText='grid-column:2 / 4;display:flex;gap:6px;align-items:center';cell.append(inp);
-        for(const[c,n]of [['#ff961e','amber'],['#5dff8a','green'],['#ffffff','white'],['#ff3b30','red'],['#000000','black']]){
+        for(const[c,n]of (Array.isArray(row[3])?row[3]:[['#5dff8a','green'],['#ffffff','white']])){   // quick swatches (each row may list its own)
           const b=document.createElement('button');b.type='button';b.title=n;b.setAttribute('aria-label',label+' '+n);
           b.style.cssText=`width:16px;height:16px;min-height:0;padding:0;margin:0;border:1px solid var(--g);background:${c}`;
           b.addEventListener('click',()=>{FX[key]=c});cell.append(b)}
@@ -2871,7 +2911,8 @@ const xhEl=$('xh'),hudEl=$('hud');
 var uiReady=false;let keysOn=true;
 const XK=['xSize','xShape','xCol','xThick'];
 try{FX.xOn=localStorage.getItem('amberDunes.crosshair')!=='0';keysOn=localStorage.getItem('amberDunes.keyList')!=='0';
-  const xs=JSON.parse(localStorage.getItem('amberDunes.crosshairStyle')||'{}');for(const k of XK)if(k in xs)FX[k]=xs[k]}catch(e){}
+  const xs=JSON.parse(localStorage.getItem('amberDunes.crosshairStyle')||'{}');for(const k of XK)if(k in xs)FX[k]=xs[k];
+  if(/^#(ff961e|000000)$/i.test(FX.xCol))FX.xCol='#22e4f0'}catch(e){}   // the amber and black options are gone
 let xhKey='';
 function drawCrosshair(){
   const T=Math.round(FX.xThick),S0=Math.round(FX.xSize),S=S0+((S0-T)%2+2)%2,c=FX.xCol,m=S/2,h=T/2;   // size matched to thickness: crisp, centred
@@ -2902,6 +2943,20 @@ addEventListener('keydown',e=>{if(e.repeat)return;
    One system for every item: a kind in ITEM_KINDS (name, one-line description, icon, model), copies in the world,
    and the 3×3 inventory the rucksack unlocks. The rucksack itself is worn, so it takes no slot.  */
 const ICON=p=>`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
+const chudEl=document.getElementById('chud'),ccv=document.getElementById('ccv'),ccx=ccv.getContext('2d');let chudYaw=NaN;
+function drawCompassHud(){
+  const show=started&&!exited&&!wdbgOn&&!inspOn&&INV.slots.includes('compass');   // the debug menu has its own strip in the same place
+  chudEl.classList.toggle('on',show);document.body.classList.toggle('compass',show);
+  if(!show||st.yaw===chudYaw)return;chudYaw=st.yaw;
+  const W=ccv.width,Hh=ccv.height,view=((-st.yaw*180/Math.PI)%360+360)%360,span=180;
+  const X=a=>W/2+((((a-view)%360)+540)%360-180)/span*W;
+  ccx.clearRect(0,0,W,Hh);ccx.fillStyle=ccx.strokeStyle='#5dff8a';ccx.lineWidth=2;ccx.textAlign='center';
+  for(let a=0;a<360;a+=15){const x=X(a);if(x<-30||x>W+30)continue;const big=a%45===0;
+    ccx.lineWidth=a===0?4:2;ccx.beginPath();ccx.moveTo(x,Hh);ccx.lineTo(x,Hh-(a===0?26:big?16:8));ccx.stroke();
+    if(big){ccx.font=a===0?'800 28px Syne,sans-serif':'600 20px Syne,sans-serif';ccx.fillText(COMP[a/45],x,Hh-(a===0?32:24))}}
+  {const x=X(0);if(x>-30&&x<W+30){ccx.beginPath();ccx.moveTo(x-9,4);ccx.lineTo(x+9,4);ccx.lineTo(x,15);ccx.fill()}}   // north is marked
+  ccx.lineWidth=2;ccx.beginPath();ccx.moveTo(W/2,0);ccx.lineTo(W/2,Hh);ccx.globalAlpha=.55;ccx.stroke();ccx.globalAlpha=1;   // where you look
+}
 const ITEM_KINDS={
   rucksack:{name:'Rucksack',desc:'A worn canvas pack. Carries nine things: Q opens it.',unlocks:true,
     icon:ICON('<path d="M9 11q0-6 7-6t7 6v15H9z"/><path d="M9 12h14M12 17h8v6h-8z"/><path d="M13 5q3-3 6 0"/>'),
@@ -2914,6 +2969,15 @@ const ITEM_KINDS={
       for(const sx of[-1,1])part(new THREE.BoxGeometry(.06,.18,.15),sx*.23,.13,0);   // side pockets
       part(new THREE.CylinderGeometry(.065,.065,.46,8),0,.6,-.02,0,0,Math.PI/2);       // bedroll on top
       for(const sx of[-1,1])part(new THREE.BoxGeometry(.04,.42,.02),sx*.1,.27,-.13);  // shoulder straps
+      return g}},
+  compass:{name:'Compass',desc:'A brass pocket compass. Carry it to see north at the top of the screen.',
+    icon:ICON('<circle cx="16" cy="16" r="11"/><path d="M16 7l3 9-3 9-3-9z"/><path d="M16 2v3"/>'),
+    model(){const g=new THREE.Group(),line=new THREE.LineBasicMaterial({color:AMB});
+      const cs=new THREE.CylinderGeometry(.075,.08,.026,20);cs.translate(0,.013,0);
+      g.add(new THREE.Mesh(cs,frameMat),new THREE.LineSegments(new THREE.EdgesGeometry(cs,25),line));
+      const lid=new THREE.CylinderGeometry(.012,.012,.02,8);lid.translate(0,.013,-.085);g.add(new THREE.Mesh(lid,frameMat),new THREE.LineSegments(new THREE.EdgesGeometry(lid,25),line));   // the ring it hangs from
+      const n=new THREE.BufferGeometry();n.setAttribute('position',new THREE.Float32BufferAttribute([0,.028,-.06, .014,.028,0, .014,.028,0, 0,.028,.06, 0,.028,.06, -.014,.028,0, -.014,.028,0, 0,.028,-.06],3));
+      g.add(new THREE.LineSegments(n,line));                             // the needle
       return g}},
   test:{name:'Test stone',desc:'A plain stone, here to try the inventory.',     // only made from the console (ITEMS.spawnTest)
     icon:ICON('<path d="M7 21l4-9 8-3 6 6-2 8-11 1z"/><path d="M11 12l3 6 9 1"/>'),
@@ -2942,14 +3006,99 @@ function closeInv(relockNow){
 }
 function toggleInv(){if(invOn)closeInv(true);else openInv()}
 document.getElementById('invX').addEventListener('click',()=>closeInv(false));
+/* ---------- shelter furniture: two small tables (a compass on one, a record player on the other) inside,
+   and two very large speakers outside. Same style as the shelter: black faces, amber edges. Solid; they stay on the sand. */
+const HOMEPOS=(f,s)=>({x:SPAWN.x+DOME.dn[0]*f+DOME.du[0]*s,z:SPAWN.z+DOME.dn[2]*f+DOME.du[2]*s});   // f: toward the door · s: to its right
+const FACE=Math.atan2(DOME.dn[0],DOME.dn[2]);                       // turned to face the doorway
+const PROPS=(()=>{
+  const list=[],line=new THREE.LineBasicMaterial({color:AMB});
+  const piece=(g,geo,x,y,z,rx=0,ry=0,rz=0)=>{if(rx||ry||rz)geo.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz)));geo.translate(x,y,z);
+    g.add(new THREE.Mesh(geo,frameMat),new THREE.LineSegments(new THREE.EdgesGeometry(geo,25),line))};
+  const ring=(g,r,x,y,z,n=28)=>{const p=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,b=(i+1)/n*Math.PI*2;p.push(x+Math.cos(a)*r,y+Math.sin(a)*r,z,x+Math.cos(b)*r,y+Math.sin(b)*r,z)}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.add(new THREE.LineSegments(geo,line))};
+  function table(){const g=new THREE.Group();
+    piece(g,new THREE.BoxGeometry(.7,.04,.5),0,.64,0);                                     // top
+    for(const[x,z]of[[-.31,-.21],[.31,-.21],[-.31,.21],[.31,.21]])piece(g,new THREE.BoxGeometry(.04,.62,.04),x,.31,z);   // legs
+    piece(g,new THREE.BoxGeometry(.62,.03,.42),0,.16,0);                                    // shelf
+    return g}
+  function recordPlayer(){const g=table();
+    piece(g,new THREE.BoxGeometry(.5,.1,.38),0,.71,0);                                      // plinth
+    piece(g,new THREE.CylinderGeometry(.15,.15,.02,32),-.05,.77,0);                         // platter
+    piece(g,new THREE.CylinderGeometry(.145,.145,.008,32),-.05,.785,0);                     // the record
+    piece(g,new THREE.CylinderGeometry(.04,.04,.01,16),-.05,.792,0);                        // its label
+    piece(g,new THREE.CylinderGeometry(.02,.02,.05,8),.17,.785,-.12);                       // tonearm pivot
+    piece(g,new THREE.BoxGeometry(.012,.012,.26),.13,.81,-.02,0,.35,0);                     // tonearm
+    piece(g,new THREE.BoxGeometry(.03,.02,.04),.085,.8,.1,0,.35,0);                         // headshell
+    for(const x of[.15,.2])piece(g,new THREE.CylinderGeometry(.012,.012,.012,10),x,.766,.15,Math.PI/2,0,0);   // knobs
+    return g}
+  function speaker(){const g=new THREE.Group(),W=2.3,Hh=4.6,Dd=1.7,fz=Dd/2+.01;
+    piece(g,new THREE.BoxGeometry(W,Hh,Dd),0,Hh/2+.15,0);                                   // cabinet
+    piece(g,new THREE.BoxGeometry(W+.12,.15,Dd+.12),0,.075,0);                              // plinth
+    for(const y of[1.3,2.75]){for(const r of[.85,.62,.36,.14])ring(g,r,0,y,fz)}               // two big woofers: surround, cone, dust cap
+    for(const r of[.32,.18,.06])ring(g,r,0,3.85,fz);                                         // horn tweeter
+    for(const x of[-.75,.75])ring(g,.13,x,.45,fz,16);                                        // bass ports
+    ring(g,.04,W/2-.2,Hh-.05,fz,10);                                                         // power light
+    return g}
+  function add(make,x,z,yaw,hw,hd,top,sc=1){const g=make();g.scale.setScalar(sc);g.rotation.y=yaw;g.position.set(x,H(x,z),z);scene.add(g);
+    const o={g,x,z,c:Math.cos(yaw),s:Math.sin(yaw),hw,hd,top,kind:make.name};list.push(o);return o}
+  const tc=HOMEPOS(2.4,-2.2),tr=HOMEPOS(-.6,-4.6),dr=DOME.door;
+  add(table,tc.x,tc.z,FACE,.35,.25,.66);
+  add(recordPlayer,tr.x,tr.z,FACE+Math.PI/2,.35,.25,.82);
+  for(const side of[-1,1]){const x=dr.x+DOME.dn[0]*6+DOME.du[0]*side*8.5,z=dr.z+DOME.dn[2]*6+DOME.du[2]*side*8.5;
+    add(speaker,x,z,FACE-side*.22,1.15*1.5,.85*1.5,4.75*1.5,1.5)}                     // about 7 m tall                                          // turned a little toward the doorway
+  return{list,compassSpot:{x:tc.x,z:tc.z,lift:.66},
+    update(){for(const o of list)o.g.position.y=H(o.x,o.z)},
+    // solid: you walk round them (or jump onto the low ones)
+    collide(){const r=.32;for(const o of list){if(feet>o.g.position.y+o.top-.3)continue;
+      const dx=st.x-o.x,dz=st.z-o.z,lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c,px=o.hw+r-Math.abs(lx),pz=o.hd+r-Math.abs(lz);
+      if(px<=0||pz<=0)continue;let nx=lx,nz=lz;if(px<pz)nx=Math.sign(lx||1)*(o.hw+r);else nz=Math.sign(lz||1)*(o.hd+r);
+      st.x=o.x+nx*o.c+nz*o.s;st.z=o.z-nx*o.s+nz*o.c}}};
+})();
+/* the speakers play music/song.mp3 on a loop (the file is yours: it is not published). Loud beside them, fading with
+   distance, quieter inside the shelter. It starts with your first click or key (browsers block sound before that);
+   M mutes it with everything else. No file: silence, nothing else happens. */
+const MUSIC=(()=>{
+  const a=new Audio();a.loop=true;a.preload='auto';
+  let ok=true,on=false,gain=null,cur=0,cued=false;
+  const START_AT=7*60+30;                            // the song starts 7:30 in (from the top if it is shorter); a loop goes back to 0:00
+  const cue=()=>{if(cued)return;cued=true;if(a.duration>START_AT+1)a.currentTime=START_AT};
+  a.addEventListener('loadedmetadata',cue);
+  a.addEventListener('error',()=>{ok=false});
+  function start(){
+    if(!ok||on)return;on=true;
+    if(!a.src)a.src='music/song.mp3';
+    if(a.readyState>=1)cue();
+    // over http(s) the song runs through the game's sound (works on phones too); from a file on disk the browser
+    // would silence that route, so there it sets the player's own volume
+    if(ac&&location.protocol!=='file:'&&!gain){try{const src=ac.createMediaElementSource(a);gain=ac.createGain();gain.gain.value=0;src.connect(gain);gain.connect(master)}catch(e){gain=null}}
+    a.volume=0;const p=a.play();if(p&&p.catch)p.catch(()=>{on=false});
+  }
+  addEventListener('keydown',()=>{if(started)start()});addEventListener('pointerdown',()=>{if(started)start()});
+  return{start,get ok(){return ok},get playing(){return on&&!a.paused},el:a,
+    get level(){return cur},
+    update(dt){
+      if(!ok||!on)return;
+      const stop=paused||exited;
+      if(stop){if(!a.paused)a.pause();return}
+      if(a.paused){const p=a.play();if(p&&p.catch)p.catch(()=>{})}
+      let k=0;const ey=feet+1.6;
+      for(const o of PROPS.list)if(o.kind==='speaker'){const d=Math.hypot(st.x-o.x,ey-(o.g.position.y+3.5),st.z-o.z);k+=1/(1+(d/9)**2)}
+      if(domeIn&&DOME.inside(st.x,feet+1,st.z))k*=.35;                       // the glass muffles it
+      const want=VOL.songOn===false?0:Math.min(1,k)*VOL.song;
+      cur+=(want-cur)*Math.min(1,dt*4);
+      if(gain){gain.gain.value=cur;a.volume=1}else a.volume=Math.max(0,Math.min(1,muted?0:cur))}};
+})();
 const ITEMS=(()=>{
   const list=[],ray=new THREE.Raycaster(),REACH=3.2,v2=new THREE.Vector2();
   let seq=0,aim=null;
-  function add(kind,x,z,yaw=0,id){const g=ITEM_KINDS[kind].model();g.rotation.y=yaw;g.position.set(x,H(x,z),z);scene.add(g);
-    const it={id:id||kind+(seq++),kind,x,z,yaw,g};g.traverse(o=>{o.userData.item=it});list.push(it);return it}
+  function add(kind,x,z,yaw=0,id,lift=0){const g=ITEM_KINDS[kind].model();g.rotation.y=yaw;g.position.set(x,H(x,z)+lift,z);scene.add(g);
+    const it={id:id||kind+(seq++),kind,x,z,yaw,lift,g};g.traverse(o=>{o.userData.item=it});list.push(it);return it}
   function remove(it){scene.remove(it.g);list.splice(list.indexOf(it),1);if(aim===it)aim=null}
   // the starting rucksack: on the shelter floor, ahead and to the right of where you wake
-  const D=DOME,home=()=>add('rucksack',SPAWN.x+D.dn[0]*3+D.du[0]*1.6,SPAWN.z+D.dn[2]*3+D.du[2]*1.6,Math.atan2(D.dn[0],D.dn[2])+2.6,'rucksack');
+  const D=DOME,CS=PROPS.compassSpot,HOME={
+    rucksack:()=>add('rucksack',SPAWN.x+D.dn[0]*3+D.du[0]*1.6,SPAWN.z+D.dn[2]*3+D.du[2]*1.6,Math.atan2(D.dn[0],D.dn[2])+2.6,'rucksack'),
+    compass:()=>add('compass',CS.x+D.du[0]*.12,CS.z+D.du[2]*.12,FACE+.5,'compass',CS.lift)};   // on the small table
+  const home=()=>{for(const k in HOME)HOME[k]()};
   home();
   // what is under a screen point (0,0 = the crosshair), within reach
   function at(nx,ny){if(!list.length)return null;v2.set(nx,ny);ray.setFromCamera(v2,cam);ray.far=REACH+.6;
@@ -2966,7 +3115,7 @@ const ITEMS=(()=>{
   return{list,ITEM_KINDS,
     get aim(){return aim},
     update(){
-      for(const it of list)it.g.position.y=H(it.x,it.z);              // stays on the sand as it moves
+      for(const it of list)it.g.position.y=H(it.x,it.z)+(it.lift||0);   // stays on the sand (or its table) as the sand moves
       aim=started&&!paused&&!invOn&&!inspOn&&!held?at(0,0):null;
       pickEl.textContent=TOUCH?'Pick up · tap it':'Pick up · click';
       pickEl.classList.toggle('on',!!aim)},
@@ -2974,12 +3123,13 @@ const ITEMS=(()=>{
     // touch: a quick tap on an item picks it up
     pickAtScreen(x,y){if(paused||invOn||inspOn)return false;const it=at(x/innerWidth*2-1,-(y/innerHeight)*2+1);return it?take(it):false},
     spawnTest(n=1){const out=[];for(let k=0;k<n;k++){const a=st.yaw+(k-(n-1)/2)*.35;out.push(add('test',st.x-Math.sin(a)*1.6,st.z-Math.cos(a)*1.6,0))}return out.map(o=>o.id)},
-    save(){return{unlocked:INV.unlocked,slots:INV.slots.slice(),world:list.map(it=>({id:it.id,kind:it.kind,x:it.x,z:it.z,yaw:it.yaw}))}},
+    save(){return{v:2,unlocked:INV.unlocked,slots:INV.slots.slice(),world:list.map(it=>({id:it.id,kind:it.kind,x:it.x,z:it.z,yaw:it.yaw,lift:it.lift||0}))}},
     load(sv){
       while(list.length)remove(list[0]);
       if(!sv){INV.unlocked=false;INV.slots=Array(9).fill(null);home()}
       else{INV.unlocked=!!sv.unlocked;INV.slots=Array.from({length:9},(_,i)=>sv.slots&&sv.slots[i]&&ITEM_KINDS[sv.slots[i]]?sv.slots[i]:null);
-        for(const w of sv.world||[])if(ITEM_KINDS[w.kind])add(w.kind,w.x,w.z,w.yaw,w.id)}
+        for(const w of sv.world||[])if(ITEM_KINDS[w.kind])add(w.kind,w.x,w.z,w.yaw,w.id,w.lift||0);
+        if(!(sv.v>=2))for(const k in HOME)if(k!=='rucksack'&&!INV.slots.includes(k)&&!list.some(i=>i.kind===k))HOME[k]()}   // saves from before the compass: it is on its table
       if(invOn)paintInv()},
     take};
 })();
@@ -2990,10 +3140,64 @@ const slotPop=document.getElementById('slotPop');
 function slotMenu(b,name,save,clear){
   slotPop.innerHTML='';const r=b.getBoundingClientRect();
   const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.addEventListener('click',e=>{e.stopPropagation();slotPop.classList.remove('on');f&&f()});slotPop.append(x)};
-  mk(`save over ${name}`,save);mk(`clear ${name}`,clear);mk('cancel');
+  mk(`save over ${name}`,save);mk(`clear ${name}`,clear);if(arguments[4])mk(`rename ${name}`,arguments[4]);mk('cancel');
   slotPop.classList.add('on');slotPop.style.left=Math.max(4,Math.min(innerWidth-slotPop.offsetWidth-4,r.right-slotPop.offsetWidth))+'px';slotPop.style.top=Math.min(innerHeight-slotPop.offsetHeight-4,r.bottom+4)+'px';
 }
 document.addEventListener('pointerdown',e=>{if(slotPop.classList.contains('on')&&!slotPop.contains(e.target))slotPop.classList.remove('on')},true);
+/* ---------- full-settings presets: six slots at the top of the debug menu, each holding EVERY debug setting
+   (all sections, the wind / glider / dunes / blowing sand / sound panels, the time of day). Click an empty slot to
+   save, a filled one to load; Shift+click overwrites, right-click clears, double-click renames (touch: hold).
+   Kept in this browser; Export / Import move them as text.  */
+const FULL=(()=>{
+  const KEY='amberDunes.fullPresets',N=6,row=document.getElementById('fpSlots'),box=document.getElementById('fpBox'),txt=document.getElementById('fpTxt'),msg=document.getElementById('fpMsg');
+  let slots=Array(N).fill(null);
+  try{const v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v))slots=Array.from({length:N},(_,i)=>v[i]||null)}catch(e){}
+  const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(slots))}catch(e){toast('Could not store the presets')}};
+  const snap=()=>{const d={FX:{...FX},dbg:{}};for(const[k,o]of Object.entries(DBG))d.dbg[k]=JSON.parse(JSON.stringify(o));return d};
+  function apply(d){                                       // straight in, no reload: every control follows
+    const px=FX.px;
+    if(d.FX)for(const k in d.FX)if(k in FX0)FX[k]=d.FX[k];
+    for(const[k,o]of Object.entries(d.dbg||{}))if(DBG[k])Object.assign(DBG[k],o);
+    if(FX.px!==px)resize();
+    showSliders();showFX();applyVol();paintUI();
+    $('dRun').textContent=DUNE.running?'pause':'resume';$('pTint').checked=!!PART.tint;$('dView').value=DUNE.view;mapVer=-1;
+  }
+  const btns=[];
+  const paint=()=>btns.forEach((b,i)=>{const s=slots[i];b.classList.toggle('full',!!s);b.textContent=s?(s.name||`${i+1}`):`${i+1}`;
+    b.title=s?`“${s.name||'slot '+(i+1)}”: click loads all settings · Shift+click overwrites · right-click clears · double-click renames`:`slot ${i+1}: empty, click saves all settings`});
+  for(let i=0;i<N;i++){
+    const b=document.createElement('button');b.type='button';row.append(b);btns.push(b);
+    const save=()=>{slots[i]={name:slots[i]?.name||'',at:Date.now(),data:snap()};store();paint();flash(`All settings saved to slot ${i+1}`)};
+    const clear=()=>{if(!slots[i])return;slots[i]=null;store();paint();flash(`Slot ${i+1} cleared`)};
+    const rename=()=>{if(!slots[i])return;const n=prompt(`Name for slot ${i+1}`,slots[i].name||'');if(n===null)return;slots[i].name=n.trim().slice(0,24);store();paint()};
+    const load=()=>{apply(slots[i].data);flash(`Loaded “${slots[i].name||'slot '+(i+1)}”`)};
+    let clickT=0,lpT=0,lpDone=false,byTouch=false;
+    b.addEventListener('click',e=>{
+      if(lpDone){lpDone=false;return}
+      if(!slots[i]||e.shiftKey){save();return}
+      clearTimeout(clickT);clickT=setTimeout(load,230)});          // waits a moment: a double-click renames instead
+    b.addEventListener('dblclick',e=>{clearTimeout(clickT);rename()});
+    b.addEventListener('contextmenu',e=>{e.preventDefault();if(!byTouch)clear()});
+    b.addEventListener('pointerdown',e=>{byTouch=e.pointerType==='touch';if(!byTouch)return;lpDone=false;clearTimeout(lpT);
+      lpT=setTimeout(()=>{lpDone=true;if(!slots[i]){save();return}slotMenu(b,`slot ${i+1}`,save,clear,rename)},500)});
+    for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>clearTimeout(lpT));
+  }
+  paint();
+  const open=(m,v,canLoad)=>{msg.textContent=m;txt.value=v;box.classList.add('on');document.getElementById('fpLoad').hidden=!canLoad;document.getElementById('fpCopy').hidden=canLoad;txt.focus();txt.select()};
+  document.getElementById('fpExp').addEventListener('click',()=>{
+    const t=JSON.stringify({amberDunesPresets:1,slots});open('Your six presets as text. Copy and keep it, or send it to someone.',t,false);
+    try{navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>flash('Presets copied'),()=>{})}catch(e){}});
+  document.getElementById('fpCopy').addEventListener('click',()=>{txt.select();try{navigator.clipboard.writeText(txt.value).then(()=>flash('Presets copied'),()=>document.execCommand('copy'))}catch(e){document.execCommand('copy')}});
+  document.getElementById('fpImp').addEventListener('click',()=>open('Paste exported presets here. They replace all six slots.','',true));
+  document.getElementById('fpLoad').addEventListener('click',()=>{
+    try{const v=JSON.parse(txt.value);if(!v||!Array.isArray(v.slots))throw 0;
+      slots=Array.from({length:N},(_,i)=>{const s=v.slots[i];return s&&s.data&&typeof s.data==='object'?{name:String(s.name||'').slice(0,24),at:s.at||0,data:s.data}:null});
+      store();paint();box.classList.remove('on');flash('Presets imported')}
+    catch(e){msg.textContent='That text is not a set of exported presets.'}});
+  document.getElementById('fpClose').addEventListener('click',()=>box.classList.remove('on'));
+  txt.addEventListener('keydown',e=>e.stopPropagation());          // typing here never moves you or toggles anything
+  return{get slots(){return slots},apply,snap};
+})();
 const TC=(()=>{
   if(!TOUCH)return null;
   document.body.classList.add('touch');
@@ -3057,7 +3261,7 @@ const wake_=b=>wake(b);
 
 /* ---------- for other scripts and the console: window.amberDunes ---------- */
 window.amberDunes={heightmap,get player(){return{x:st.x,z:st.z,yaw:st.yaw,feet,onGround,flying:fly.on,holding:!!held}},
-  debug:{DOME,TORCH,ROCKS,RKU,TC,ITEMS,INV,cam,get invOn(){return invOn},get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P,AG,life,NDR},setInsp(v){setInsp(v)},
+  debug:{DOME,TORCH,ROCKS,RKU,TC,ITEMS,INV,PROPS,MUSIC,FULL,cam,get invOn(){return invOn},get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P,AG,life,NDR},setInsp(v){setInsp(v)},
     grab(){if(held)return true;spawnCube(2);const b=cubes[cubes.length-1];if(!b)return false;held=b;wake(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=GLIDE.trim;return true}}};
 
 /* ---------- save game: position, facing, time, weather, every debug setting, and the dune shapes ---------- */
@@ -3155,7 +3359,7 @@ function loop(now){
     st.x+=(wvx+slide.x)*dt;st.z+=(wvz+slide.z)*dt;glider.groundPush(dt);
     const f=Math.exp(-2.2*dt);slide.x*=f;slide.z*=f;   // the landing slide fades; you can steer across it
   }
-  {const ox=st.x,oz=st.z;pyrCollide();domeCollide();TORCH.collide();ROCKS.collide();                 // the pyramid stops a glide too: lose the speed into it
+  {const ox=st.x,oz=st.z;pyrCollide();domeCollide();TORCH.collide();ROCKS.collide();PROPS.collide();                 // the pyramid stops a glide too: lose the speed into it
     const dx=st.x-ox,dz=st.z-oz,d=Math.hypot(dx,dz);
     if(fly.on&&d>1e-6){const nx=dx/d,nz=dz/d,vn=fly.vx*nx+fly.vz*nz;if(vn<0){fly.vx-=nx*vn;fly.vz-=nz*vn}}}
   const g=H(st.x,st.z);
@@ -3201,7 +3405,7 @@ function loop(now){
   prMat.uniforms.now.value=t;
   updateSound(t);
   updateFar();
-  updateSky(dt,t);TORCH.update(t);ROCKS.update();ITEMS.update();if(wdbgOn)showFX();
+  updateSky(dt,t);TORCH.update(t);ROCKS.update();PROPS.update();MUSIC.update(dt);ITEMS.update();drawCompassHud();if(wdbgOn)showFX();
   beam.rotation.y=Math.atan2(cam.position.x-PX,cam.position.z-PZ)-ROT;   // beam always faces you
   if(!reduce){const p=1+Math.sin(t*2.3)*.025+Math.sin(t*7.1)*.012;burst.scale.set(BS*p,BS*p,1);burst2.material.rotation=1.1+t*.03}
 

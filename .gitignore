@@ -12,3 +12,6 @@ node_modules/
 Thumbs.db
 secrets*
 credentials*
+
+# your own music files (not published)
+music/
