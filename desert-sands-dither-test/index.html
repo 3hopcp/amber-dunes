@@ -3414,9 +3414,15 @@ const PROPS=(()=>{
    M mutes it with everything else. No file: silence, nothing else happens. */
 const MUSIC=(()=>{
   const a=new Audio();a.loop=true;a.preload='auto';
-  let ok=true,on=false,gain=null,cur=0,cued=false;
-  const START_AT=7*60+30;                            // the song starts 7:30 in (from the top if it is shorter); a loop goes back to 0:00
-  const cue=()=>{if(cued)return;cued=true;if(a.duration>START_AT+1)a.currentTime=START_AT};
+  let ok=true,on=false,gain=null,cur=0,cued=false,blobbed=false,waiting=false;
+  const START_AT=11*60+40;                           // the song starts 11:40 in (from the top if it is shorter); a loop goes back to 0:00
+  // some local servers (python -m http.server) can't serve part of a file, so the browser can't skip ahead and
+  // plays from 0:00. Then the song is read whole into memory once, where skipping always works.
+  const canSeek=()=>a.seekable.length>0&&a.seekable.end(a.seekable.length-1)>START_AT;
+  const viaBlob=()=>{if(blobbed)return;blobbed=true;waiting=true;a.pause();          // silent while it loads (a few seconds): no song from 0:00
+    fetch(a.src).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{cued=false;a.src=URL.createObjectURL(b);waiting=false}).catch(()=>{waiting=false})};
+  const cue=()=>{if(cued)return;cued=true;if(!(a.duration>START_AT+1))return;
+    if(canSeek()||location.protocol==='file:')a.currentTime=START_AT;else viaBlob()};
   a.addEventListener('loadedmetadata',cue);
   a.addEventListener('error',()=>{ok=false});
   function start(){
@@ -3434,7 +3440,7 @@ const MUSIC=(()=>{
     update(dt){
       if(!ok||!on)return;
       const stop=paused||exited;
-      if(stop){if(!a.paused)a.pause();return}
+      if(stop||waiting){if(!a.paused)a.pause();return}
       if(a.paused){const p=a.play();if(p&&p.catch)p.catch(()=>{})}
       let k=0;const ey=feet+1.6;
       for(const o of PROPS.list)if(o.kind==='speaker'){const d=Math.hypot(st.x-o.x,ey-(o.g.position.y+3.5),st.z-o.z);k+=1/(1+(d/9)**2)}
