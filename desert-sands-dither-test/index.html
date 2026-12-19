@@ -61,6 +61,23 @@ body.touch.compass #hud{top:calc(54px + env(safe-area-inset-top))}body.insp #pic
 #invG div:not(.empty):hover,#invG div.sel{background:#5dff8a22}
 #invG svg{width:30px;height:30px}
 #invD{min-height:2.6em;margin-top:8px;opacity:.9;line-height:1.3}
+#invG div.part{border-style:dashed;opacity:.75}
+#invG div.sel{background:#5dff8a33;box-shadow:inset 0 0 0 1px var(--g)}
+#invG div.eq{box-shadow:inset 0 0 0 2px var(--g)}
+#invG small{font-size:9px;opacity:.85;line-height:1}
+#invT{display:none;margin-top:6px;padding-top:5px;border-top:1px solid #5dff8a55;line-height:1.5}
+#invT button{margin:0;padding:0 8px;min-height:22px;font:inherit;font-size:11px;background:#000;color:var(--g);border:1px solid var(--g);cursor:pointer;text-shadow:none}
+#jbox{position:fixed;left:50%;top:50%;transform:translate(calc(-100% - 150px),-50%);display:none;z-index:5;color:var(--g);background:#000c;border:1px solid var(--g);padding:10px 12px;font-size:12px;text-shadow:0 0 3px #000;width:min(250px,40vw);max-height:92vh;overflow-y:auto}
+#jbox.on{display:block}
+#jbox .hd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin-bottom:8px}
+#jbox .hd svg{width:20px;height:20px}#jbox .hd small{font-weight:400;opacity:.7;margin-left:auto}
+#jbox button{margin:0;padding:0 8px;min-height:24px;font:inherit;background:#000;color:var(--g);border:1px solid var(--g);cursor:pointer;text-shadow:none}
+#jbox button:disabled{opacity:.4;cursor:default}
+#jbox .ft{display:flex;justify-content:flex-end}
+.jbRow{display:flex;gap:8px;align-items:center;border:1px solid var(--g);padding:5px 6px;margin-bottom:5px;cursor:pointer;line-height:1.2}
+.jbRow:hover{background:#5dff8a22}.jbRow svg{width:26px;height:26px;flex:none}.jbRow small{opacity:.8;font-size:10px}.jbRow i{font-style:normal;opacity:.7;font-size:10px}
+.jbEmpty{opacity:.7;padding:8px 0}
+body.touch #jbox{transform:translate(calc(-100% - 112px),-50%);width:min(212px,36vw);padding:6px 8px;font-size:11px}
 #glhud{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);display:none;padding:2px 10px;background:#000a;font-size:13px;font-variant-numeric:tabular-nums;pointer-events:none;white-space:pre;text-align:center}
 #glhud.on{display:block}
 #insp{position:fixed;left:50%;top:50%;width:62vmin;height:62vmin;transform:translate(-50%,-50%);border:1px solid var(--g);display:none;pointer-events:none;font-size:12px}
@@ -111,8 +128,10 @@ body.touch #tc.hide{display:none}
 #tc button b{display:block;font-size:14px;line-height:1.05;font-weight:700}
 #tcG{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));display:grid;grid-template-columns:repeat(4,40px);grid-auto-rows:38px;gap:6px}
 #tcG button{border-radius:9px}
-#tcG .jump{grid-column:span 2}
 #tcG .dbgOnly{display:none;grid-column:span 2}body.dbg #tcG .dbgOnly{display:block}
+#tcG .rideOnly{display:none}body.riding #tcG .rideOnly{display:block}
+#tcG .heldOnly{display:none;grid-column:span 2}#tcG .heldOnly.one{grid-column:span 1}body.holding #tcG .heldOnly{display:block}
+body.aiming #xh{display:none!important}
 body.touch #inv{width:min(214px,60vw);padding:6px 8px 6px;font-size:11px}body.touch #invG{gap:5px}body.touch #invG svg{width:24px;height:24px}body.touch #invD{margin-top:5px;min-height:2.4em}
 body.touch.nohelp #tkeys{display:none}
 body.touch #joy{left:calc(28px + env(safe-area-inset-left));bottom:calc(36px + env(safe-area-inset-bottom));border:1.5px solid var(--tc-line);background:var(--tc-fill);opacity:1;transition:opacity .5s;z-index:2}
@@ -206,15 +225,17 @@ body.touch #fpRow{width:auto;max-width:100%;touch-action:manipulation}body.touch
 <div id="prompt"></div>
 <div id="pick">Pick up</div>
 <div id="chud"><canvas id="ccv" width="960" height="76"></canvas></div>
-<div id="inv" role="dialog" aria-label="Inventory"><div class="hd"><span id="invI"></span><span>Rucksack</span><small id="invN"></small><button id="invX" aria-label="Close inventory">✕</button></div><div id="invG"></div><div id="invD"></div></div>
+<div id="inv" role="dialog" aria-label="Inventory"><div class="hd"><span id="invI"></span><span>Rucksack</span><small id="invN"></small><button id="invX" aria-label="Close inventory">✕</button></div><div id="invG"></div><div id="invD"></div><div id="invT"></div></div>
+<div id="jbox" role="dialog" aria-label="Job box"><div class="hd"><span id="jbI"></span><span>Job box</span><small id="jbN"></small><button id="jbX" type="button" aria-label="Close job box">✕</button></div><div id="jbL"></div><div class="ft"><button id="jbAll" type="button">Take all</button></div></div>
 <div id="glhud"></div>
 <div id="insp"><span>3D height map · move the mouse to orbit · scroll to zoom</span><i id="itx"></i></div>
 <div id="joy"><i></i></div>
 <div id="tc" aria-hidden="true"><div id="tcG">
   <button data-a="slow" class="dbgOnly"><b>−</b>Time</button><button data-a="fast" class="dbgOnly"><b>+</b>Time</button>
-  <button data-a="menu"><b>☰</b>Menu</button><button data-a="dbg" data-t><b>⚙</b>Debug</button><button data-a="xh" data-t><b>+</b>Aim</button><button data-a="mute" data-t><b>♪</b>Mute</button>
+  <button data-a="item" data-t class="heldOnly one"><b>✋</b>Hand</button><button data-a="aim" data-t class="heldOnly one"><b>◎</b>Aim</button><button data-a="fire" class="heldOnly"><b>✸</b>Fire</button>
+  <button data-a="menu"><b>☰</b>Menu</button><button data-a="dbg" data-t><b>⚙</b>Debug</button><button data-a="xh" data-t><b>+</b>Cross</button><button data-a="mute" data-t><b>♪</b>Mute</button>
   <button data-a="sand" data-t><b>≋</b>Sand</button><button data-a="map" data-t><b>▦</b>Map</button><button data-a="map3" data-t><b>◭</b>3D</button><button data-a="inv" data-t><b>▣</b>Bag</button>
-  <button data-a="glider" data-t><b>◇</b>Glider</button><button data-a="throw"><b>↗</b>Throw</button><button data-a="jump" data-h class="jump"><b>⤒</b>Jump</button>
+  <button data-a="glider" data-t><b>◇</b>Glider</button><button data-a="throw"><b>↗</b>Throw</button><button data-a="torch" data-t><b>☼</b>Torch</button><button data-a="jump" data-h class="jump"><b>⤒</b>Jump</button><button data-a="ride" data-t><b>✥</b>Ride</button><button data-a="down" data-h class="rideOnly"><b>⤓</b>Down</button>
 </div></div>
 <div id="rot">Turn your phone sideways<br>for the best view</div>
 <div id="slotPop"></div>
@@ -226,7 +247,7 @@ body.touch #fpRow{width:auto;max-width:100%;touch-action:manipulation}body.touch
 </div></div>
 <div id="exitScr" role="button" tabindex="0"><p>Click to play</p></div>
 <div id="toast" role="status"></div>
-<div id="hud"><span id="tkeys">Left thumb: walk (push all the way to run) · right thumb: look · tap an item to pick it up · buttons bottom right</span><span id="keys">WASD move · Shift run · Space jump · Z crouch on/off · hold Ctrl or middle mouse crouch · M sound · G blowing sand · V debug menu (moving dunes too) · K height map · hold TAB 3D map · E pick up / drop glider · click throw · click pick up item · Q inventory · B glider · N clear gliders · Esc release mouse · [ hide this text · ] crosshair</span></div>
+<div id="hud"><span id="tkeys">Left thumb: walk (push all the way to run) · right thumb: look · tap an item to pick it up · buttons bottom right</span><span id="keys">WASD move · Shift run · Space jump · Z crouch on/off · hold Ctrl or middle mouse crouch · M sound · G blowing sand · V debug menu (moving dunes too) · K height map · hold TAB 3D map · E pick up / drop glider · E by the ornithopter: climb in / out · riding: Space climb, Shift come down, W/S forward / back, A/D turn · click throw · click pick up item or open the job box · Q inventory · F torch light · H lower / raise the held item · click fire the peacemaker · hold right mouse aim · B glider · N clear gliders · Esc release mouse · [ hide this text · ] crosshair</span></div>
 <div id="intro">
   <div>
     <h1>Amber dunes</h1>
@@ -262,11 +283,14 @@ const FX={
   cOn:true,cCover:1,cDen:.6,cSpeed:1,shOn:true,shDen:.5,shInt:1,shScat:.7,   // Clouds & light shafts (cCover: × the weather's cloud cover)
   quality:'medium',
   // Sand layers: main (stripes, crest outlines, grain and pits) · fine sand · coarse sand
-  slOn:true,lmOn:true,lmBl:1,lmSc:1,lmDp:1,lmBr:1,lmCl:1,
+  slOn:true,lmOn:true,zebra:true,lmBl:1,lmSc:1,lmDp:1,lmBr:1,lmCl:1,
   lfOn:false,lfBl:1,lfSc:1,lfDp:1,lfBr:1,lfCl:1,
   lcOn:false,lcBl:1,lcSc:1,lcDp:1,lcBr:1,lcCl:1,
   lRel:1,lHi:.6,lQ:'medium',lView:'0',
   xOn:true,xSize:15,xShape:'cross',xCol:'#22e4f0',xThick:1,
+  fuOn:true,fuK:2.25,fuR:16,fuCol:'#22e4f0',   // Fusion torch: light on/off, brightness, range (m), colour
+  hdOn:true,hdX:.17,hdY:-.15,hdZ:.62,hdS:1,hdSway:1,hdBob:1,hdZoom:1.25,hdAimSpd:.5,hdRecoil:1,hdRate:2,hdFlash:1,hdVol:.8,   // Held item: on/off, position (right, height, distance), size, sway, bob
+  mzSeed:7,mzSize:9,mzCw:3,mzWh:3.2,mzFull:false,   // Maze: seed, size (cells a side), corridor width (m), wall height (m), fullbright (testing)
   // Rocks: cliffs/pillars/ledges/outcrops, boulders and rocks, pebbles
   rkOn:true,rkCliffOn:true,rkCliff:1,rkH:1,rkW:1,rkLayer:1,rkRockOn:true,rkBoulder:1,rkRock:1,rkPebOn:true,rkPebble:1,rkBury:.35,rkRand:.6};   // Crosshair (] toggles it too)                                         // low / medium / high: clouds, shafts, dust, heat haze
 const QUAL={low:{cQ:1,cTerr:0,shN:4,dust:.5,heat:1},medium:{cQ:2,cTerr:1,shN:8,dust:.8,heat:2},high:{cQ:3,cTerr:1,shN:12,dust:1,heat:3}};   // Heat haze (hhTemp: hottest °C of the day)
@@ -388,19 +412,24 @@ const burstDir=new THREE.Vector3(0,Math.sin(.42),-Math.cos(.42)).normalize();
 // two torches at the shelter's doorway: warm pools of light on the sand (positions and flicker set each frame)
 // the nearest big rocks, for their shadows and contact shading on the sand (filled by ROCKS)
 const RKU={rkA:{value:Array.from({length:24},()=>new THREE.Vector4())},rkB:{value:Array.from({length:24},()=>new THREE.Vector4())},rkN:{value:0}};
-const TL={tP0:{value:new THREE.Vector3(0,-1e4,0)},tP1:{value:new THREE.Vector3(0,-1e4,0)},tK:{value:new THREE.Vector2()}};
-const glslTorch=`uniform vec3 tP0,tP1;uniform vec2 tK;
-float tkS=0.,tSun=0.,tMoon=0.,tM2=0.;   // shares of a pixel's light from the torches, the sun, the main moon, the small moon (they tint it)
-/* colour code, carried in red (r = ink × code; g = b = ink): 1 amber ink · .75 small moon · .5 main moon · .25 sun · 0 torches.
+const TL={tP0:{value:new THREE.Vector3(0,-1e4,0)},tP1:{value:new THREE.Vector3(0,-1e4,0)},tK:{value:new THREE.Vector2()},
+  fuP:{value:new THREE.Vector3(0,-1e4,0)},fuK:{value:0},fuR:{value:16}};   // the fusion torch: where, how bright, how far
+// the fusion torch: one point light (no shadows), 360 degrees, fading smoothly to nothing at its range
+const glslFuse=`uniform vec3 fuP;uniform float fuK,fuR;
+float fuA(vec3 w){float a=clamp(1.-length(fuP-w)/fuR,0.,1.);return a*a;}
+float fuL(vec3 w,vec3 n){vec3 d=fuP-w;float r=max(length(d),.05);return fuK*clamp(dot(n,d/r)*.7+.3,0.,1.)*fuA(w);}`;
+const glslTorch=glslFuse+`uniform vec3 tP0,tP1;uniform vec2 tK;
+float tkS=0.,tFu=0.,tSun=0.,tMoon=0.,tM2=0.;   // shares of a pixel's light from the torches, the sun, the main moon, the small moon (they tint it)
+/* colour code, carried in red (r = ink × code; g = b = ink): 1 amber ink · .8 small moon · .6 main moon · .4 sun · .2 fusion torch · 0 door torches.
    t: a dither threshold, so a share becomes that fraction of pixels in that colour */
 float tintCode(float t){
-  if(dOn<.5){float m=max(max(tkS,tSun),max(tMoon,tM2));if(m<.5)return 1.;return m==tkS?0.:m==tSun?.25:m==tMoon?.5:.75;}
-  float a=tkS<.03?0.:tkS;if(t<a)return 0.;a+=tSun;if(t<a)return .25;a+=tMoon;if(t<a)return .5;a+=tM2;if(t<a)return .75;return 1.;}
+  if(dOn<.5){float m=max(max(max(tkS,tFu),tSun),max(tMoon,tM2));if(m<.5)return 1.;return m==tkS?0.:m==tFu?.2:m==tSun?.4:m==tMoon?.6:.8;}
+  float a=tkS<.03?0.:tkS;if(t<a)return 0.;a+=tFu<.03?0.:tFu;if(t<a)return .2;a+=tSun;if(t<a)return .4;a+=tMoon;if(t<a)return .6;a+=tM2;if(t<a)return .8;return 1.;}
 float torchL(vec3 w,vec3 n){vec3 d0=tP0-w,d1=tP1-w;float r0=length(d0),r1=length(d1);
   return tK.x*clamp(dot(n,d0/r0)*.7+.3,0.,1.)/(1.+r0*r0*.45)+tK.y*clamp(dot(n,d1/r1)*.7+.3,0.,1.)/(1.+r1*r1*.45);}`;
 const tMat=new THREE.ShaderMaterial({
   extensions:{derivatives:true},
-  uniforms:{...DU,...CU,...TL,...RKU,sunK:{value:1},bTint:{value:.35},lmOn:{value:1},lmBl:{value:1},lmSc:{value:1},lmDp:{value:1},lmBr:{value:1},lmCl:{value:1},lfOn:{value:0},lfBl:{value:1},lfSc:{value:1},lfDp:{value:1},lfBr:{value:1},lfCl:{value:1},lcOn:{value:0},lcBl:{value:1},lcSc:{value:1},lcDp:{value:1},lcBr:{value:1},lcCl:{value:1},lRel:{value:1},lHi:{value:1},lQ:{value:1},lView:{value:0},cTerr:{value:1},soft:{value:1},dustV:{value:.15},dustK:{value:0},dustVis:{value:2500},Li:{value:1},L2:{value:new THREE.Vector3(0,1,0)},Li2:{value:0},fill:{value:.5},shQ:{value:22},shD:{value:300},bump:{value:1},rough:{value:.75},hi:{value:.25},pits:{value:.45},pitD:{value:1},sOn:{value:1},lOn:{value:1},hOn:{value:1},haze:{value:900},hazeV:{value:.05},lpx:{value:3},
+  uniforms:{...DU,...CU,...TL,...RKU,sunK:{value:1},bTint:{value:.35},lmOn:{value:1},zebra:{value:1},lmBl:{value:1},lmSc:{value:1},lmDp:{value:1},lmBr:{value:1},lmCl:{value:1},lfOn:{value:0},lfBl:{value:1},lfSc:{value:1},lfDp:{value:1},lfBr:{value:1},lfCl:{value:1},lcOn:{value:0},lcBl:{value:1},lcSc:{value:1},lcDp:{value:1},lcBr:{value:1},lcCl:{value:1},lRel:{value:1},lHi:{value:1},lQ:{value:1},lView:{value:0},cTerr:{value:1},soft:{value:1},dustV:{value:.15},dustK:{value:0},dustVis:{value:2500},Li:{value:1},L2:{value:new THREE.Vector3(0,1,0)},Li2:{value:0},fill:{value:.5},shQ:{value:22},shD:{value:300},bump:{value:1},rough:{value:.75},hi:{value:.25},pits:{value:.45},pitD:{value:1},sOn:{value:1},lOn:{value:1},hOn:{value:1},haze:{value:900},hazeV:{value:.05},lpx:{value:3},
     col:{value:AMB},L:{value:burstDir.clone()},t:{value:0},dN:{value:600},dpr:{value:1},uPyr:{value:new THREE.Vector4(PX,PZ,flatY,ROT)},uFl:{value:new THREE.Vector2(FL_IN,FL_OUT)},uD:{value:sandTex},uDg:{value:new THREE.Vector4(0,0,0,6)}},
   vertexShader:glslH+`
   varying vec3 vW;varying vec3 vN;
@@ -415,7 +444,7 @@ const tMat=new THREE.ShaderMaterial({
   fragmentShader:noise+glslH+glslDither+glslCloud+glslTorch+`uniform float sunK,bTint;
 
   uniform vec3 col;uniform vec3 L;uniform float t;uniform float dN,dpr;
-  uniform float lmOn,lmBl,lmSc,lmDp,lmBr,lmCl,lfOn,lfBl,lfSc,lfDp,lfBr,lfCl,lcOn,lcBl,lcSc,lcDp,lcBr,lcCl,lRel,lHi,lQ,lView;
+  uniform float lmOn,zebra,lmBl,lmSc,lmDp,lmBr,lmCl,lfOn,lfBl,lfSc,lfDp,lfBr,lfCl,lcOn,lcBl,lcSc,lcDp,lcBr,lcCl,lRel,lHi,lQ,lView;
   uniform float cTerr,soft,dustV,dustK,dustVis,Li,Li2,fill,shQ,shD,bump,rough,hi,pits,pitD,sOn,lOn,hOn,haze,hazeV,lpx;uniform vec3 L2;
   varying vec3 vW;varying vec3 vN;
   // rocks: each an upright elliptic cylinder (centre, half-axes, turn, top). Shadow = the ray to the light enters one below
@@ -581,7 +610,7 @@ const tMat=new THREE.ShaderMaterial({
     float c=lines(x,n0,tt,hw,fx,along,fa,lit,br);
     float cc=contours(length(vW-cameraPosition));   // computed always: it uses fwidth
     c=mix(c,cc,smoothstep(0.,.7,br));             // near and middle (br=0) are untouched
-    c*=lmOn*lmBl*lmBr;                            // main layer: off, blend, brightness
+    c*=lmOn*lmBl*lmBr*zebra;                      // main layer: off, blend, brightness; zebra off removes the stripes only
     float fpx=max(fwp.x,fwp.y);                   // metres of ground per pixel
     // sand: grain + pits of two sizes, faded out before they would alias
     float detail=sOn*(1.-smoothstep(.03,.075,fpx));
@@ -625,7 +654,7 @@ const tMat=new THREE.ShaderMaterial({
       float cs=cTerr>.5?1.-.85*cloudAt(vW.xz+L.xz*((600.-vW.y)/max(L.y,.1))):1.-.7*cCov;   // light through the cloud gaps
       float direct=Li*sh*lam*cs;
       float l2=Li2*clamp(dot(Nd,L2)*1.6+.2,0.,1.);               // small moon: faint, no shadows
-      float tl=torchL(vW,Nd);                                     // torchlight by the shelter door
+      float tl0=torchL(vW,Nd),fu=fuK>.001?fuL(vW,Nd):0.,tl=tl0+fu;                                     // torchlight by the shelter door
       float shade=clamp(fillA+(1.-fillA)*direct+l2+tl,0.,1.);
       vec3 V=normalize(cameraPosition-vW);
       float spv=hi*pow(max(dot(Nd,normalize(L+V)),0.),mix(40.,3.,rough))*Li*sh*.6;   // mostly matte: faint, broad
@@ -633,7 +662,7 @@ const tMat=new THREE.ShaderMaterial({
       float rim=lHi*smoothstep(.06,.4,dl-dot(N0,L))*max(fF,fC)*Li*sh+lHi*.6*smoothstep(.06,.4,dot(Nd,L2)-dot(N0,L2))*max(fF,fC)*Li2*4.;   // raised grains catch the sun and both moons
       float cov=max(c,LP);
       v=cov*shade+(1.-cov)*clamp(catchL*.7+spv+rim+tl*.45,0.,1.);
-      tkS=clamp((cov+.45*(1.-cov))*tl/max(v,1e-3),0.,1.);
+      tkS=clamp((cov+.45*(1.-cov))*tl0/max(v,1e-3),0.,1.);tFu=clamp((cov+.45*(1.-cov))*fu/max(v,1e-3),0.,1.);
       {float iv=1./max(v,1e-3),dS=bTint*clamp(cov*(1.-fillA)*direct*iv,0.,1.);   // the sun's and moons' light on the sand takes their colour, softly
        tSun=dS*sunK;tMoon=dS*(1.-sunK);tM2=bTint*clamp(cov*l2*iv,0.,1.);}
       if(lView>1.5)v=clamp(.35+1.6*(dot(Nd,L)-dot(N0,L))+.8*(dot(Nd,L2)-dot(N0,L2))*Li2*3.+rim-.3*cav,0.,1.);   // view: lighting detail only
@@ -722,12 +751,17 @@ const post=new THREE.Scene();
 rt.texture.minFilter=rt.texture.magFilter=THREE.NearestFilter;   // the scene is drawn small and blown up, pixel for pixel
 const pMat=new THREE.ShaderMaterial({
   uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},px:{value:new THREE.Vector2()},rs:{value:new THREE.Vector2(1,1)},pd:{value:3},
-    nr:{value:cam.near},fr:{value:cam.far},bg:{value:new THREE.Color(0)},ink:{value:AMB.clone()},tcol:{value:TORCH_COL},cS:{value:new THREE.Color('#8e0b14')},cM:{value:new THREE.Color('#14837d')},cM2:{value:new THREE.Color('#a8285f')},
+    nr:{value:cam.near},fr:{value:cam.far},bg:{value:new THREE.Color(0)},ink:{value:AMB.clone()},flK:{value:0},flR:{value:20},tcol:{value:TORCH_COL},cS:{value:new THREE.Color('#8e0b14')},cM:{value:new THREE.Color('#14837d')},cM2:{value:new THREE.Color('#a8285f')},cF:{value:new THREE.Color('#22e4f0')},
     olOn:{value:1},hQ:{value:2},visD:{value:2500},dustK:{value:0},hz:{value:0},hAmp:{value:1.2},hFq:{value:1},hBand:{value:.06},hDist:{value:.6},tm:{value:0},
     pInv:{value:cam.projectionMatrixInverse},cW:{value:cam.matrixWorld}},
   vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm;uniform vec3 bg,ink,tcol,cS,cM,cM2;uniform mat4 pInv,cW;varying vec2 vU;
+  fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm,flK,flR;uniform vec3 bg,ink,tcol,cS,cM,cM2,cF;uniform mat4 pInv,cW;varying vec2 vU;
   vec2 uv;
+  float bayA(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
+  float bayB(vec2 a){return (bayA(.25*a)*.25+bayA(.5*a))*.25+bayA(a);}
+  float dhA(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
+  float clusA(vec2 f){vec2 q=vec2(f.x+f.y,f.x-f.y)*.25,ci=floor(q);vec2 h=vec2(dhA(ci+.37),dhA(ci+17.3));   // clustered stipple, like the world's
+    vec2 r=fract(q)-.5-(h-.5)*.5;r*=vec2(1.+.4*(h.y-.5),1.-.4*(h.y-.5));return clamp(dot(r,r)*1.9+(h.x-.5)*.3,0.,1.);}
   float z(vec2 o){float d=texture2D(tD,uv+o).x;return nr*fr/(fr-d*(fr-nr));}
   float brk(vec2 o,float z0){float a=z(o),b=z(-o);float j=a-z0,pv=max(z0-b,0.);return step(3.*pv+1.,j)*step(z0*.06,j);}
   void main(){
@@ -750,7 +784,9 @@ const pMat=new THREE.ShaderMaterial({
       // in dust, crest outlines fade with distance; the nearest stay faintly visible so you can find your way
       v=max(v,olOn*e*mix(1.,clamp(exp(-z0/visD)*1.25,0.,1.)*(1.-.4*dustK),dustK));}
     float kq=C.g>.02?C.r/C.g:1.;                       // the colour code (see tintCode): amber, small moon, main moon, sun, torches
-    vec3 ic=kq>.875?ink:kq>.625?cM2:kq>.375?cM:kq>.125?cS:tcol;
+    vec3 ic=kq>.9?ink:kq>.7?cM2:kq>.5?cM:kq>.3?cS:kq>.1?cF:tcol;
+    if(flK>.002&&z0>1.&&z0<fr*.95){float dd=clamp(1.-z0/flR,0.,1.),fl=flK*dd*dd,th=mix(clamp(bayB(f),0.,1.),clusA(f),.7)*.98+.01;   // muzzle flash: a dithered burst of amber and white round you
+      if(th<fl){v=1.;ic=th<fl*.45?vec3(1.):ink;}}
     gl_FragColor=vec4(mix(bg,ic,clamp(v,0.,1.)),1.);   // ink amount -> the two colours of this time of day
   }`,
   depthTest:false,depthWrite:false
@@ -934,9 +970,11 @@ const frameMat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THRE
   void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
     vec3 a=abs(N);vec2 q=a.x>a.y&&a.x>a.z?vW.zy:a.y>a.z?vW.xz:vW.xy;
     vec2 fw=fwidth(q);float fp=max(fw.x,fw.y);
-    float tq=.8*torchL(vW,N),v=clamp(fill*.12+.42*max(dot(N,L),0.)*Li+.25*max(dot(N,L2),0.)*Li2+tq,0.,1.);
-    float o=ditherTone(v,thrW(q*3.,fp*2.4)),k=tq/max(v,1e-3);k=k<.03?0.:dOn<.5?step(.5,k):step(thrW(q*3.+vec2(13.7,5.3),fp*2.4),k);
-    gl_FragColor=vec4(o*(1.-k),o,o,1.);}`});
+    float tq0=.8*torchL(vW,N),fq=fuK>.001?.6*fuL(vW,N):0.,v=clamp(fill*.12+.42*max(dot(N,L),0.)*Li+.25*max(dot(N,L2),0.)*Li2+tq0+fq,0.,1.);
+    float o=ditherTone(v,thrW(q*3.,fp*2.4)),k0=tq0/max(v,1e-3),k1=fq/max(v,1e-3),tt=thrW(q*3.+vec2(13.7,5.3),fp*2.4);
+    k0=k0<.03?0.:k0;k1=k1<.03?0.:k1;
+    float code=dOn<.5?(k0>.5?0.:k1>.5?.2:1.):(tt<k0?0.:tt<k0+k1?.2:1.);
+    gl_FragColor=vec4(o*code,o,o,1.);}`});
 const DOME=(()=>{
   const R=11,F=4,cx=SPAWN.x,cz=SPAWN.z;
   // icosahedron with a vertex straight up (so a pentagon crowns the dome)
@@ -1189,7 +1227,7 @@ const ROCKS=(()=>{
 
   /* ---- materials: shared with the sand's light, haze and dust; heights above the sand from the same H() ---- */
   const U={...DU,L:TU.L,Li:TU.Li,L2:TU.L2,Li2:TU.Li2,fill:TU.fill,haze:TU.haze,hOn:TU.hOn,hazeV:TU.hazeV,dustK:TU.dustK,dustV:TU.dustV,dustVis:TU.dustVis,
-    uD:TU.uD,uDg:TU.uDg,uPyr:TU.uPyr,uFl:TU.uFl};
+    uD:TU.uD,uDg:TU.uDg,uPyr:TU.uPyr,uFl:TU.uFl,fuP:TU.fuP,fuK:TU.fuK,fuR:TU.fuR};
   const inst=`attribute vec3 iP,iS;attribute vec4 iQ;vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}`;
   const fade=`uniform float haze,hOn,hazeV,dustK,dustV,dustVis;
     float fadeD(float v,float dist){v=mix(v,min(1.,hazeV*1.3+.14),hOn*.6*smoothstep(haze*.4,haze,dist));
@@ -1197,22 +1235,27 @@ const ROCKS=(()=>{
   const faceMat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,uniforms:U,
     vertexShader:glslH+inst+`varying vec3 vW,vN;varying float vAg;
       void main(){vec3 w=qr(iQ,position*iS)+iP;vW=w;vN=qr(iQ,normal/iS);vAg=w.y-H(w.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-    fragmentShader:glslDither+fade+`uniform vec3 L,L2;uniform float Li,Li2,fill;varying vec3 vW,vN;varying float vAg;
+    fragmentShader:glslDither+fade+glslFuse+`uniform vec3 L,L2;uniform float Li,Li2,fill;varying vec3 vW,vN;varying float vAg;
       void main(){vec3 N=normalize(vN);
         float v=(.03*fill+.32*max(dot(N,L),0.)*Li+.16*max(dot(N,L2),0.)*Li2)*(.3+.7*smoothstep(-.1,1.,vAg));   // black faces, a dithered glow where lit; darker at the sand
+        float fu=fuK>.001?.55*fuL(vW,N):0.;v+=fu;float kF=fu/max(v,1e-3);       // the fusion torch's light: dithered blue-green pixels
         v=fadeD(v,length(vW-cameraPosition));
-        vec3 a=abs(N);vec2 q=a.x>a.y&&a.x>a.z?vW.zy:a.y>a.z?vW.xz:vW.xy;vec2 fw=fwidth(q);
-        gl_FragColor=vec4(vec3(ditherTone(clamp(v,0.,1.),thrW(q*2.,max(fw.x,fw.y)*1.6))),1.);}`});
+        vec3 a=abs(N);vec2 q=a.x>a.y&&a.x>a.z?vW.zy:a.y>a.z?vW.xz:vW.xy;vec2 fw=fwidth(q);float fp=max(fw.x,fw.y)*1.6;
+        float o=ditherTone(clamp(v,0.,1.),thrW(q*2.,fp));
+        float kd=kF<.03?0.:dOn<.5?step(.5,kF):step(thrW(q*2.+vec2(13.7,5.3),fp),kF);
+        gl_FragColor=vec4(o*mix(1.,.2,kd),o,o,1.);}`});
   const lineMat=new THREE.ShaderMaterial({uniforms:U,
     vertexShader:glslH+inst+`attribute float lk;attribute vec3 lnN;uniform vec3 L,L2;uniform float Li,Li2;varying vec3 vW;varying float vLit,vK,vAg;
       void main(){vec3 w=qr(iQ,position*iS)+iP;vW=w;vec3 n=normalize(qr(iQ,lnN/iS));vK=lk;
         vLit=max(dot(n,L),0.)*Li+.5*max(dot(n,L2),0.)*Li2;vAg=w.y-H(w.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-    fragmentShader:glslDither+fade+`varying vec3 vW;varying float vLit,vK,vAg;
+    fragmentShader:glslDither+fade+glslFuse+`varying vec3 vW;varying float vLit,vK,vAg;
       void main(){float dist=length(vW-cameraPosition);
         float v=(.62+.38*clamp(vLit,0.,1.))*(1.-.3*vK)*(1.-vK*smoothstep(110.,360.,dist))*(.3+.7*smoothstep(-.1,.7,vAg));   // edges catch the light; striations fainter, gone far off
         v=fadeD(v,dist);
         float o=ditherTone(clamp(v,0.,1.),thrAt(mod(gl_FragCoord.xy,512.)));if(o<.5)discard;
-        gl_FragColor=vec4(vec3(o),1.);}`});
+        float kF=fuK>.001?clamp(fuK*fuA(vW)*1.2,0.,1.):0.;                     // edges near the torch light up blue-green
+        float kd=kF<.03?0.:dOn<.5?step(.5,kF):step(thrAt(mod(gl_FragCoord.xy+vec2(17.,5.),512.)),kF);
+        gl_FragColor=vec4(o*mix(1.,.2,kd),o,o,1.);}`});
   // contact shadow under the smaller rocks: a dithered dark patch lying on the sand (it follows the sand as it moves)
   const decalMat=new THREE.ShaderMaterial({extensions:{derivatives:true},depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:U,
     vertexShader:glslH+`attribute vec4 dP;varying vec2 vU;varying vec3 vW;
@@ -1348,7 +1391,7 @@ const ROCKS=(()=>{
   let grid=new Map();const GC=16,gk=(i,j)=>i*65536+j;
   function index(){grid=new Map();for(const o of solid){const r=Math.max(o.ax,o.az);
     for(let j=Math.floor((o.z-r)/GC);j<=Math.floor((o.z+r)/GC);j++)for(let i=Math.floor((o.x-r)/GC);i<=Math.floor((o.x+r)/GC);i++){const k=gk(i,j);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(o)}}}
-  function blockTop(x,z){const a=grid.get(gk(Math.floor(x/GC),Math.floor(z/GC)));if(!a)return -Infinity;for(const o of a){
+  function blockTop(x,z){const hb=MAZE.block(x,z);if(hb>-1e8)return hb;const a=grid.get(gk(Math.floor(x/GC),Math.floor(z/GC)));if(!a)return -Infinity;for(const o of a){
     const dx=x-o.x,dz=z-o.z,lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c;if((lx/(o.ax*.85))**2+(lz/(o.az*.85))**2<1)return o.top}return -Infinity}
   return{get shapes(){return shapes},KINDS,decal,
     get solid(){return solid},
@@ -1427,7 +1470,7 @@ const quad=new THREE.PlaneGeometry(1,1);
 const BODIES=[];
 function body(map,coreSize,core){const m=new THREE.Mesh(quad,bodyMat(map,core));m.scale.setScalar(coreSize/core);m.frustumCulled=false;sky.add(m);BODIES.push(m);return m}
 const moon=body(moonTex,206,.42),moon2=body(moon2Tex,84,.42),sunM=body(sunTex,300,.45);
-moon.material.uniforms.code.value=.5;moon2.material.uniforms.code.value=.75;sunM.material.uniforms.code.value=.25;   // teal · dark pink · blood red
+moon.material.uniforms.code.value=.6;moon2.material.uniforms.code.value=.8;sunM.material.uniforms.code.value=.4;   // teal · dark pink · blood red
 for(const m of BODIES)m.renderOrder=-2;stars.renderOrder=-2;   // drawn before the sky dome, so clouds cover them
 
 // sky: darker overhead, lighter at the horizon, dithered on a grid fixed to the sky itself
@@ -1452,12 +1495,12 @@ const domeMat=new THREE.ShaderMaterial({
         c=mix(c,dustV,dustK*.8);
         float o=ditherTone(clamp(c+shafts(cameraPosition,d,1400.)*.6,0.,1.),t);
         float sh=bTint*lc/max(c,1e-3)/max(lit,1e-4),tt=thrAt(mod(cell+vec2(9.,4.),512.)),code=1.;   // edges lit by a body take its colour
-        if(tt<sh*a1)code=.25;else if(tt<sh*(a1+a2))code=.5;else if(tt<sh*lit)code=.75;
+        if(tt<sh*a1)code=.4;else if(tt<sh*(a1+a2))code=.6;else if(tt<sh*lit)code=.8;
         gl_FragColor=vec4(o*code,o,o,1.);return;}
     }
     float o=ditherTone(clamp(g,0.,1.),t);
     if(o<.01)discard;                                                    // empty sky: let the stars, sun and moons show
-    float code=thrAt(mod(cell+vec2(9.,4.),512.))<bTint*1.6*wg/max(g,1e-3)?.25:1.;   // the glow toward the sun: blood red
+    float code=thrAt(mod(cell+vec2(9.,4.),512.))<bTint*1.6*wg/max(g,1e-3)?.4:1.;   // the glow toward the sun: blood red
     gl_FragColor=vec4(o*code,o,o,1.);}`,
   side:THREE.BackSide,depthWrite:false});
 const dome=new THREE.Mesh(new THREE.SphereGeometry(3000,48,24),domeMat);dome.renderOrder=-1;dome.frustumCulled=false;sky.add(dome);
@@ -1494,7 +1537,7 @@ function updateSky(dt,tm){
   U.fill.value=FX.fill*(1+.6*twi*(1-U.Li.value))*(1+.35*wl);          // twilight keeps the stripes readable
   U.shQ.value=FX.shQ;U.bump.value=FX.bump;U.rough.value=FX.rough;U.hi.value=FX.hi;U.pits.value=FX.pits;U.pitD.value=FX.pitDepth;
   {const on=FX.slOn,Q={low:0,medium:1,high:2};      // Sand layers (section off: the main layer exactly as before)
-   for(const k of ['lmBl','lmSc','lmDp','lmBr','lmCl'])U[k].value=on?FX[k]:1;U.lmOn.value=on?+FX.lmOn:1;
+   for(const k of ['lmBl','lmSc','lmDp','lmBr','lmCl'])U[k].value=on?FX[k]:1;U.lmOn.value=on?+FX.lmOn:1;U.zebra.value=on?+FX.zebra:1;
    for(const k of ['lfBl','lfSc','lfDp','lfBr','lfCl','lcBl','lcSc','lcDp','lcBr','lcCl','lRel','lHi'])U[k].value=FX[k];
    U.lfOn.value=on&&FX.lfOn?1:0;U.lcOn.value=on&&FX.lcOn?1:0;U.lQ.value=Q[FX.lQ];U.lView.value=on?+FX.lView:0;
    pMat.uniforms.olOn.value=U.lmOn.value*Math.min(1,U.lmBl.value*U.lmBr.value)}
@@ -1520,7 +1563,7 @@ function updateSky(dt,tm){
   starMat.uniforms.tm.value=reduceMotion?0:tm;starMat.uniforms.dens.value=FX.stars;
   starMat.uniforms.vis.value=FX.bOn?(1-smooth(-.14,.02,_sun.y))*Math.max(0,1-weather.dust/2):0;
   const P=pMat.uniforms;
-  P.cS.value.set(FX.sunCol);P.cM.value.set(FX.moonCol);P.cM2.value.set(FX.moon2Col);
+  P.cF.value.set(FX.fuCol);P.cS.value.set(FX.sunCol);P.cM.value.set(FX.moonCol);P.cM2.value.set(FX.moon2Col);
   U.sunK.value=wS/Math.max(1e-6,wS+wM);U.bTint.value=FX.bOn?FX.bTint:0;domeMat.uniforms.bTint.value=FX.bOn?FX.bTint:0;
   P.bg.value.copy(PAL.nBg).lerp(PAL.dBg,day).lerp(PAL.tBg,twi*.7);
   P.ink.value.copy(PAL.nInk).lerp(PAL.dInk,day).lerp(PAL.tInk,twi*.5);
@@ -1878,6 +1921,7 @@ const pv={x:0,y:0,z:0}; // your whole velocity this frame (for throws and drops)
 const promptEl=document.getElementById('prompt');let flashMsg='',flashT=0;
 function flash(m){flashMsg=m;flashT=1.8}
 function spawnCube(dist=2.5){
+  if(MAZE.on){flash('No gliders underground');return}
   if(cubes.length>=CUBE.max){flash(`max ${CUBE.max} gliders · N clears them`);return}
   const g=new THREE.Group();g.add(new THREE.Mesh(cubeGeo,cubeFace),new THREE.LineSegments(cubeEdge,cubeLine));
   const x=st.x-Math.sin(st.yaw)*dist,z=st.z-Math.cos(st.yaw)*dist;
@@ -2147,6 +2191,7 @@ function poseHeld(dt,t,eyeY){
   b.m.makeRotationFromQuaternion(b.q);
 }
 function aimedCube(){
+  if(MAZE.on)return null;
   const cp=Math.cos(st.pitch),dx=-Math.sin(st.yaw)*cp,dy=Math.sin(st.pitch),dz=-Math.cos(st.yaw)*cp,o=cam.position;
   let best=null,bd=CUBE.reach;
   for(const b of cubes){
@@ -2237,7 +2282,9 @@ addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'||(e.ctrlKey&&s
   if(e.repeat)return;
   if(e.code==='KeyZ'&&started&&!paused)zCrouch=!zCrouch;
   if(e.code==='KeyQ'&&started&&!paused&&!exited)toggleInv();
-  if(e.code==='KeyE')toggleHold();if(e.code==='KeyB')spawnCube();if(e.code==='KeyN')clearCubes();if(e.code==='KeyK')toggleMap();
+  if(e.code==='KeyF'&&started&&!paused&&!exited)ITEMS.toggleTorch();
+  if(e.code==='KeyH'&&started&&!paused&&!exited&&!invOn)HELD.toggle();
+  if(e.code==='KeyE'&&!(started&&!paused&&!exited&&ORNI.use()))toggleHold();if(e.code==='KeyB')spawnCube();if(e.code==='KeyN')clearCubes();if(e.code==='KeyK')toggleMap();
   if(e.code==='KeyV'){if(wdbgOn)closeDbg();else openDbg(paused&&!exited?'pause':'game')}
   if(wdbgOn&&(e.code==='Equal'||e.code==='Minus')){const i=TSTEPS.indexOf(wind.timeScale)+(e.code==='Equal'?1:-1);wind.timeScale=TSTEPS[Math.max(0,Math.min(TSTEPS.length-1,i))]}});
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Tab')setInsp(false)});
@@ -2300,7 +2347,8 @@ document.getElementById('mExit').addEventListener('click',()=>{exited=true;setPa
 function backFromExit(){exited=false;exitEl.classList.remove('on');applySave(readSave());relock()}
 exitEl.addEventListener('click',backFromExit);exitEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')backFromExit()});
 document.addEventListener('mousemove',e=>{if(locked){if(inspOn)orbit(e.movementX,e.movementY);else look(e.movementX,e.movementY,.0022)}});
-cv.addEventListener('mousedown',e=>{if(e.button!==0||!locked||inspOn)return;if(held)throwHeld();else ITEMS.pickAimed()});   // left click: throws a held glider, else picks up the item you look at
+cv.addEventListener('mousedown',e=>{if(e.button===2&&locked&&!inspOn&&!held){HELD.setAim(true);return}
+  if(e.button!==0||!locked||inspOn)return;if(held)throwHeld();else if(!ITEMS.pickAimed())HELD.fire()});   // left click: throws a held glider, else picks up the item you look at
 addEventListener('wheel',e=>{if(!inspOn)return;e.preventDefault();orb.td=clamp(orb.td*Math.exp(e.deltaY*.0012),40,900)},{passive:false});
 function look(dx,dy,k){st.yaw-=dx*k;st.pitch=Math.max(-1.45,Math.min(1.45,st.pitch-dy*k))}
 
@@ -2325,7 +2373,7 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 /* ---------- sound: wind + sand steps ---------- */
 let ac=null,master=null,muted=false,stepGain=null,noiseBuf=null,windGain=null,windBP=null,humGain=null,sndT=0;
 // two volume buses under master: music = the pyramid's hum (the only tonal layer), effects = wind, steps, glide rush
-let musicBus=null,sfxBus=null,rushGain=null,rushBP=null;const VOL={music:1,sfx:1,songOn:true,song:.8};   // songOn/song: the speakers' song (music/song.mp3)
+let musicBus=null,sfxBus=null,rushGain=null,rushBP=null,echoIn=null;const VOL={music:1,sfx:1,songOn:true,song:.8};   // songOn/song: the speakers' song (music/song.mp3)
 function startSound(){
   if(ac)return;
   try{
@@ -2352,6 +2400,10 @@ function startSound(){
       const o=ac.createOscillator(),og=ac.createGain();o.type=ty;o.frequency.value=f;og.gain.value=a;o.connect(og);og.connect(lp);o.start();
     }
     lp.connect(trem);trem.connect(humGain);humGain.connect(musicBus);
+    // a faint echo for footsteps underground: one short delay feeding back on itself, darker each time
+    echoIn=ac.createGain();echoIn.gain.value=0;const ed=ac.createDelay(1),ef=ac.createBiquadFilter(),fb=ac.createGain();
+    ed.delayTime.value=.13;ef.type='lowpass';ef.frequency.value=1500;fb.gain.value=.4;
+    echoIn.connect(ed);ed.connect(ef);ef.connect(fb);fb.connect(ed);ef.connect(sfxBus);
     ac.resume&&ac.resume();
   }catch(e){ac=null}
 }
@@ -2361,17 +2413,18 @@ function step(run){
   const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=1400+Math.random()*900;
   const g=ac.createGain(),t=ac.currentTime;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((run?.5:.32)*(1-.65*crouchK),t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);
-  s.connect(f);f.connect(g);g.connect(sfxBus);s.start(t,Math.random()*3,.25);
+  s.connect(f);f.connect(g);g.connect(sfxBus);if(echoIn)g.connect(echoIn);s.start(t,Math.random()*3,.25);
 }
 // called every frame; nudges the wind with the same gusts that blow the sand, and the hum with distance
 function updateSound(t){
   if(!ac||t-sndT<.1)return;sndT=t;
   const now=ac.currentTime;
-  const shel=domeIn&&DOME.inside(st.x,feet+1,st.z)?.35:1;   // muffled under the dome
+  const shel=(domeIn&&DOME.inside(st.x,feet+1,st.z)?.35:1)*MAZE.quiet;   // muffled under the dome · silent a few steps down the stairs
+  echoIn.gain.setTargetAtTime(MAZE.on?.7*Math.min(1,MAZE.depth/4):0,now,.3);
   windGain.gain.setTargetAtTime(((ctl.on?.08:0)+.24*wind.strength+.3*wind.gust)*shel,now,.5);       // swells with strength, more in gusts
   windBP.frequency.setTargetAtTime((300+260*wind.strength+340*wind.gust)*(shel<1?.6:1),now,.8);  // and gets brighter
   const d=Math.max(0,Math.hypot(st.x-PX,st.z-PZ)-PB),k=Math.max(0,1-d/950);
-  humGain.gain.setTargetAtTime(.2*k*k,now,.6);                  // silent at the start, grows as you close in
+  humGain.gain.setTargetAtTime(.2*k*k*MAZE.quiet,now,.6);                  // silent at the start, grows as you close in
   const r=fly.on?Math.min(1,air.speed/28):0;rushGain.gain.setTargetAtTime(.55*r*r,now,.25);rushBP.frequency.setTargetAtTime(500+900*r,now,.3);
 }
 function toggleSound(){muted=!muted;if(master)master.gain.value=muted?0:.5}
@@ -2808,7 +2861,7 @@ const FXS=[
   {id:'clouds',title:'Clouds & Light Shafts',tog:'cOn',rows:[['cCover','coverage',0,2,.05,xf],['cDen','density',0,1,.05,pct],['cSpeed','speed',0,4,.05,xf],
     ['shOn','light shafts','bool'],['shDen','shaft density',0,1,.05,pct],['shInt','shaft intensity',0,2,.05,xf],['shScat','scattering',0,1,.05,pct]]},
   {id:'layers',title:'Sand Layers',tog:'slOn',rows:[
-    ['lmOn','main: stripes and outlines','bool'],['lmBl','main · blend',0,1,.05,pct],['lmSc','main · scale',.5,2,.05,xf],['lmDp','main · relief depth',0,3,.05,xf],['lmBr','main · brightness',0,1.5,.05,xf],['lmCl','main · cluster size',.5,2,.05,xf],
+    ['lmOn','main: stripes and outlines','bool'],['zebra','main · zebra stripes','bool'],['lmBl','main · blend',0,1,.05,pct],['lmSc','main · scale',.5,2,.05,xf],['lmDp','main · relief depth',0,3,.05,xf],['lmBr','main · brightness',0,1.5,.05,xf],['lmCl','main · cluster size',.5,2,.05,xf],
     ['lfOn','fine sand','bool'],['lfBl','fine · blend',0,1,.05,pct],['lfSc','fine · scale',.5,2,.05,xf],['lfDp','fine · relief depth',0,3,.05,xf],['lfBr','fine · brightness',0,1.5,.05,xf],['lfCl','fine · cluster size',.5,1.6,.05,xf],
     ['lcOn','coarse sand','bool'],['lcBl','coarse · blend',0,1,.05,pct],['lcSc','coarse · scale',.5,2,.05,xf],['lcDp','coarse · relief depth',0,3,.05,xf],['lcBr','coarse · brightness',0,1.5,.05,xf],['lcCl','coarse · cluster size',.5,1.6,.05,xf],
     ['lRel','overall relief',0,3,.05,xf],['lHi','highlights',0,2,.05,xf],
@@ -2819,6 +2872,14 @@ const FXS=[
     ['rkRockOn','boulders and rocks','bool'],['rkBoulder','boulder density',0,3,.05,xf],['rkRock','rock density',0,3,.05,xf],
     ['rkPebOn','pebbles','bool'],['rkPebble','pebble density',0,3,.05,xf],
     ['rkBury','burial depth',0,1,.05,pct],['rkRand','randomness',0,1,.05,pct]]},
+  {id:'fuse',title:'Fusion torch',tog:'fuOn',rows:[['fuK','brightness',0,6,.05,xf],['fuR','range',3,40,1,v=>v+' m'],
+    ['fuCol','colour','color',[['#22e4f0','jet-fuel blue-green'],['#2dffc4','mint'],['#00b3ff','blue'],['#ff2d95','hot pink']]]]},
+  {id:'maze',title:'Maze',rows:[['mzSeed','seed',1,999,1,v=>String(v)],['mzSize','size',4,15,1,v=>v+' × '+v+' cells'],
+    ['mzCw','corridor width',2,5,.5,v=>v.toFixed(1)+' m'],['mzWh','wall height',2.5,8,.1,v=>v.toFixed(1)+' m'],['mzFull','fullbright (testing)','bool']]},
+  {id:'hold',title:'Held item',tog:'hdOn',rows:[['hdX','gun: right',-.1,.7,.01,f2],['hdY','gun: height',-.7,.1,.01,f2],['hdZ','gun: distance',.25,1.2,.01,v=>v.toFixed(2)+' m'],
+    ['hdS','size',.5,2,.05,xf],['hdSway','sway',0,3,.05,xf],['hdBob','bob',0,3,.05,xf],
+    ['hdZoom','aiming zoom',1,2,.05,xf],['hdAimSpd','aiming walk speed',.1,1,.05,pct],['hdRecoil','recoil strength',0,3,.05,xf],
+    ['hdRate','fire rate',.5,6,.1,v=>v.toFixed(1)+' shots / s'],['hdFlash','muzzle flash brightness',0,2,.05,xf],['hdVol','gunshot volume',0,1,.05,pct]]},
   {id:'xhair',title:'Crosshair',tog:'xOn',rows:[['xSize','size',5,61,1,v=>v+' px'],
     ['xShape','shape',[['cross','cross'],['gap','cross with gap'],['dot','dot'],['circle','circle'],['circdot','circle and dot'],['x','diagonal cross'],['chev','chevron'],['bracket','corners']]],
     ['xCol','colour','color',[['#22e4f0','jet-fuel blue-green'],['#ff2d95','hot pink'],['#5dff8a','green'],['#ffffff','white']]],['xThick','thickness',1,8,1,v=>v+' px']]},
@@ -2945,7 +3006,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;
 const ICON=p=>`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
 const chudEl=document.getElementById('chud'),ccv=document.getElementById('ccv'),ccx=ccv.getContext('2d');let chudYaw=NaN;
 function drawCompassHud(){
-  const show=started&&!exited&&!wdbgOn&&!inspOn&&INV.slots.includes('compass');   // the debug menu has its own strip in the same place
+  const show=started&&!exited&&!wdbgOn&&!inspOn&&INV.has('compass');   // the debug menu has its own strip in the same place
   chudEl.classList.toggle('on',show);document.body.classList.toggle('compass',show);
   if(!show||st.yaw===chudYaw)return;chudYaw=st.yaw;
   const W=ccv.width,Hh=ccv.height,view=((-st.yaw*180/Math.PI)%360+360)%360,span=180;
@@ -2979,37 +3040,314 @@ const ITEM_KINDS={
       const n=new THREE.BufferGeometry();n.setAttribute('position',new THREE.Float32BufferAttribute([0,.028,-.06, .014,.028,0, .014,.028,0, 0,.028,.06, 0,.028,.06, -.014,.028,0, -.014,.028,0, 0,.028,-.06],3));
       g.add(new THREE.LineSegments(n,line));                             // the needle
       return g}},
+  microcell:{name:'Microcell',size:1,desc:'A small battery. It powers the fusion torch.',
+    icon:ICON('<rect x="11" y="9" width="10" height="17" rx="1.5"/><path d="M14 6h4v3h-4zM16 13l-2 4h4l-2 4"/>')},
+  macrocell:{name:'Macrocell',size:2,desc:'A larger battery. It fits nothing yet. Takes 2 slots.',
+    icon:ICON('<rect x="4" y="10" width="21" height="14" rx="1.5"/><path d="M25 14h3v6h-3M10 10v14M15 17l-2 3h4l-2 3"/>')},
+  ftorch:{name:'Fusion torch',size:1,desc:'An electric torch with a blue-green tip. Slot a microcell, equip it, press F.',
+    icon:ICON('<path d="M12 12h8l-1.4 15h-5.2z"/><path d="M10 12l2-5h8l2 5z"/><circle cx="16" cy="4.6" r="2.4" fill="#22e4f0" stroke="#22e4f0"/>')},
+  revolver:{name:'Peacemaker',size:1,desc:'A classic six-shooter. Click it here to hold it; click to cock and click the hammer. No bullets yet.',
+    icon:ICON('<path d="M5 11h19v4H15v2h-4l-1 8H6l2-8H5z"/><circle cx="12" cy="9" r="3.2"/><path d="M24 11l3 1"/>')},
+  jobbox:{name:'Job box',fixed:true,desc:'A sturdy toolbox-style case. Click it to see what is inside.',
+    icon:ICON('<rect x="4" y="12" width="24" height="14" rx="1.5"/><path d="M4 17h24M11 12V8h10v4M13 17v3h6v-3"/>'),
+    model(){const g=new THREE.Group(),line=new THREE.LineBasicMaterial({color:AMB});
+      const part=(geo,x,y,z)=>{geo.translate(x,y,z);g.add(new THREE.Mesh(geo,frameMat),new THREE.LineSegments(new THREE.EdgesGeometry(geo,25),line))};
+      part(new THREE.BoxGeometry(.8,.32,.4),0,.16,0);                                  // body
+      part(new THREE.BoxGeometry(.84,.1,.44),0,.37,0);                                 // lid, a little proud
+      for(const x of[-.18,.18])part(new THREE.BoxGeometry(.04,.1,.04),x,.47,0);        // handle posts
+      part(new THREE.BoxGeometry(.4,.04,.05),0,.53,0);                                 // handle bar
+      for(const x of[-.28,.28])part(new THREE.BoxGeometry(.09,.15,.03),x,.31,.215);    // latches
+      part(new THREE.BoxGeometry(.2,.07,.012),0,.2,.206);                              // label plate
+      for(const x of[-.4,.4])for(const z of[-.2,.2])part(new THREE.BoxGeometry(.06,.34,.06),x,.17,z);   // corner guards
+      return g}},
   test:{name:'Test stone',desc:'A plain stone, here to try the inventory.',     // only made from the console (ITEMS.spawnTest)
     icon:ICON('<path d="M7 21l4-9 8-3 6 6-2 8-11 1z"/><path d="M11 12l3 6 9 1"/>'),
     model(){const g=new THREE.Group(),geo=new THREE.IcosahedronGeometry(.16,0);geo.scale(1,.7,1);geo.translate(0,.1,0);
       g.add(new THREE.Mesh(geo,frameMat),new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:AMB})));return g}}};
+/* ---------- the inventory: nine slots, one item each (a macrocell takes any two). Items are small objects that carry their own
+   state: a cell's charge, the torch's slotted cell and whether it is equipped and lit. A second-slot marker is {part: slot}. ---------- */
 const INV={unlocked:false,slots:Array(9).fill(null)};
-let invOn=false;
-const invEl=document.getElementById('inv'),invG=document.getElementById('invG'),invD=document.getElementById('invD'),pickEl=document.getElementById('pick');
-document.getElementById('invI').innerHTML=ITEM_KINDS.rucksack.icon;
+let invOn=false,boxOn=false,invVis=false,invSel=-1;      // invOn: any panel open (the mouse is free) · invSel: the microcell or macrocell you clicked
+const $i=id=>document.getElementById(id);
+const mkItem=k=>k==='microcell'||k==='macrocell'?{k,ch:100}:k==='ftorch'?{k,eq:false,on:false,cell:null}:k==='revolver'?{k,eq:false}:{k};
+const normItem=o=>{if(typeof o==='string')o={k:o};if(!o||!ITEM_KINDS[o.k]||ITEM_KINDS[o.k].fixed)return null;
+  const it=Object.assign(mkItem(o.k),o);if(it.ch!==undefined)it.ch=Math.max(0,Math.min(100,+it.ch||0));
+  if(it.k==='ftorch'){const c=it.cell?normItem(it.cell):null;it.cell=c&&c.k==='microcell'?c:null;it.eq=!!it.eq;it.on=!!(it.on&&it.eq&&it.cell)}
+  if(it.k==='revolver')it.eq=!!it.eq;return it};
+const sizeOf=it=>ITEM_KINDS[it.k].size||1;
+INV.has=k=>INV.slots.some(s=>s&&s.k===k);
+INV.free=()=>INV.slots.filter(s=>!s).length;
+INV.add=it=>{const n=sizeOf(it),fr=[];INV.slots.forEach((s,i)=>{if(!s&&fr.length<n)fr.push(i)});if(fr.length<n)return false;
+  INV.slots[fr[0]]=it;for(let j=1;j<n;j++)INV.slots[fr[j]]={part:fr[0]};return true};
+INV.ownerOf=i=>{const s=INV.slots[i];return s&&s.part!==undefined?s.part:i};
+INV.removeAt=i=>{i=INV.ownerOf(i);const it=INV.slots[i];INV.slots[i]=null;INV.slots.forEach((s,j)=>{if(s&&s.part===i)INV.slots[j]=null});return it};
+INV.torch=()=>INV.slots.find(s=>s&&s.k==='ftorch')||null;
+INV.lit=()=>{const t=INV.torch();return !!(t&&t.eq&&t.on&&t.cell&&t.cell.ch>0)};
+INV.hold=it=>{for(const s of INV.slots)if(s&&s.eq&&s!==it){s.eq=false;if(s.on)s.on=false}};   // only one item is held at a time
+INV.set=arr=>{const out=Array(9).fill(null);
+  for(let i=0;i<9;i++){const s=arr&&arr[i];if(!s)continue;if(s.part!==undefined){out[i]={part:s.part|0};continue}out[i]=normItem(s)}
+  for(let i=0;i<9;i++){const s=out[i];if(s&&s.part!==undefined){const o=out[s.part];if(!o||o.part!==undefined||sizeOf(o)<2)out[i]=null}}
+  let n=0;for(const s of out)if(s&&s.eq&&++n>1)s.eq=false,s.on=false;
+  INV.slots=out};
+const BOX={items:[]};                                                     // the job box's contents (what is left in it)
+const boxDefaults=()=>[mkItem('ftorch'),mkItem('microcell'),mkItem('microcell'),mkItem('macrocell'),mkItem('revolver')];
+BOX.items=boxDefaults();
+const invEl=$i('inv'),invG=$i('invG'),invD=$i('invD'),invT=$i('invT'),pickEl=$i('pick'),jbEl=$i('jbox'),jbL=$i('jbL');
+$i('invI').innerHTML=ITEM_KINDS.rucksack.icon;$i('jbI').innerHTML=ITEM_KINDS.jobbox.icon;
+const pctOf=it=>Math.round(it.ch)+'%';
 function paintInv(){
-  invG.innerHTML='';const n=INV.slots.filter(Boolean).length;document.getElementById('invN').textContent=`${n} / 9`;
-  invD.textContent=n?'Point at an item to read about it.':'Empty. Pick things up to carry them here.';
-  INV.slots.forEach(k=>{const d=document.createElement('div');
-    if(!k){d.className='empty';invG.append(d);return}
-    const K=ITEM_KINDS[k];d.innerHTML=K.icon+`<span>${K.name}</span>`;d.title=K.desc;
-    const show=()=>{for(const o of invG.children)o.classList.remove('sel');d.classList.add('sel');invD.textContent=`${K.name}: ${K.desc}`};
-    d.addEventListener('mouseenter',show);d.addEventListener('pointerdown',show);invG.append(d)})}
+  invG.innerHTML='';const n=INV.slots.filter(Boolean).length;$i('invN').textContent=`${n} / 9`;
+  if(invSel>=0&&!(INV.slots[invSel]&&INV.slots[invSel].k))invSel=-1;
+  const sel=invSel>=0?INV.slots[invSel]:null;
+  invD.textContent=sel?(sel.k==='microcell'?'Microcell selected: now click the torch to slot it in. Click it again to cancel.':'Macrocell selected. It cannot be slotted into anything yet.')
+    :n?'Point at an item to read about it. Click the torch or the peacemaker to hold it.':'Empty. Pick things up to carry them here.';
+  INV.slots.forEach((s,i)=>{const d=document.createElement('div');
+    if(!s){d.className='empty';d.addEventListener('click',()=>{if(invSel>=0){invSel=-1;paintInv()}});invG.append(d);return}
+    const o=INV.ownerOf(i),it=INV.slots[o],K=ITEM_KINDS[it.k];
+    if(s.part!==undefined)d.innerHTML=`<span>${K.name}</span><small>2nd slot</small>`;
+    else d.innerHTML=K.icon+`<span>${K.name}</span>`+(it.k==='ftorch'?`<small>${it.cell?'cell '+pctOf(it.cell):'no cell'}${it.eq?' · equipped':''}</small>`:it.k==='revolver'?`<small>${it.eq?'equipped':'no bullets'}</small>`:it.ch!==undefined?`<small>${pctOf(it)}</small>`:'');
+    if(s.part!==undefined)d.classList.add('part');
+    if(o===invSel)d.classList.add('sel');if((it.k==='ftorch'||it.k==='revolver')&&it.eq)d.classList.add('eq');
+    d.title=K.desc;
+    d.addEventListener('mouseenter',()=>{if(invSel<0)invD.textContent=`${K.name}: ${K.desc}`});
+    d.addEventListener('click',()=>tileClick(o));invG.append(d)});
+  paintTorch()}
+function paintTorch(){                                                    // the torch's detail: its microcell, click it to take it back
+  const t=INV.torch();invT.style.display=t?'block':'none';if(!t)return;const c=t.cell;
+  invT.innerHTML=`<b>Fusion torch</b> · ${t.eq?'equipped':'not equipped'}${t.eq&&c?' · light '+(t.on?'on':'off'):''}<br>microcell: `+
+    (c?`<button type="button" id="invCell">${pctOf(c)} · take back</button>`:'none · click a microcell, then the torch');
+  const b=$i('invCell');if(b)b.addEventListener('click',()=>{if(INV.free()<1){toast('Inventory full');return}
+    INV.add(t.cell);t.cell=null;t.on=false;toast('Microcell taken back');paintInv()})}
+function tileClick(i){
+  const it=INV.slots[i],K=ITEM_KINDS[it.k],sel=invSel>=0?INV.slots[invSel]:null;
+  if(it.k==='ftorch'){
+    if(sel&&invSel!==i){
+      if(sel.k==='macrocell'){toast("A macrocell can't be slotted into the torch yet");invSel=-1;paintInv();return}
+      if(sel.k==='microcell'){if(it.cell){toast('The torch already holds a microcell: take it back first');invSel=-1;paintInv();return}
+        it.cell=INV.removeAt(invSel);invSel=-1;toast(`Microcell slotted (${pctOf(it.cell)})`);paintInv();return}}
+    it.eq=!it.eq;if(!it.eq)it.on=false;else INV.hold(it);invSel=-1;       // no cell chosen: click equips (putting anything else away), click again puts it away
+    toast(it.eq?`Fusion torch equipped: ${TOUCH?'the Torch button':'F'} turns the light on and off`:'Fusion torch put away');paintInv();return}
+  if(it.k==='revolver'){it.eq=!it.eq;if(it.eq){INV.hold(it);HELD.raiseNow()}invSel=-1;
+    toast(it.eq?`Peacemaker equipped: ${TOUCH?'the Aim and Fire buttons':'click fires, hold right-click to aim'}${TOUCH?'':' · H lowers it'}`:'Peacemaker put away');paintInv();return}
+  if(it.k==='microcell'||it.k==='macrocell'){invSel=invSel===i?-1:i;paintInv();return}
+  invSel=-1;paintInv();invD.textContent=`${K.name}: ${K.desc}`}
+function paintBox(){
+  jbL.innerHTML='';$i('jbN').textContent=BOX.items.length?`${BOX.items.length} item${BOX.items.length>1?'s':''}`:'empty';
+  if(!BOX.items.length){const e=document.createElement('div');e.className='jbEmpty';e.textContent='Empty.';jbL.append(e)}
+  BOX.items.forEach((it,i)=>{const K=ITEM_KINDS[it.k],d=document.createElement('div');d.className='jbRow';
+    d.innerHTML=K.icon+`<span><b>${K.name}</b>${sizeOf(it)>1?` <i>${sizeOf(it)} slots</i>`:''}<br><small>${K.desc}</small></span>`;
+    d.addEventListener('click',()=>takeFromBox(i));jbL.append(d)});
+  $i('jbAll').disabled=!BOX.items.length}
+function takeFromBox(i){const it=BOX.items[i];if(!it)return;
+  if(!INV.unlocked){toast('You have nothing to carry it in: find the rucksack');return}
+  if(!INV.add(it)){toast(sizeOf(it)>1&&INV.free()>0?`Inventory full: it needs ${sizeOf(it)} free slots`:'Inventory full');return}   // it stays in the box
+  BOX.items.splice(i,1);toast(`Taken: ${ITEM_KINDS[it.k].name}`);paintBox();paintInv()}
+function takeAllBox(){
+  if(!INV.unlocked){toast('You have nothing to carry it in: find the rucksack');return}
+  let n=0;for(let i=0;i<BOX.items.length;){if(INV.add(BOX.items[i])){BOX.items.splice(i,1);n++}else i++}
+  toast(!BOX.items.length?`Took everything (${n})`:n?`Took ${n}: the rest does not fit`:'Inventory full');paintBox();paintInv()}
+$i('jbAll').addEventListener('click',takeAllBox);
+function freeMouse(){if(wdbgOn)closeDbg();if(document.pointerLockElement)document.exitPointerLock()}   // like the debug menu
 function openInv(){
   if(!INV.unlocked){toast('Find a rucksack first');return}
-  if(wdbgOn)closeDbg();invOn=true;invEl.classList.add('on');paintInv();
-  if(document.pointerLockElement)document.exitPointerLock();          // frees the mouse, like the debug menu
-}
+  freeMouse();invOn=invVis=true;invEl.classList.add('on');paintInv()}
+function openBox(){                                                        // the job box panel, with the inventory beside it
+  freeMouse();invOn=boxOn=true;jbEl.classList.add('on');paintBox();
+  if(INV.unlocked){invVis=true;invEl.classList.add('on');paintInv()}}
 function closeInv(relockNow){
-  invOn=false;invEl.classList.remove('on');
+  invOn=invVis=boxOn=false;invSel=-1;invEl.classList.remove('on');jbEl.classList.remove('on');
   if(relockNow&&!TOUCH&&started&&!paused){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}   // else: click the scene to look again
 }
 function toggleInv(){if(invOn)closeInv(true);else openInv()}
-document.getElementById('invX').addEventListener('click',()=>closeInv(false));
+$i('invX').addEventListener('click',()=>closeInv(false));$i('jbX').addEventListener('click',()=>closeInv(false));
 /* ---------- shelter furniture: two small tables (a compass on one, a record player on the other) inside,
    and two very large speakers outside. Same style as the shelter: black faces, amber edges. Solid; they stay on the sand. */
 const HOMEPOS=(f,s)=>({x:SPAWN.x+DOME.dn[0]*f+DOME.du[0]*s,z:SPAWN.z+DOME.dn[2]*f+DOME.du[2]*s});   // f: toward the door · s: to its right
 const FACE=Math.atan2(DOME.dn[0],DOME.dn[2]);                       // turned to face the doorway
+/* ---------- the stairwell and the maze below it ----------
+   A rock hatch near the shelter; its doorway leads down a long stair into a small maze that lives in its own
+   space (its own scene, drawn instead of the world while you are down there). Nothing here touches the
+   heightmap: the hatch and its apron are solid for the moving sand, so the doorway is never buried.
+   Coordinates: s runs in through the doorway and down the stairs, t across it, y up (world metres).      */
+const MAZE=(()=>{
+  const hn=Math.hypot(DOME.dn[0],DOME.dn[2]),nx=DOME.dn[0]/hn,nz=DOME.dn[2]/hn;   // the hatch faces the way the shelter's doorway does
+  const ax=-nx,az=-nz,rx=-az,rz=ax;                                  // a: in through the doorway · r: across it
+  const TW=1,TH=3,DH=2.6,LAND=1,TR=.3,RI=.2,DEP=22,NS=Math.round(DEP/RI),SB=LAND+NS*TR,VS=.5,LL=8;   // half width, tunnel height, door height, top landing, tread, rise, depth, steps, stair end, voxel, landing voxels
+  const HW=2.9,HD=6.9,HT=3.9;                                        // the hatch: half width, depth, height
+  // where: beside the shelter, on the flattest spot of a few (the apron and doorway must sit on bare sand)
+  let O=null,best=1e9;
+  for(const f of[-4,0,4,8])for(const sd of[-30,-26,-22,22,26,30]){
+    const c=HOMEPOS(f,sd),pt=(s,t)=>Hbase(c.x+ax*s+rx*t,c.z+az*s+rz*t);let lo=1e9,hi=-1e9;
+    for(let s=-4.5;s<=HD;s+=.5)for(let t=-HW;t<=HW;t+=.5){const h=pt(s,t);lo=Math.min(lo,h);hi=Math.max(hi,h)}
+    if(hi-lo<best){best=hi-lo;O={x:c.x,z:c.z,f,sd}}}
+  const P=(s,t)=>({x:O.x+ax*s+rx*t,z:O.z+az*s+rz*t});
+  const toST=(x,z)=>{const dx=x-O.x,dz=z-O.z;return[dx*ax+dz*az,dx*rx+dz*rz]};
+  let y0=-1e9;for(let s=-4.5;s<=1.5;s+=.25)for(let t=-2.6;t<=2.6;t+=.25){const p=P(s,t);y0=Math.max(y0,Hbase(p.x,p.z))}y0+=.12;   // the sill: on the highest sand of the apron
+  const y1=y0-DEP;
+  const W=(s,t,y)=>[O.x+ax*s+rx*t,y,O.z+az*s+rz*t];
+  const nrmST=(ns,nt)=>[ax*ns+rx*nt,0,az*ns+rz*nt];
+
+  // ---- materials: black faces lit only by the fusion torch (blue-green, dithered), amber edges where its light reaches
+  const MU={...DU,fuP:TL.fuP,fuK:TL.fuK,fuR:TL.fuR,full:{value:0}};
+  const faceMat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,uniforms:MU,
+    vertexShader:`varying vec3 vW,vN;void main(){vW=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+    fragmentShader:glslDither+glslFuse+`uniform float full;varying vec3 vW,vN;
+    void main(){vec3 N=normalize(vN);if(dot(N,cameraPosition-vW)<0.)N=-N;
+      vec3 a=abs(N);vec2 q=a.x>a.y&&a.x>a.z?vW.zy:a.y>a.z?vW.xz:vW.xy;
+      vec2 fw=fwidth(q);float fp=max(fw.x,fw.y);
+      float fq=fuK>.001?.3*fuL(vW,N):0.,fb=full*(.1+.32*abs(dot(N,normalize(vec3(.45,.8,.3))))),v=clamp(fq+fb,0.,1.);   // close walls don't burn out · fullbright: shaded by a fixed light
+      float o=ditherTone(v,thrW(q*3.,fp*2.4)),k1=fq/max(v,1e-3),tt=thrW(q*3.+vec2(13.7,5.3),fp*2.4);
+      float code=dOn<.5?(k1>.5?.2:1.):(tt<k1?.2:1.);
+      gl_FragColor=vec4(o*code,o,o,1.);}`});
+  const edgeMat=new THREE.ShaderMaterial({uniforms:MU,
+    vertexShader:`varying vec3 vW;void main(){vW=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+    fragmentShader:glslDither+glslFuse+`uniform float full;varying vec3 vW;
+    void main(){float v=clamp(fuK*fuA(vW)*1.6+full,0.,1.);float o=ditherTone(v,thrAt(mod(gl_FragCoord.xy,512.)));gl_FragColor=vec4(o,o,o,1.);}`});
+  const build=(pos,nor)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+    const f=new THREE.Mesh(g,faceMat),e=new THREE.LineSegments(new THREE.EdgesGeometry(g,20),edgeMat);f.frustumCulled=e.frustumCulled=false;return[f,e]};
+  // a quad from four (s,t,y) corners, with its normal given in s,t,y
+  const quad=(pos,nor,c,n)=>{const w=c.map(([s,t,y])=>W(s,t,y)),N=[ax*n[0]+rx*n[1],n[2],az*n[0]+rz*n[1]];
+    for(const i of[0,1,2,0,2,3]){pos.push(...w[i]);nor.push(...N)}};
+
+  // ---- the stairwell: a short landing inside the doorway, then the stairs, ending where the maze's own grid begins
+  const gS=s=>s<LAND?y0:Math.max(y1,y0-(s-LAND)*RI/TR);              // walking height (a smooth ramp over the nosings)
+  const cS=s=>s<LAND?y0+TH:Math.max(y1+TH,y0+TH-(s-LAND)*RI/TR);    // its ceiling
+  {const p=[],n=[];
+    quad(p,n,[[0,-TW,y0],[LAND,-TW,y0],[LAND,TW,y0],[0,TW,y0]],[0,0,1]);
+    for(let k=1;k<=NS;k++){const s0=LAND+(k-1)*TR,s1=s0+TR,yt=y0-k*RI,yp=yt+RI;
+      quad(p,n,[[s0,-TW,yt],[s1,-TW,yt],[s1,TW,yt],[s0,TW,yt]],[0,0,1]);                 // tread
+      quad(p,n,[[s0,-TW,yp],[s0,TW,yp],[s0,TW,yt],[s0,-TW,yt]],[-1,0,0]);                // riser
+      for(const sg of[-1,1]){const t=sg*TW,A=W(s0,t,yt),B=W(s1,t,yt),C=W(s1,t,cS(s1)),D=W(s0,t,cS(s0)),E=W(s0,t,yp),N=nrmST(0,-sg);   // the side wall beside this step,
+        for(const v of[C,D,E,C,E,A,C,A,B]){p.push(...v);n.push(...N)}}}                                                            // split where the steps meet, so no stray seams
+    for(const sg of[-1,1])quad(p,n,[[0,sg*TW,y0],[LAND,sg*TW,y0],[LAND,sg*TW,y0+TH],[0,sg*TW,y0+TH]],[0,-sg,0]);
+    quad(p,n,[[0,-TW,y0+TH],[LAND,-TW,y0+TH],[LAND,TW,y0+TH],[0,TW,y0+TH]],[0,0,-1]);
+    quad(p,n,[[LAND,-TW,y0+TH],[SB,-TW,y1+TH],[SB,TW,y1+TH],[LAND,TW,y0+TH]],[0,0,-1]);
+    quad(p,n,[[0,-TW,y0+DH],[0,TW,y0+DH],[0,TW,y0+TH],[0,-TW,y0+TH]],[1,0,0]);          // inside, above the doorway
+    var wellP=p,wellN=n}
+
+  // ---- the maze: a voxel grid (half-metre cells) holding the bottom landing, the corridors and the chamber
+  const ug=new THREE.Scene();
+  const[wellF,wellE]=build(wellP,wellN);ug.add(wellF,wellE);
+  const[wellF2,wellE2]=build(wellP,wellN);wellF2.renderOrder=wellE2.renderOrder=-5;scene.add(wellF2,wellE2);   // the same stairwell, seen from outside through the doorway
+  // the doorway's mask: drawn after the stairwell, before everything else, it keeps the sand and the hatch from covering it
+  const mg=new THREE.BufferGeometry();{const c=[[0,-TW,y0],[0,TW,y0],[0,TW,y0+DH],[0,-TW,y0+DH]].map(([s,t,y])=>W(s,t,y));
+    mg.setAttribute('position',new THREE.Float32BufferAttribute([0,1,2,0,2,3].flatMap(i=>c[i]),3))}
+  const mask=new THREE.Mesh(mg,new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide}));mask.renderOrder=-4;mask.frustumCulled=false;scene.add(mask);
+
+  let G=null,GA=0,GB=0,tB=0,hOf=[0,TH,3,6],mz=null,key='',info={};
+  function rng(seed){let a=(seed>>>0)||1;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+  function gen(){
+    const n=Math.max(3,Math.round(FX.mzSize)),cw=Math.max(4,Math.round(FX.mzCw/VS)),wh=FX.mzWh,p=2+cw,M=n*p+2,R=rng(Math.round(FX.mzSeed)*7919+13);
+    hOf=[0,TH,wh,Math.min(16,wh*2)];
+    GA=LL+M;GB=M;const j0=Math.floor(n/2);tB=-VS*(j0*p+2+Math.floor(cw/2));
+    G=new Uint8Array(GA*GB);const set=(a0,a1,b0,b1,v)=>{for(let a=a0;a<a1;a++)for(let b=b0;b<b1;b++)if(a>=0&&a<GA&&b>=0&&b<GB)G[a*GB+b]=v};
+    const lb0=Math.round((-TW-tB)/VS),lb1=Math.round((TW-tB)/VS);
+    set(0,LL+2,lb0,lb1,1);                                                // the bottom landing, through the maze's front wall
+    const cA=i=>LL+i*p+2,cB=j=>j*p+2;
+    // winding corridors: a depth-first walk from the entrance cell (few dead ends, long passages)
+    const seen=new Uint8Array(n*n),stack=[[0,j0]];seen[j0]=1;set(cA(0),cA(0)+cw,cB(j0),cB(j0)+cw,2);
+    while(stack.length){const[i,j]=stack[stack.length-1],nb=[];
+      for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const I=i+di,J=j+dj;if(I>=0&&I<n&&J>=0&&J<n&&!seen[I*n+J])nb.push([I,J,di,dj])}
+      if(!nb.length){stack.pop();continue}
+      const[I,J,di,dj]=nb[Math.floor(R()*nb.length)];seen[I*n+J]=1;stack.push([I,J]);
+      set(cA(I),cA(I)+cw,cB(J),cB(J)+cw,2);
+      if(di)set(cA(Math.max(i,I))-2,cA(Math.max(i,I)),cB(j),cB(j)+cw,2);else set(cA(i),cA(i)+cw,cB(Math.max(j,J))-2,cB(Math.max(j,J)),2)}
+    // one big empty chamber at the far end, with a higher roof
+    const k=Math.max(2,Math.round(n/3)),jc=Math.max(0,Math.min(n-k,Math.floor(R()*(n-k+1))));
+    set(cA(n-k),cA(n-1)+cw,cB(jc),cB(jc+k-1)+cw,3);
+    // faces: floor and ceiling of every open voxel, a wall where it meets rock, a step where a roof rises
+    const p0=[],n0=[];
+    const h=(a,b)=>a<0?(Math.abs(tB+(b+.5)*VS)<TW?TH:-1):(a>=GA||b<0||b>=GB||!G[a*GB+b])?-1:hOf[G[a*GB+b]];   // -1: rock · before the grid: the stairwell
+    for(let a=0;a<GA;a++)for(let b=0;b<GB;b++){const c=G[a*GB+b];if(!c)continue;const hc=hOf[c],s0=SB+a*VS,s1=s0+VS,t0=tB+b*VS,t1=t0+VS;
+      quad(p0,n0,[[s0,t0,y1],[s1,t0,y1],[s1,t1,y1],[s0,t1,y1]],[0,0,1]);
+      quad(p0,n0,[[s0,t0,y1+hc],[s1,t0,y1+hc],[s1,t1,y1+hc],[s0,t1,y1+hc]],[0,0,-1]);
+      for(const[da,db]of[[-1,0],[1,0],[0,-1],[0,1]]){const hn=h(a+da,b+db);if(hn>=hc)continue;const lo=hn<0?0:hn;
+        const c4=da<0?[[s0,t0],[s0,t1]]:da>0?[[s1,t1],[s1,t0]]:db<0?[[s1,t0],[s0,t0]]:[[s0,t1],[s1,t1]];
+        quad(p0,n0,[[...c4[0],y1+lo],[...c4[1],y1+lo],[...c4[1],y1+hc],[...c4[0],y1+hc]],[-da,-db,0])}}
+    if(mz){ug.remove(mz[0],mz[1]);mz[0].geometry.dispose();mz[1].geometry.dispose()}
+    mz=build(p0,n0);ug.add(mz[0],mz[1]);
+    info={cells:n,chamber:k,voxels:GA+'x'+GB,tris:p0.length/9,chamberAt:[SB+(cA(n-k)+(cA(n-1)+cw-cA(n-k))/2)*VS,tB+(cB(jc)+(cB(jc+k-1)+cw-cB(jc))/2)*VS]};
+  }
+  // ---- the hatch: rough rock blocks round a doorway, a roof slab, and a stone apron the sand can't cover
+  const hatch=new THREE.Group();scene.add(hatch);
+  {const line=new THREE.LineBasicMaterial({color:AMB}),R=rng(4242);
+    const jit=(x,y,z)=>{const k=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453;return(k-Math.floor(k)-.5)*.16};
+    const block=(s0,s1,t0,t1,yA,yB)=>{const g=new THREE.BoxGeometry(s1-s0,yB-yA,t1-t0),a=g.attributes.position;
+      g.translate((s0+s1)/2,(yA+yB)/2,(t0+t1)/2);
+      for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),j=jit(Math.round(x*50),Math.round(y*50),Math.round(z*50));
+        const onDoor=Math.abs(z)<=TW+.01&&x<.7;            // keep the doorway's own faces straight
+        a.setXYZ(i,x+(onDoor?0:j),y+(y>yA+.01&&y<yB-.01?j*.6:0),z+(onDoor?0:jit(z*31,x*17,y*7)))}
+      g.computeVertexNormals();
+      // local s,t,y -> world
+      const m=new THREE.Matrix4().set(ax,0,rx,O.x, 0,1,0,y0, az,0,rz,O.z, 0,0,0,1);g.applyMatrix4(m);
+      hatch.add(new THREE.Mesh(g,frameMat),new THREE.LineSegments(new THREE.EdgesGeometry(g,25),line))};
+    for(const sg of[-1,1]){const tA=sg<0?-HW:TW,tB2=sg<0?-TW:HW;        // the jambs: three courses of rough stone
+      block(0,HD*.55,tA,tB2,-2,.7);block(HD*.55,HD,tA,tB2,-2,.9);
+      block(.05,HD*.6,tA,tB2,.7,2.1);block(HD*.6,HD,tA,tB2,.9,2.2);
+      block(0,HD,tA,tB2,2.1,3.4)}
+    block(0,.75,-TW,TW,DH,3.4);                                   // the lintel
+    block(HD-.7,HD,-TW,TW,-.8,3.4);                               // the back
+    block(-.35,HD+.3,-HW-.3,HW+.3,3.4,HT);                        // the roof slab
+    block(-4.2,0,-2.4,2.4,-1.4,0);                                // the apron, flush with the sill
+    block(-4.2,-2.1,-2.9,-2.4,-1.4,.05);block(-4.2,-2.1,2.4,2.9,-1.4,.05)}   // its kerbs
+  // sand and hatch: what the moving dunes treat as solid rock (the hatch, its apron and a margin round both)
+  // (the sand grid is 6 m coarse: the margin keeps every grid point whose cell touches the hatch at rest, so none blends onto it)
+  function block(x,z){const[s,t]=toST(x,z);return s>-4.2-6.5&&s<HD+6.5&&Math.abs(t)<HW+6.5?y0+HT:-Infinity}
+  let sk='',pts=[];
+  function keepClear(){if(!Number.isFinite(SAND.ox))return;const k=SAND.ox+','+SAND.oz,N=SAND.N;
+    if(k!==sk){sk=k;pts=[];for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(block(SAND.ox+i*SAND.res,SAND.oz+j*SAND.res)>-1e8)pts.push(j*N+i)}
+    let ch=false;for(const i of pts)if(SAND.d[i]!==0){SAND.d[i]=0;ch=true}
+    if(ch){sandTex.needsUpdate=true;heightmap.invalidate(O.x-30,O.z-30,O.x+30,O.z+30)}}
+  // ---- you: above ground the hatch is solid except its doorway, which takes you down; below, the stairwell and the grid
+  let on=false,ls=-99,lt=0,warnT=0;
+  const free=(s,t)=>{if(s<SB)return Math.abs(t)<TW;const a=Math.floor((s-SB)/VS),b=Math.floor((t-tB)/VS);return a>=0&&a<GA&&b>=0&&b<GB&&G[a*GB+b]>0};
+  const R_=.3,clear=(s,t)=>free(s-R_,t-R_)&&free(s+R_,t-R_)&&free(s-R_,t+R_)&&free(s+R_,t+R_);
+  const cell=(s,t)=>{const a=Math.floor((s-SB)/VS),b=Math.floor((t-tB)/VS);return a>=0&&a<GA&&b>=0&&b<GB?G[a*GB+b]:0};
+  function place(s,t){const p=P(s,t);st.x=p.x;st.z=p.z;ls=s;lt=t}
+  function setOn(v){if(on===v)return;on=v;wellF2.visible=wellE2.visible=mask.visible=!on}
+  function ground(){if(!on){const[s,t]=toST(st.x,st.z),g=Math.max(H(st.x,st.z),PROPS.stand(st.x,st.z,feet));return s>-4.2&&s<0&&Math.abs(t)<2.9?Math.max(g,y0):g}
+    const[s]=toST(st.x,st.z);return s<SB?gS(s):y1}
+  function ceil(){const[s,t]=toST(st.x,st.z);return s<SB?cS(s):y1+hOf[cell(s,t)||2]}
+  function collide(){
+    let[s,t]=toST(st.x,st.z);
+    if(on){
+      if(!clear(s,t)){if(clear(s,lt))t=lt;else if(clear(ls,t))s=ls;else{s=ls;t=lt}place(s,t)}
+      if(s<0){setOn(false)}                                            // back out through the doorway
+      ls=s;lt=t;return}
+    const inBox=s>-R_&&s<HD+R_&&Math.abs(t)<HW+.3+R_&&feet<y0+HT;
+    if(inBox){
+      const lane=Math.abs(t)<TW-R_;
+      if(lane&&ls<=.05&&!(ls<-50)){                                    // coming in through the doorway
+        if(held||fly.on){s=Math.min(s,-.01);place(s,t);
+          if(performance.now()-warnT>2500){warnT=performance.now();toast(held?'The glider won\u2019t fit down the stairs: put it down first':'Land first')}}
+        else if(s>0){setOn(true);vy=0;onGround=true}}
+      else{                                                            // the rock: out by the shortest way
+        const pf=s+R_,pb=HD+R_-s,ps=HW+.3+R_-Math.abs(t),m=Math.min(pf,pb,ps);
+        if(m===pf)s=-R_;else if(m===pb)s=HD+R_;else t=Math.sign(t||1)*(HW+.3+R_);place(s,t)}}
+    ls=s;lt=t}
+  key=[FX.mzSeed,FX.mzSize,FX.mzCw,FX.mzWh].join();gen();
+  return{get on(){return on},ug,y0,y1,O,toST,P,block,ground,ceil,collide,get info(){return info},hatch,
+    get depth(){return on?Math.max(0,y0-feet):0},
+    get quiet(){return on?Math.max(0,1-Math.max(0,y0-feet)/3):1},          // the world's sounds fade out over the first 3 m down
+    // the door, from the stairs: worth drawing the world behind it?
+    lookOut(){const[s]=toST(st.x,st.z);return on&&s<14},
+    update(){const k=[FX.mzSeed,FX.mzSize,FX.mzCw,FX.mzWh].join();
+      if(k!==key){key=k;gen();if(on){const[s,t]=toST(st.x,st.z);if(s>=SB&&!clear(s,t)){place(SB-1,0);feet=gS(SB-1)}}}
+      keepClear();MU.full.value=FX.mzFull?1:0;
+      if(on){const c=ceil();if(feet+2.15>c){feet=c-2.15;if(vy>0)vy=0}}},
+    // a saved game: back down where you were (or at the foot of the stairs, if the maze has changed since)
+    load(v){if(!v){setOn(false);ls=-99;return}
+      setOn(true);let[s,t]=toST(st.x,st.z);if(s<0||!clear(s,t)){s=SB-1;t=0}place(s,t);feet=s<SB?gS(s):y1;vy=0;onGround=true},
+    // where the stairs begin and the chamber is (for testing)
+    goDoor(){setOn(false);place(-3,0);st.yaw=Math.atan2(-ax,-az);feet=ground()},
+    goChamber(){const c=info.chamberAt;setOn(true);place(c[0],c[1]);feet=y1;vy=0;onGround=true},
+    clearSand(){if(!Number.isFinite(SAND.ox))return;const N=SAND.N;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=SAND.ox+i*SAND.res,z=SAND.oz+j*SAND.res;if(block(x,z)>-1e8)SAND.d[j*N+i]=0}},
+    // post pass while below: black and amber, no outlines (it is totally dark), no haze or dust
+    postIn(){const u=pMat.uniforms;this._s=[u.olOn.value,u.hz.value,u.dustK.value,u.bg.value.clone(),u.ink.value.clone()];
+      u.olOn.value=0;u.hz.value=0;u.dustK.value=0;u.bg.value.setRGB(0,0,0);u.ink.value.copy(AMB)},
+    postOut(){const u=pMat.uniforms,s=this._s;u.olOn.value=s[0];u.hz.value=s[1];u.dustK.value=s[2];u.bg.value.copy(s[3]);u.ink.value.copy(s[4])},
+    surfaceParts(v){wellF2.visible=wellE2.visible=mask.visible=v}};
+})();
 const PROPS=(()=>{
   const list=[],line=new THREE.LineBasicMaterial({color:AMB});
   const piece=(g,geo,x,y,z,rx=0,ry=0,rz=0)=>{if(rx||ry||rz)geo.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz)));geo.translate(x,y,z);
@@ -3031,6 +3369,17 @@ const PROPS=(()=>{
     piece(g,new THREE.BoxGeometry(.03,.02,.04),.085,.8,.1,0,.35,0);                         // headshell
     for(const x of[.15,.2])piece(g,new THREE.CylinderGeometry(.012,.012,.012,10),x,.766,.15,Math.PI/2,0,0);   // knobs
     return g}
+  // a low platform with a step, and a bedroll laid out on it (the platform's top is .4 m, the step's .2 m; local z is its long way)
+  function bedroll(){const g=new THREE.Group();
+    piece(g,new THREE.BoxGeometry(1.2,.8,2.4),0,0,0);                                       // the platform, sunk into the floor
+    piece(g,new THREE.BoxGeometry(1.2,.6,.55),0,-.1,1.475);                                 // its step
+    for(const z of[-.85,-.3,.25,.8])piece(g,new THREE.BoxGeometry(1.2,.02,.05),0,.405,z);   // boards across the top
+    piece(g,new THREE.BoxGeometry(.8,.07,1.45),0,.435,-.28);                                // the laid-out bedroll
+    piece(g,new THREE.BoxGeometry(.5,.1,.3),0,.52,-.82);                                    // pillow end
+    for(const z of[.18,.3])piece(g,new THREE.BoxGeometry(.82,.08,.035),0,.44,z);            // folded blanket edge
+    piece(g,new THREE.CylinderGeometry(.13,.13,.8,12),0,.53,.82,0,0,Math.PI/2);             // the rolled bedroll at its foot
+    for(const x of[-.22,.22])piece(g,new THREE.CylinderGeometry(.137,.137,.03,12),x,.53,.82,0,0,Math.PI/2);   // its straps
+    return g}
   function speaker(){const g=new THREE.Group(),W=2.3,Hh=4.6,Dd=1.7,fz=Dd/2+.01;
     piece(g,new THREE.BoxGeometry(W,Hh,Dd),0,Hh/2+.15,0);                                   // cabinet
     piece(g,new THREE.BoxGeometry(W+.12,.15,Dd+.12),0,.075,0);                              // plinth
@@ -3041,13 +3390,19 @@ const PROPS=(()=>{
     return g}
   function add(make,x,z,yaw,hw,hd,top,sc=1){const g=make();g.scale.setScalar(sc);g.rotation.y=yaw;g.position.set(x,H(x,z),z);scene.add(g);
     const o={g,x,z,c:Math.cos(yaw),s:Math.sin(yaw),hw,hd,top,kind:make.name};list.push(o);return o}
-  const tc=HOMEPOS(2.4,-2.2),tr=HOMEPOS(-.6,-4.6),dr=DOME.door;
+  const tc=HOMEPOS(2.4,-2.2),tr=HOMEPOS(6.5,-4),dr=DOME.door;   // the record player: out to the left, near the doorway
   add(table,tc.x,tc.z,FACE,.35,.25,.66);
-  add(recordPlayer,tr.x,tr.z,FACE+Math.PI/2,.35,.25,.82);
+  add(recordPlayer,tr.x,tr.z,FACE+Math.PI/2,.35*1.35,.25*1.35,.82*1.35,1.35);   // a little bigger (x1.35)
+  {const bp=HOMEPOS(-5.4,-3.4),o=add(bedroll,bp.x,bp.z,FACE,.6,1.2,.4);o.stand=true;                  // solid, and you can walk up onto it
+   const st_={g:o.g,x:bp.x+o.s*1.475,z:bp.z+o.c*1.475,c:o.c,s:o.s,hw:.6,hd:.275,top:.2,kind:'bedroll',stand:true,aux:true};list.push(st_)}   // the step
   for(const side of[-1,1]){const x=dr.x+DOME.dn[0]*6+DOME.du[0]*side*8.5,z=dr.z+DOME.dn[2]*6+DOME.du[2]*side*8.5;
     add(speaker,x,z,FACE-side*.22,1.15*1.5,.85*1.5,4.75*1.5,1.5)}                     // about 7 m tall                                          // turned a little toward the doorway
   return{list,compassSpot:{x:tc.x,z:tc.z,lift:.66},
-    update(){for(const o of list)o.g.position.y=H(o.x,o.z)},
+    adopt(g,x,z,yaw,hw,hd,top,kind){const o={g,x,z,c:Math.cos(yaw),s:Math.sin(yaw),hw,hd,top,kind};list.push(o);return o},   // an existing model that is solid too
+    update(){for(const o of list)if(!o.aux)o.g.position.y=H(o.x,o.z)},
+    // the height you stand at on a platform or step (-Infinity when you are not over one, or are too low to have stepped up)
+    stand(x,z,fy){let b=-Infinity;for(const o of list){if(!o.stand)continue;const dx=x-o.x,dz=z-o.z,lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c;
+      if(Math.abs(lx)<o.hw&&Math.abs(lz)<o.hd){const t=o.g.position.y+o.top;if(fy>=t-.3&&t>b)b=t}}return b},
     // solid: you walk round them (or jump onto the low ones)
     collide(){const r=.32;for(const o of list){if(feet>o.g.position.y+o.top-.3)continue;
       const dx=st.x-o.x,dz=st.z-o.z,lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c,px=o.hw+r-Math.abs(lx),pz=o.hd+r-Math.abs(lz);
@@ -3084,6 +3439,7 @@ const MUSIC=(()=>{
       let k=0;const ey=feet+1.6;
       for(const o of PROPS.list)if(o.kind==='speaker'){const d=Math.hypot(st.x-o.x,ey-(o.g.position.y+3.5),st.z-o.z);k+=1/(1+(d/9)**2)}
       if(domeIn&&DOME.inside(st.x,feet+1,st.z))k*=.35;                       // the glass muffles it
+      k*=MAZE.quiet;                                                         // and the rock, underground
       const want=VOL.songOn===false?0:Math.min(1,k)*VOL.song;
       cur+=(want-cur)*Math.min(1,dt*4);
       if(gain){gain.gain.value=cur;a.volume=1}else a.volume=Math.max(0,Math.min(1,muted?0:cur))}};
@@ -3100,6 +3456,8 @@ const ITEMS=(()=>{
     compass:()=>add('compass',CS.x+D.du[0]*.12,CS.z+D.du[2]*.12,FACE+.5,'compass',CS.lift)};   // on the small table
   const home=()=>{for(const k in HOME)HOME[k]()};
   home();
+  const JP=HOMEPOS(-3.4,3.4),jb=add('jobbox',JP.x,JP.z,FACE-.45,'jobbox');jb.g.scale.setScalar(3);   // three times its first size       // the job box: behind you to the right, front toward you
+  PROPS.adopt(jb.g,JP.x,JP.z,FACE-.45,.44*3,.24*3,.55*3,'jobbox');
   // what is under a screen point (0,0 = the crosshair), within reach
   function at(nx,ny){if(!list.length)return null;v2.set(nx,ny);ray.setFromCamera(v2,cam);ray.far=REACH+.6;
     const meshes=[];for(const it of list)it.g.traverse(o=>{if(o.isMesh)meshes.push(o)});
@@ -3107,33 +3465,504 @@ const ITEMS=(()=>{
     return h&&h.distance<=REACH+.4&&Math.hypot(h.point.x-st.x,h.point.z-st.z)<=REACH?h.object.userData.item:null}
   function take(it){
     const K=ITEM_KINDS[it.kind];
+    if(K.fixed){openBox();return true}                                 // the job box: opens its panel
     if(K.unlocks){INV.unlocked=true;remove(it);toast(TOUCH?'Rucksack: the bag button opens it':'Rucksack: press Q to open it');return true}
     if(!INV.unlocked){toast('You have nothing to carry it in');return false}
-    const i=INV.slots.indexOf(null);
-    if(i<0){toast('Inventory full');return false}                   // it stays where it is
-    INV.slots[i]=it.kind;remove(it);toast(`Picked up: ${K.name}`);if(invOn)paintInv();return true}
+    if(!INV.add(mkItem(it.kind))){toast('Inventory full');return false}   // it stays where it is
+    remove(it);toast(`Picked up: ${K.name}`);if(invOn)paintInv();return true}
+  // the fusion torch's light: one point light at your chest, fading in and out; it needs a microcell and to be equipped and on
+  let fuCur=0,fuT=performance.now();
+  function updateFuse(){
+    const now=performance.now(),dt=Math.min(.1,(now-fuT)/1000);fuT=now;
+    const want=FX.fuOn&&INV.lit()?FX.fuK:0;fuCur+=(want-fuCur)*Math.min(1,dt*12);if(Math.abs(want-fuCur)<.003)fuCur=want;
+    TL.fuK.value=fuCur;TL.fuR.value=FX.fuR;TL.fuP.value.set(st.x,feet+1.3,st.z)}
+  function toggleTorch(){                                              // F
+    const t=INV.torch();
+    if(!t){toast(INV.unlocked?'You have no fusion torch':'You have no torch');return}
+    if(!t.eq){toast('Equip the fusion torch first: click it in the inventory (Q)');return}
+    if(!t.cell||t.cell.ch<=0){toast('The torch needs a microcell');return}
+    t.on=!t.on;if(invVis)paintInv()}
   return{list,ITEM_KINDS,
     get aim(){return aim},
     update(){
       for(const it of list)it.g.position.y=H(it.x,it.z)+(it.lift||0);   // stays on the sand (or its table) as the sand moves
-      aim=started&&!paused&&!invOn&&!inspOn&&!held?at(0,0):null;
-      pickEl.textContent=TOUCH?'Pick up · tap it':'Pick up · click';
+      updateFuse();
+      aim=started&&!paused&&!invOn&&!inspOn&&!held&&!MAZE.on?at(0,0):null;
+      pickEl.textContent=(aim&&ITEM_KINDS[aim.kind].fixed?'Open':'Pick up')+(TOUCH?' · tap it':' · click');
       pickEl.classList.toggle('on',!!aim)},
     pickAimed(){if(aim)return take(aim);return false},
     // touch: a quick tap on an item picks it up
-    pickAtScreen(x,y){if(paused||invOn||inspOn)return false;const it=at(x/innerWidth*2-1,-(y/innerHeight)*2+1);return it?take(it):false},
+    pickAtScreen(x,y){if(paused||invOn||inspOn||MAZE.on)return false;const it=at(x/innerWidth*2-1,-(y/innerHeight)*2+1);return it?take(it):false},
     spawnTest(n=1){const out=[];for(let k=0;k<n;k++){const a=st.yaw+(k-(n-1)/2)*.35;out.push(add('test',st.x-Math.sin(a)*1.6,st.z-Math.cos(a)*1.6,0))}return out.map(o=>o.id)},
-    save(){return{v:2,unlocked:INV.unlocked,slots:INV.slots.slice(),world:list.map(it=>({id:it.id,kind:it.kind,x:it.x,z:it.z,yaw:it.yaw,lift:it.lift||0}))}},
+    save(){return{v:4,unlocked:INV.unlocked,slots:JSON.parse(JSON.stringify(INV.slots)),box:JSON.parse(JSON.stringify(BOX.items)),
+      world:list.filter(it=>!ITEM_KINDS[it.kind].fixed).map(it=>({id:it.id,kind:it.kind,x:it.x,z:it.z,yaw:it.yaw,lift:it.lift||0}))}},
     load(sv){
-      while(list.length)remove(list[0]);
-      if(!sv){INV.unlocked=false;INV.slots=Array(9).fill(null);home()}
-      else{INV.unlocked=!!sv.unlocked;INV.slots=Array.from({length:9},(_,i)=>sv.slots&&sv.slots[i]&&ITEM_KINDS[sv.slots[i]]?sv.slots[i]:null);
-        for(const w of sv.world||[])if(ITEM_KINDS[w.kind])add(w.kind,w.x,w.z,w.yaw,w.id,w.lift||0);
-        if(!(sv.v>=2))for(const k in HOME)if(k!=='rucksack'&&!INV.slots.includes(k)&&!list.some(i=>i.kind===k))HOME[k]()}   // saves from before the compass: it is on its table
-      if(invOn)paintInv()},
+      for(const it of list.slice())if(!ITEM_KINDS[it.kind].fixed)remove(it);
+      if(!sv){INV.unlocked=false;INV.set(null);BOX.items=boxDefaults();home()}
+      else{INV.unlocked=!!sv.unlocked;INV.set(sv.slots);
+        for(const w of sv.world||[])if(ITEM_KINDS[w.kind]&&!ITEM_KINDS[w.kind].fixed)add(w.kind,w.x,w.z,w.yaw,w.id,w.lift||0);
+        if(!(sv.v>=2))for(const k in HOME)if(k!=='rucksack'&&!INV.has(k)&&!list.some(i=>i.kind===k))HOME[k]();   // saves from before the compass
+        BOX.items=Array.isArray(sv.box)?sv.box.map(normItem).filter(Boolean):boxDefaults();
+        if(!(sv.v>=4)&&!INV.has('revolver')&&!BOX.items.some(i=>i.k==='revolver'))BOX.items.push(mkItem('revolver'))}   // saves from before the revolver: it is in the job box                    // saves from before the job box: it starts full
+      invSel=-1;paintInv();paintBox()},
+    toggleTorch,box:BOX,openBox,
     take};
 })();
 
+/* ---------- the held item: a gloved hand with the peacemaker, bottom right. Drawn on its own layer on top of the world (own camera,
+   own field of view, depth cleared first, so it never pokes into a wall) into the same low-res target, so it shares the pixel
+   size and dithering. Lit by the sun, moons and your torch; underground only by the torch. ---------- */
+const HELD=(()=>{
+  const scene=new THREE.Scene(),gcam=new THREE.PerspectiveCamera(46,1,.1,12000);scene.add(gcam);
+  const TU=tMat.uniforms,UG={value:0};
+  const SQ='gl_Position.z=gl_Position.w*(-1.+(gl_Position.z/gl_Position.w+1.)*.004);';   // the gun always sits in front, yet the world's depth stays for the outlines and haze
+  const mat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,
+    uniforms:{...DU,...TL,L:TU.L,Li:TU.Li,L2:TU.L2,Li2:TU.Li2,fill:TU.fill,ug:UG},
+    vertexShader:`varying vec3 vW,vN,vL,vK;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;vL=position;vK=normal;gl_Position=projectionMatrix*viewMatrix*w;`+SQ+`}`,
+    fragmentShader:glslDither+glslTorch+`uniform vec3 L,L2;uniform float Li,Li2,fill,ug;varying vec3 vW,vN,vL,vK;
+    void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
+      vec3 a=abs(vK);vec2 q=a.x>a.y&&a.x>a.z?vL.zy:a.y>a.z?vL.xz:vL.xy;     // the pattern sticks to the gun, so it does not swim as you move
+      vec2 fw=fwidth(q);float fp=max(fw.x,fw.y),sk=1.-ug;
+      float tq0=.8*torchL(vW,N),fq=fuK>.001?.6*fuL(vW,N):0.,v=clamp(sk*(fill*.12+.42*max(dot(N,L),0.)*Li+.25*max(dot(N,L2),0.)*Li2)+tq0+fq,0.,1.);
+      float o=ditherTone(v,thrW(q*3.,fp*2.4)),k0=tq0/max(v,1e-3),k1=fq/max(v,1e-3),tt=thrW(q*3.+vec2(13.7,5.3),fp*2.4);
+      k0=k0<.03?0.:k0;k1=k1<.03?0.:k1;
+      float code=dOn<.5?(k0>.5?0.:k1>.5?.2:1.):(tt<k0?0.:tt<k0+k1?.2:1.);
+      gl_FragColor=vec4(o*code,o,o,1.);}`});
+  const lineMat=new THREE.ShaderMaterial({uniforms:{...DU,...TL,ug:UG},
+    vertexShader:`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;`+SQ+`}`,
+    fragmentShader:glslDither+glslFuse+`uniform float ug;varying vec3 vW;       // amber edges; underground only where the torch reaches
+    void main(){float v=ug>.5?clamp(fuK*fuA(vW)*1.6,0.,1.):1.;float o=v>.99?1.:ditherTone(v,thrAt(mod(gl_FragCoord.xy,512.)));gl_FragColor=vec4(o,o*.59,o*.12,1.);}`});
+  // gl_FragColor above is amber (1,.59,.12): red over green reads as the amber ink in the post pass
+  const piece=(parent,geo,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const g=new THREE.Group();g.position.set(x,y,z);g.rotation.set(rx,ry,rz);
+    g.add(new THREE.Mesh(geo,mat),new THREE.LineSegments(new THREE.EdgesGeometry(geo,22),lineMat));parent.add(g);return g};
+  const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+  const root=new THREE.Group();gcam.add(root);
+  const gun=new THREE.Group();root.add(gun);                              // the origin is the middle of the grip; the barrel points down -z
+  // frame, cylinder, barrel, sights
+  piece(gun,B(.05,.09,.14),0,.035,0);                                     // frame
+  piece(gun,B(.03,.014,.1),0,.092,-.095);                                 // top strap over the cylinder
+  const cyl=new THREE.Group();cyl.position.set(0,.045,-.105);gun.add(cyl);
+  {const cg=new THREE.CylinderGeometry(.043,.043,.075,10);cg.rotateX(Math.PI/2);piece(cyl,cg);
+   for(let i=0;i<6;i++){const a=i/6*Math.PI*2,hg=new THREE.CylinderGeometry(.009,.009,.01,5);hg.rotateX(Math.PI/2);piece(cyl,hg,Math.cos(a)*.027,Math.sin(a)*.027,-.04)}}   // the six chambers
+  piece(gun,B(.036,.036,.21),0,.062,-.245);                               // long barrel
+  piece(gun,B(.022,.022,.13),0,.026,-.2);                                 // ejector rod housing
+  piece(gun,B(.007,.022,.01),0,.099,-.338);                               // front sight: a post
+  piece(gun,B(.034,.01,.02),0,.093,.05);                                  // rear sight: a base with two leaves and a notch between them
+  for(const sx of[-1,1])piece(gun,B(.01,.016,.016),sx*.0115,.106,.05);
+  // hammer and trigger
+  const hammer=new THREE.Group();hammer.position.set(0,.058,.062);gun.add(hammer);
+  piece(hammer,B(.016,.05,.014),0,.022,0);piece(hammer,B(.022,.014,.022),0,.05,.006);   // hammer and its spur
+  const muz=new THREE.Group();muz.position.set(0,.062,-.36);muz.visible=false;gun.add(muz);   // the muzzle flash: amber spikes, shown for a moment
+  {const fm=new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexShader:`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);`+SQ+`}`,fragmentShader:`void main(){gl_FragColor=vec4(1.,.59,.12,1.);}`});
+   for(let i=0;i<6;i++){const cg=new THREE.ConeGeometry(.012,i<2?.13:.08,4);cg.rotateX(-Math.PI/2);const m=new THREE.Mesh(cg,fm);m.frustumCulled=false;
+     m.rotation.z=i<2?0:i*Math.PI/2.5;m.rotation.y=i<2?0:(i%2?.7:-.7);if(i===1)m.rotation.x=.0;m.position.z=-.04;muz.add(m)}
+   const core=new THREE.Mesh(new THREE.OctahedronGeometry(.02),fm);core.frustumCulled=false;muz.add(core)}
+  const trig=new THREE.Group();trig.position.set(0,-.012,-.005);gun.add(trig);piece(trig,B(.01,.034,.012),0,-.016,0,.25);
+  piece(gun,B(.012,.012,.11),0,-.062,0);                                  // trigger guard: bottom,
+  piece(gun,B(.012,.05,.012),0,-.038,-.05);                               // front,
+  // grip: wood, with a panel on each side
+  const grip=new THREE.Group();grip.position.set(0,-.01,.072);grip.rotation.x=-.32;gun.add(grip);
+  piece(grip,B(.04,.13,.052),0,-.065,0);
+  for(const s of[-1,1]){piece(grip,B(.007,.112,.046),s*.0235,-.068,0);
+    const ln=new THREE.BufferGeometry();const pts=[];for(const y of[-.03,-.065,-.1])pts.push(s*.0275,y,-.02,s*.0275,y-.01,.02);   // wood grain
+    ln.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));grip.add(new THREE.LineSegments(ln,lineMat))}
+  piece(grip,B(.046,.012,.058),0,-.132,0);                                // butt cap
+  // the hand: black glove, a cuff, a sleeve running off the bottom right of the screen
+  for(const y of[-.045,-.073,-.1])piece(grip,B(.058,.024,.03),.004,y,-.038);   // three fingers round the grip front
+  piece(gun,B(.02,.02,.052),.008,-.03,-.058);                              // the first finger, along the trigger guard
+  piece(grip,B(.05,.1,.05),.045,-.06,.012);                                // palm and the back of the hand
+  piece(grip,B(.054,.05,.06),.048,-.01,.03);                               // knuckles
+  piece(gun,B(.022,.022,.075),-.04,.045,.03,0,-.1,0);                      // thumb, along the left of the frame
+  const sleeve=new THREE.Group();sleeve.position.set(.09,-.115,.12);sleeve.rotation.set(.55,-.12,0);gun.add(sleeve);
+  piece(sleeve,B(.07,.07,.05),0,0,0);                                      // glove cuff
+  piece(sleeve,B(.092,.092,.42),0,0,.25);                                  // the sleeve
+  piece(sleeve,B(.1,.1,.03),0,0,.04);                                      // sleeve hem
+  piece(sleeve,B(.098,.098,.02),0,0,.2);piece(sleeve,B(.098,.098,.02),0,0,.34);   // folds
+  // merge every still part into one mesh and one set of edges (a hundred small draws become two); the hammer, cylinder and trigger stay loose
+  {gun.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(gun.matrixWorld).invert(),moving=new Set([hammer,cyl,trig,muz]);
+   const fp=[],fnn=[],lp=[],kill=[];
+   gun.traverse(o=>{let a=o.parent,mv=false;while(a&&a!==gun){if(moving.has(a))mv=true;a=a.parent}if(mv||o===gun)return;
+     const m=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);
+     if(o.isMesh){const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(m);
+       fp.push(...g.attributes.position.array);fnn.push(...g.attributes.normal.array);kill.push(o)}
+     else if(o.isLineSegments){const g=o.geometry.clone();g.applyMatrix4(m);lp.push(...g.attributes.position.array);kill.push(o)}});
+   for(const o of kill)o.parent.remove(o);
+   const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fp,3));fg.setAttribute('normal',new THREE.Float32BufferAttribute(fnn,3));
+   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));
+   const fm=new THREE.Mesh(fg,mat),lm=new THREE.LineSegments(lg,lineMat);fm.frustumCulled=lm.frustumCulled=false;gun.add(fm,lm)}
+  // ---- animation
+  let raise=0,low=0,spdK=0,lagX=0,lagY=0,pYaw=NaN,pPitch=NaN,fire=-1,cylA=0,ch=0,up=true,hamA=.18,trigA=0;
+  let aimHold=false,aimTog=false,aimK=0,kick=0,kickV=0,flT=9,lastShot=-9,banged=false;
+  const REST=.18,COCK=.78,ease=x=>x*x*(3-2*x),FOV0=62,PU=pMat.uniforms;
+  function snd(freq,vol,len,bright){if(!ac||muted||!sfxBus)return;const t=ac.currentTime,s=ac.createBufferSource();s.buffer=noiseBuf;
+    const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=bright;const g=ac.createGain();
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.003);g.gain.exponentialRampToValueAtTime(.0008,t+len);
+    s.connect(f);f.connect(g);g.connect(sfxBus);s.start(t,Math.random()*3,len+.02)}
+  // ---- the gunshot, made in code: a sharp crack, a deep thump, a fast-fading tail, and an echo that comes back after a moment
+  // (one close, strong echo and a reverb in the maze and under the dome). Everything passes a limiter so it is loud but never clips.
+  let wbuf=null,gBus=null,eOut=null,eIn=null,revG=null;
+  function gunAudio(){
+    if(gBus)return true;if(!ac||!sfxBus)return false;
+    wbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);{const d=wbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    const lim=ac.createDynamicsCompressor();lim.threshold.value=-16;lim.knee.value=8;lim.ratio.value=16;lim.attack.value=.001;lim.release.value=.15;
+    gBus=ac.createGain();gBus.gain.value=.85;gBus.connect(lim);lim.connect(sfxBus);
+    const echo=(time,fb,lp,out)=>{const g=ac.createGain(),d=ac.createDelay(2),f=ac.createBiquadFilter(),b=ac.createGain();g.gain.value=0;d.delayTime.value=time;f.type='lowpass';f.frequency.value=lp;b.gain.value=fb;
+      g.connect(d);d.connect(f);f.connect(b);b.connect(d);f.connect(out);return g};
+    eOut=echo(.46,.3,1500,gBus);eIn=echo(.085,.5,2600,gBus);
+    const ir=ac.createBuffer(2,Math.floor(ac.sampleRate*1.7),ac.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/ac.sampleRate*3.4)}
+    const cv_=ac.createConvolver();cv_.buffer=ir;revG=ac.createGain();revG.gain.value=0;revG.connect(cv_);cv_.connect(gBus);
+    return true}
+  function bang(){
+    if(!ac||muted||!gunAudio())return;
+    const t=ac.currentTime,r=()=>.9+Math.random()*.2,e=MAZE.on?1:domeIn&&DOME.inside(st.x,feet+1,st.z)?.5:0;   // how enclosed the place is
+    const sg=ac.createGain();sg.gain.value=Math.max(0,Math.min(1,FX.hdVol))*1.15*(.93+Math.random()*.14);sg.connect(gBus);
+    eOut.gain.setValueAtTime(.4*(1-e)+.1*e,t);eIn.gain.setValueAtTime(.55*e,t);revG.gain.setValueAtTime(.05+.8*e,t);
+    sg.connect(eOut);sg.connect(eIn);sg.connect(revG);
+    const noise=(type,f0,f1,q,peak,len,att=.002)=>{const s=ac.createBufferSource();s.buffer=wbuf;s.loop=true;const f=ac.createBiquadFilter();f.type=type;f.Q.value=q;
+      f.frequency.setValueAtTime(f0,t);if(f1!==f0)f.frequency.exponentialRampToValueAtTime(f1,t+len);const g=ac.createGain();
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(.0008,t+len);
+      s.connect(f);f.connect(g);g.connect(sg);s.start(t,Math.random()*.5);s.stop(t+len+.05)};
+    noise('highpass',2200*r(),2200*r(),.7,1.0,.05*r(),.001);          // the crack
+    noise('bandpass',1100*r(),500,.8,.8,.11*r());                       // its body
+    noise('lowpass',420*r(),160,.7,1.0,.3*r(),.003);                    // the boom
+    noise('lowpass',3200,320,.6,.38,(.55+.35*e)*r(),.01);               // the tail, fading fast
+    const o=ac.createOscillator(),og=ac.createGain();o.type='sine';o.frequency.setValueAtTime(160*r(),t);o.frequency.exponentialRampToValueAtTime(40,t+.16);   // the thump
+    og.gain.setValueAtTime(0,t);og.gain.linearRampToValueAtTime(1.1,t+.004);og.gain.exponentialRampToValueAtTime(.001,t+.3*r());o.connect(og);og.connect(sg);o.start(t);o.stop(t+.35)}
+  function shot(){
+    banged=true;lastShot=performance.now()/1000;bang();flT=0;
+    kickV=FX.hdRecoil*(5.2+Math.random()*1.2);                          // the kick: a spring, so it settles back by itself
+    muz.scale.setScalar((.7+Math.random()*.6)*(1-.4*ease(aimK)));muz.rotation.z=Math.random()*6.28}
+  const revolver=()=>INV.slots.find(s=>s&&s.k==='revolver')||null;
+  const eq=()=>{const r=revolver();return !!(r&&r.eq)};
+  return{scene,cam:gcam,get up(){return up},get equipped(){return eq()},get raise(){return raise},get low(){return low},get firing(){return fire>=0},
+    get aimK(){return aimK},get aiming(){return aimK>.3},
+    get show(){return FX.hdOn&&raise>.004},
+    toggle(){if(!eq())return false;up=!up;if(!up){aimHold=aimTog=false}return true},
+    raiseNow(){up=true},
+    setAim(v){aimHold=!!v&&eq()},                                      // hold right mouse
+    toggleAim(){if(!eq())return false;aimTog=!aimTog;return true},     // touch
+    fire(){const now=performance.now()/1000;
+      if(!FX.hdOn||!eq()||!up||raise<.8||low>.6||fire>=0||held||now-lastShot<1/Math.max(.2,FX.hdRate))return false;
+      fire=0;banged=false;lastShot=now;snd(2600,.12,.025,3);return true},   // the cock; the shot comes as the hammer falls
+    update(dt,spd,sprint){
+      const have=FX.hdOn&&eq();if(!have)aimTog=false;
+      const want=have&&up&&!held&&!fly.on?1:0;
+      raise+=(want-raise)*(1-Math.exp(-6.5*dt));if(Math.abs(want-raise)<.002)raise=want;
+      const wantAim=(aimHold||aimTog)&&want&&raise>.85&&!invOn&&!sprint?1:0;
+      aimK+=(wantAim-aimK)*(1-Math.exp(-11*dt));if(Math.abs(wantAim-aimK)<.002)aimK=wantAim;
+      document.body.classList.toggle('aiming',aimK>.3);                    // hides the crosshair
+      const z=1+(FX.hdZoom-1)*ease(aimK),fov=2*Math.atan(Math.tan(FOV0*Math.PI/360)/z)*180/Math.PI;   // zoom in a little while aiming
+      if(Math.abs(cam.fov-fov)>.005){cam.fov=fov;cam.updateProjectionMatrix()}
+      const lw=(sprint&&spd>3.5?.7:0)+crouchK*.45;low+=(Math.min(1,lw)-low)*(1-Math.exp(-5*dt));
+      spdK+=(Math.min(1.4,onGround?spd/3.6:0)-spdK)*(1-Math.exp(-8*dt));
+      const dy=isNaN(pYaw)?0:st.yaw-pYaw,dp=isNaN(pPitch)?0:st.pitch-pPitch;pYaw=st.yaw;pPitch=st.pitch;
+      lagX=Math.max(-.09,Math.min(.09,lagX+dy*.6*FX.hdSway));lagY=Math.max(-.07,Math.min(.07,lagY-dp*.5*FX.hdSway));
+      const dec=Math.exp(-7*dt);lagX*=dec;lagY*=dec;
+      if(fire>=0){fire+=dt;
+        if(fire<.07){const k=ease(fire/.07);hamA=REST+(COCK-REST)*k;trigA=k;cylA=ch*Math.PI/3+k*Math.PI/3}
+        else{if(!banged)shot();const k=Math.min(1,(fire-.07)/.03);hamA=COCK+(REST-COCK)*ease(k);trigA=1-k;cylA=(ch+1)*Math.PI/3;
+          if(fire>.13){ch=(ch+1)%6;cylA=ch*Math.PI/3;hamA=REST;trigA=0;fire=-1}}}
+      const w=20,zt=.42;kickV+=(-kick*w*w-2*zt*w*kickV)*dt;kick+=kickV*dt;if(Math.abs(kick)<1e-4&&Math.abs(kickV)<1e-3)kick=kickV=0;
+      if(flT<.3){flT+=dt;PU.flK.value=FX.hdFlash*1.6*Math.exp(-flT/.04);PU.flR.value=14+9*FX.hdFlash}else PU.flK.value=0;   // the muzzle flash lights what is around you for a moment
+      muz.visible=flT<.05&&FX.hdFlash>0;
+      this.pose(dt)},
+    pose(){
+      const e=ease(raise),lo=ease(low),a=ease(aimK),sw=1-.75*a,asp=cam.aspect,hz=FX.hdZ,S=FX.hdS*(TOUCH?1.25:1),t=performance.now()/1000;
+      const hx=FX.hdX*Math.min(1,asp/1.6)*(TOUCH?.5:1)+(1-e)*.16+lo*.05+(Math.sin(bob)*.014*spdK+Math.sin(t*1.1)*.0015)*FX.hdSway*sw+lagX*sw;
+      const hy=FX.hdY-Math.abs(Math.sin(bob))*.024*FX.hdBob*spdK*sw+Math.sin(t*1.7)*.0012*FX.hdBob+lagY*sw-(1-e)*.5-lo*.2;
+      // aiming: the gun slides to the middle with its sights on the line of sight (the front post's tip level with the eye)
+      root.position.set(hx*(1-a),hy*(1-a)-.105*a,-(hz*(1-a)+.32*a)+kick*.09);root.scale.setScalar(S*(1-a)+a);
+      root.rotation.set((.1-lo*.35-(1-e)*.7+lagY*.8)*(1-a)+kick*(1.25-.5*a),(.3+lagX*1.2+lo*.12)*(1-a),(-lagX*.5)*(1-a));
+      hammer.rotation.x=hamA;cyl.rotation.z=cylA;trig.position.z=-.005+trigA*.012;trig.rotation.x=trigA*.3},
+    // drawn after the world, into the same target
+    draw(){
+      gcam.position.copy(cam.position);gcam.quaternion.copy(cam.quaternion);
+      if(gcam.aspect!==cam.aspect){gcam.aspect=cam.aspect;gcam.updateProjectionMatrix()}
+      UG.value=MAZE.on?1:0;
+      const ab=R.autoClear;R.autoClear=false;R.render(scene,gcam);R.autoClear=ab}};
+})();
+/* ---------- the ornithopter: a flapping machine you ride, parked on the sand outside the shelter ----------
+   Two pairs of long dragonfly wings on a spine over an open seat. A gearbox in front of you turns a crank
+   flywheel on each side; connecting rods run from the crank pins up to a lever under every wing root, so the
+   wings beat (stroke) and twist (feather) through a lopsided figure-of-eight. The hind pair beats a quarter
+   beat behind the fore pair. A flyball governor spins on the gearbox and its balls swing out as it speeds up.
+   Faster beats give more lift: it hovers at about 3 beats a second. Steering beats one side harder.
+   E beside it: climb in · E on the ground: climb out. Riding: Space climb · Shift come down · W/S forward /
+   back · A/D turn · the mouse looks around. Sound: a whoosh on every downstroke (a thinner one on the way up),
+   and the gearbox's ratcheting buzz, a wrong-sounding metallic hum and a wobbling whine, all rising with the beat.
+   Parked, it never quite stops: the wings breathe and it hums to itself. */
+const ORNI=(()=>{
+  const G=9.8,F0=3,FUP=4.5,FDN=1.9,FIDLE=.9;              // gravity · beats/s: hover, climb, come down, idle on the sand
+  const SEAT=new THREE.Vector3(0,1.95,.35),REACH=3.6,KEEP=DOME.R+4.8;   // your eye · how close to climb in · wings stay this far from the dome's centre
+  const O={x:0,y:0,z:0,vx:0,vy:0,vz:0,psi:0,yr:0,bank:0,pitch:0,rate:.35,re:.35,ph:0,amp:.07,diff:0,fwd:0,spool:.15,
+    riding:false,grounded:true,placed:false,agl:0,near:false};
+  const IN={turn:0,fwd:0,climb:0,desc:0};
+  const line=new THREE.LineBasicMaterial({color:AMB});
+  const TU=tMat.uniforms;
+  // the wings' skin: a gauzy dithered membrane in the wing's own metres (most of it dark, some of it see-through)
+  const memMat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,
+    uniforms:{...DU,L:TU.L,Li:TU.Li,L2:TU.L2,Li2:TU.Li2,fill:TU.fill},
+    vertexShader:`varying vec3 vW,vN;varying vec2 vU;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;vU=uv;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader:glslDither+`uniform vec3 L,L2;uniform float Li,Li2,fill;varying vec3 vW,vN;varying vec2 vU;
+    void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;
+      vec2 fw=fwidth(vU);float fp=max(fw.x,fw.y);
+      vec3 Rf=reflect(-V,N);float s1=max(dot(Rf,L),0.),s2=max(dot(Rf,L2),0.);
+      float v=clamp(fill*.05+.14*max(dot(N,L),0.)*Li+.09*max(dot(N,L2),0.)*Li2+pow(s1,20.)*Li*.9+pow(s2,20.)*Li2*1.3,0.,1.);   // dim, with glints as it twists
+      float o=ditherTone(v,thrW(vU*3.,fp*2.));
+      if(dOn<.5){gl_FragColor=vec4(vec3(v),1.);return;}
+      if(o>.5){gl_FragColor=vec4(vec3(o),1.);return;}
+      if(thrW(vU*3.+vec2(9.1,3.7),fp*2.)<.6)gl_FragColor=vec4(0.,0.,0.,1.);
+      else discard;}`});
+  const solid=(parent,geo,x,y,z,rx=0,ry=0,rz=0)=>{if(rx||ry||rz)geo.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz)));geo.translate(x,y,z);
+    const m=new THREE.Mesh(geo,frameMat);parent.add(m,new THREE.LineSegments(new THREE.EdgesGeometry(geo,25),line));return m};
+  const lines=(parent,pts)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const l=new THREE.LineSegments(g,line);parent.add(l);return l};
+  const _a=new THREE.Vector3(),_b=new THREE.Vector3(),_up=new THREE.Vector3();
+  const beam=(parent,a,b,w=.06)=>{const d=_b.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]),len=d.length();   // a square beam from a to b
+    const geo=new THREE.BoxGeometry(w,w,len);_up.set(0,1,0);if(Math.abs(d.y)>.98*len)_up.set(1,0,0);
+    geo.applyMatrix4(new THREE.Matrix4().lookAt(_a.set(0,0,0),d,_up));
+    return solid(parent,geo,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2)};
+  const membrane=(parent,geo)=>{const m=new THREE.Mesh(geo,memMat);parent.add(m,new THREE.LineSegments(new THREE.EdgesGeometry(geo,1),line));return m};
+  const circle=(r,n,f)=>{const p=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,b=(i+1)/n*Math.PI*2;p.push(...f(Math.cos(a)*r,Math.sin(a)*r),...f(Math.cos(b)*r,Math.sin(b)*r))}return p};
+
+  // ---- the model (local: forward is -z, up is y, 0 is the bottom of the skids) ----
+  const root=new THREE.Group();root.rotation.order='YXZ';scene.add(root);
+  solid(root,new THREE.BoxGeometry(1,.42,2.3),0,.72,.15);                            // the tub you sit in
+  solid(root,new THREE.BoxGeometry(.5,.08,.45),0,1.05,.45);                           // seat
+  solid(root,new THREE.BoxGeometry(.5,.6,.06),0,1.37,.72);                            // its back
+  solid(root,new THREE.BoxGeometry(.8,.55,.7),0,1.2,-1.05);                           // the gearbox
+  lines(root,circle(.12,16,(a,b)=>[a,1.22+b,-1.405]));lines(root,circle(.05,10,(a,b)=>[a,1.22+b,-1.405]));   // a round lens on its face
+  for(const sx of[-1,1]){
+    beam(root,[sx*.8,.06,-1.5],[sx*.8,.06,1.6],.07);beam(root,[sx*.8,.06,-1.5],[sx*.8,.32,-1.9],.07);   // skids, curled up at the front
+    beam(root,[sx*.8,.06,-.8],[sx*.45,.55,-.75],.05);beam(root,[sx*.8,.06,1.05],[sx*.45,.55,1.05],.05);
+    beam(root,[sx*.42,.93,1.2],[sx*.12,2.5,1.3],.08);beam(root,[sx*.42,.93,1.2],[sx*.12,2.5,.45],.05);   // the mast behind you, and a brace: the spine reaches forward over your head
+    beam(root,[sx*.4,1.475,-1.4],[sx*.62,.93,-1.1],.05);                               // the gearbox braced to the tub
+    beam(root,[sx*.25,.93,-.3],[sx*.25,1.35,-.42],.035);                               // hand levers
+    // feelers: two bent whiskers reaching out in front
+    const p=[];let q=[sx*.25,1.45,-1.38];for(let i=1;i<=8;i++){const u=i/8,n=[sx*(.25+.35*u),1.45+.7*u-.25*u*u,-1.38-1.1*u];p.push(...q,...n);q=n}lines(root,p);
+  }
+  beam(root,[0,2.5,-.65],[0,2.5,1.4],.1);                                              // the spine over your head
+  solid(root,new THREE.BoxGeometry(.72,.14,.2),0,2.5,-.45);solid(root,new THREE.BoxGeometry(.72,.14,.2),0,2.5,1.15);   // wing hinges
+  beam(root,[0,.85,1.25],[0,1.25,4],.12);                                              // tail boom
+  const fin=new THREE.Shape();fin.moveTo(0,0);fin.lineTo(0,1);fin.lineTo(.85,.15);fin.lineTo(.7,0);fin.lineTo(0,0);
+  const rudder=new THREE.Group();rudder.position.set(0,1.25,3.85);root.add(rudder);
+  {const g=new THREE.ShapeGeometry(fin);g.rotateY(-Math.PI/2);membrane(rudder,g);}
+  {const s=new THREE.Shape();s.moveTo(-.8,0);s.lineTo(.8,0);s.lineTo(.15,.65);s.lineTo(-.15,.65);s.lineTo(-.8,0);const g=new THREE.ShapeGeometry(s);g.rotateX(Math.PI/2);g.translate(0,1.22,3.7);membrane(root,g)}
+  const buzz=[-1,1].map(sx=>{const g=new THREE.Group();g.position.set(sx*.08,1.3,3.95);root.add(g);   // two tiny vanes at the tail that buzz
+    const geo=new THREE.PlaneGeometry(.5,.16);geo.rotateX(-Math.PI/2);geo.translate(sx*.25,0,0);membrane(g,geo);return{g,sx}});
+  // flywheels, one each side of the gearbox, with two crank pins a quarter turn apart (fore and hind wings)
+  const FWC=[.56,1.2,-1.05],PIN=.3;
+  const fly2=[-1,1].map(sx=>{const g=new THREE.Group();g.position.set(sx*FWC[0],FWC[1],FWC[2]);root.add(g);
+    const geo=new THREE.CylinderGeometry(.38,.38,.05,22);geo.rotateZ(Math.PI/2);solid(g,geo,0,0,0);
+    const sp=[];for(let i=0;i<6;i++){const a=i/6*Math.PI*2;sp.push(sx*.03,0,0,sx*.03,Math.cos(a)*.36,Math.sin(a)*.36)}lines(g,sp);
+    solid(g,new THREE.BoxGeometry(.08,.06,.06),sx*.06,PIN,0);solid(g,new THREE.BoxGeometry(.08,.06,.06),sx*.06,0,PIN);
+    return g});
+  // the governor: a spindle on the gearbox, two balls on arms that swing out with speed
+  const gov=new THREE.Group();gov.position.set(0,1.475,-1.15);root.add(gov);
+  beam(gov,[0,0,0],[0,.38,0],.03);
+  const arms=[-1,1].map(sx=>{const a=new THREE.Group();a.position.set(0,.38,0);gov.add(a);beam(a,[0,0,0],[0,-.26,0],.02);
+    solid(a,new THREE.IcosahedronGeometry(.055,0),0,-.28,0);return{a,sx}});
+  const pist=[-1,1].map(sx=>{solid(root,new THREE.CylinderGeometry(.07,.07,.2,8),sx*.2,1.575,-.85);
+    const g=new THREE.Group();g.position.set(sx*.2,1.6,-.85);root.add(g);beam(g,[0,0,0],[0,.25,0],.03);solid(g,new THREE.BoxGeometry(.1,.03,.1),0,.25,0);return{g,sx}});
+  const levers=new THREE.Group();root.add(levers);
+  // wings: built along +x for the right side, mirrored for the left. root: beats about the forward axis; feather: twists about the span
+  function wing(sx,span,ch,hz){
+    const r=new THREE.Group(),f=new THREE.Group();r.position.set(sx*.3,2.5,hz);r.add(f);root.add(r);
+    const N=18,W=u=>ch*Math.pow(Math.max(0,Math.sin(Math.PI*(.08+.92*u))),.6)*(1-.25*u);
+    const sh=new THREE.Shape();sh.moveTo(0,-.3*W(0));
+    for(let i=1;i<=N;i++){const u=i/N;sh.lineTo(u*span,-.3*W(u))}for(let i=N-1;i>=0;i--){const u=i/N;sh.lineTo(u*span,.7*W(u))}
+    const mg=new THREE.ShapeGeometry(sh);mg.rotateX(Math.PI/2);if(sx<0)mg.scale(-1,1,1);
+    f.add(new THREE.Mesh(mg,memMat));
+    const p=[];const P=(u,k)=>[sx*u*span,0,k*W(u)];
+    for(let i=0;i<N;i++){const u=i/N,v=(i+1)/N;p.push(...P(u,-.3),...P(v,-.3),...P(u,.7),...P(v,.7));
+      for(const k of[-.1,.18,.45])if(v<.97)p.push(...P(u,k),...P(v,k))}
+    p.push(...P(0,-.3),...P(0,.7));
+    for(let i=2;i<N;i+=2){const u=i/N;p.push(...P(u,-.3),...P(u,.7))}                  // cross veins
+    lines(f,p);
+    beam(f,[0,0,-.02],[sx*.95*span,0,-.02],.045);                                        // the spar
+    solid(f,new THREE.BoxGeometry(.24,.02,.07),sx*.86*span,0,-.22*W(.86));                // a dark spot near the tip
+    beam(r,[0,0,0],[0,-.38,0],.05);                                                      // the lever the rod pulls
+    return{r,f,sx,hz}}
+  const WINGS=[wing(1,4.3,1.05,-.45),wing(-1,4.3,1.05,-.45),wing(1,3.9,1.25,1.15),wing(-1,3.9,1.25,1.15)];
+  WINGS.forEach((w,i)=>w.pair=i>>1);
+  // connecting rods: crank pin -> lever end, one per wing (moved every frame)
+  const rodPos=new Float32Array(4*6),rodG=new THREE.BufferGeometry();rodG.setAttribute('position',new THREE.BufferAttribute(rodPos,3));
+  const rods=new THREE.LineSegments(rodG,line);rods.frustumCulled=false;root.add(rods);
+
+  // ---- where it stands: out from the doorway, a little to the right, facing the pyramid, on clear sand ----
+  const _pyrTop=(x,z)=>{const[lx,lz]=pyrLocal(x,z),m=Math.max(Math.abs(lx),Math.abs(lz));return m<PB+.7?flatY-SINK+PH*Math.min(1,1-(m-.7)/PB):-Infinity};
+  function groundAt(x,z){return Math.max(H(x,z),ROCKS.blockTop(x,z),_pyrTop(x,z))}
+  function place(){
+    const D=DOME.door,dn=DOME.dn,du=DOME.du,psi=Math.atan2(-dn[0],-dn[2]),c=Math.cos(psi),s=Math.sin(psi);
+    let best=null;
+    for(const f of[12,15,18,22]){for(const u of[5,-5,8,-8,2]){const x=D.x+dn[0]*f+du[0]*u,z=D.z+dn[2]*f+du[2]*u;
+      if(Math.hypot(x-DOME.cx,z-DOME.cz)<KEEP+.5)continue;
+      let ok=true,lo=Infinity,hi=-Infinity;
+      for(const lx of[-4.5,0,4.5])for(const lz of[-2,0,2,4]){const wx=x+lx*c+lz*s,wz=z-lx*s+lz*c,h=H(wx,wz);lo=Math.min(lo,h);hi=Math.max(hi,h);
+        if(ROCKS.blockTop(wx,wz)>-1e8)ok=false;
+        for(const o of PROPS.list)if(Math.hypot(wx-o.x,wz-o.z)<2.5)ok=false;
+        for(const t of TORCH.list)if(Math.hypot(wx-t.x,wz-t.z)<1.5)ok=false}
+      if(ok&&hi-lo<1.6){best={x,z};break}}
+      if(best)break}
+    if(!best)best={x:D.x+dn[0]*14+du[0]*5,z:D.z+dn[2]*14+du[2]*5};
+    Object.assign(O,{x:best.x,z:best.z,psi,vx:0,vy:0,vz:0,yr:0});O.y=groundAt(O.x,O.z);O.grounded=true;O.placed=true}
+
+  // the dome: the wings keep clear of the glass. Below its top it is a wall all round; you can fly over it,
+  // and coming down over it you stop a few metres above the glass (you can't get off there)
+  const overDome=()=>Math.hypot(O.x-DOME.cx,O.z-DOME.cz)<KEEP;
+  function domeKeep(){const D=DOME,dx=O.x-D.cx,dz=O.z-D.cz,r=Math.hypot(dx,dz);if(r>=KEEP)return -Infinity;
+    const roof=D.cy+D.R+3;if(O.y>=roof-.3)return roof;
+    const nx=r>1e-4?dx/r:D.dn[0],nz=r>1e-4?dz/r:D.dn[2];O.x=D.cx+nx*KEEP;O.z=D.cz+nz*KEEP;
+    const vn=O.vx*nx+O.vz*nz;if(vn<0){O.vx-=nx*vn;O.vz-=nz*vn}return -Infinity}
+
+  // ---- sound (built the first time the game's sound is running) ----
+  let S=null,sT=0;const lastA=[0,0];
+  function initSound(){
+    if(S||!ac||!sfxBus||!noiseBuf)return;
+    try{
+      const out=ac.createGain();out.gain.value=0;
+      const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=12000;
+      const pan=ac.createStereoPanner?ac.createStereoPanner():null;
+      out.connect(lp);if(pan){lp.connect(pan);pan.connect(sfxBus)}else lp.connect(sfxBus);
+      const eng=ac.createGain();eng.gain.value=0;eng.connect(out);
+      const wIn=ac.createGain();wIn.gain.value=1;wIn.connect(out);
+      // buzz: a sawtooth through a soft clipper and a nasal band, chopped by the gear teeth (a ratchet)
+      const bz=ac.createOscillator();bz.type='sawtooth';
+      const sh=ac.createWaveShaper(),cu=new Float32Array(256);for(let i=0;i<256;i++)cu[i]=Math.tanh((i/127.5-1)*3);sh.curve=cu;
+      const bbp=ac.createBiquadFilter();bbp.type='bandpass';bbp.Q.value=3;
+      const chop=ac.createGain();chop.gain.value=.55;const tooth=ac.createOscillator();tooth.type='square';const tg=ac.createGain();tg.gain.value=.45;tooth.connect(tg);tg.connect(chop.gain);
+      const bzG=ac.createGain();bzG.gain.value=.16;bz.connect(sh);sh.connect(bbp);bbp.connect(chop);chop.connect(bzG);bzG.connect(eng);
+      // hum: an inharmonic FM drone (the modulator sits at √2 of the carrier: metallic and a bit wrong) over a low beat
+      const hc=ac.createOscillator(),hm=ac.createOscillator(),hd=ac.createGain();hm.connect(hd);hd.connect(hc.frequency);
+      const h2=ac.createOscillator();h2.type='triangle';const h3=ac.createOscillator();
+      const hG=ac.createGain();hG.gain.value=.32;const h2G=ac.createGain();h2G.gain.value=.14;const h3G=ac.createGain();h3G.gain.value=.12;
+      const hlp=ac.createBiquadFilter();hlp.type='lowpass';hlp.frequency.value=700;
+      hc.connect(hG);h2.connect(h2G);h3.connect(h3G);hG.connect(hlp);h2G.connect(hlp);h3G.connect(hlp);hlp.connect(eng);
+      // whine: a thin square high up, wobbling
+      const wn=ac.createOscillator();wn.type='square';const vib=ac.createOscillator();vib.frequency.value=6.3;const vg=ac.createGain();vg.gain.value=14;vib.connect(vg);vg.connect(wn.frequency);
+      const wbp=ac.createBiquadFilter();wbp.type='bandpass';wbp.Q.value=9;const wG=ac.createGain();wG.gain.value=.025;wn.connect(wbp);wbp.connect(wG);wG.connect(eng);
+      // the air going past while you fly
+      const rs=ac.createBufferSource();rs.buffer=noiseBuf;rs.loop=true;const rbp=ac.createBiquadFilter();rbp.type='bandpass';rbp.Q.value=.7;rbp.frequency.value=600;
+      const rG=ac.createGain();rG.gain.value=0;rs.connect(rbp);rbp.connect(rG);rG.connect(out);
+      for(const o of[bz,tooth,hc,hm,h2,h3,wn,vib])o.start();rs.start(0,2.1);
+      S={out,lp,pan,eng,wIn,bz,bbp,tooth,hc,hm,hd,h2,h3,wn,wbp,rG,rbp};
+    }catch(e){S=null}}
+  // one wing pair's whoosh: brown noise through a band that sweeps up and back down
+  function whoosh(k,up){
+    if(!S||k<.003)return;const t=ac.currentTime,dur=Math.min(.75,.95/Math.max(.6,O.re));
+    const s=ac.createBufferSource();s.buffer=noiseBuf;
+    const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=up?1.8:.9;const f0=up?650:230,f1=up?1500:900;
+    f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur*.35);f.frequency.exponentialRampToValueAtTime(f0*.8,t+dur);
+    const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(k,t+dur*.3);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    s.connect(f);f.connect(g);g.connect(S.wIn);s.start(t,Math.random()*3,dur+.05)}
+  function thump(v){
+    if(!S)return;const t=ac.currentTime,s=ac.createBufferSource();s.buffer=noiseBuf;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=260;
+    const g=ac.createGain();g.gain.setValueAtTime(Math.min(.9,v*.12),t);g.gain.exponentialRampToValueAtTime(.001,t+.35);s.connect(f);f.connect(g);g.connect(S.out);s.start(t,Math.random()*3,.4)}
+  function sound(t){
+    initSound();if(!S)return;
+    // a whoosh at the top of every stroke (the downstroke starts) and a thinner one at the bottom
+    const vol=Math.min(1.2,O.amp/.58)*(.3+.7*Math.min(1.3,O.re/F0));
+    for(let p=0;p<2;p++){const a=((O.ph+(p?Math.PI/2:0))%(2*Math.PI)+2*Math.PI)%(2*Math.PI),b=lastA[p];
+      const cross=x=>b<x&&a>=x||(a<b&&(b<x||a>=x));                                  // passed angle x since last frame (with wrap)
+      if(cross(Math.PI/2))whoosh(.42*vol,false);if(cross(Math.PI*1.5))whoosh(.13*vol,true);lastA[p]=a}
+    if(t-sT<.05)return;sT=t;
+    const now=ac.currentTime,r=O.re,sp=O.spool,T=(n,v,k=.08)=>n.setTargetAtTime(v,now,k);
+    const wob=1+.03*Math.sin(t*2.3)+.02*Math.sin(t*7.9);                               // never quite steady
+    T(S.bz.frequency,(34+26*r)*wob);T(S.tooth.frequency,r*7);T(S.bbp.frequency,600+260*r);
+    T(S.hc.frequency,62+9*r);T(S.hm.frequency,(62+9*r)*1.4142);T(S.hd.gain,20+45*sp*Math.min(1.5,r/F0));
+    T(S.h2.frequency,41.2+3*r);T(S.h3.frequency,41.9+3.1*r);
+    T(S.wn.frequency,(520+210*r)*wob);T(S.wbp.frequency,(520+210*r)*2);
+    T(S.eng.gain,sp*(.2+.8*Math.min(1.4,r/F0))*.55,.15);
+    const spd=Math.hypot(O.vx,O.vy,O.vz);T(S.rG.gain,O.riding?.32*Math.min(1,spd/18)**2:0,.2);T(S.rbp.frequency,450+50*spd);
+    // distance, the glass and the rock between you
+    const ex=cam.position.x-O.x,ey=cam.position.y-(O.y+1.6),ez=cam.position.z-O.z,d=O.riding?0:Math.hypot(ex,ey,ez);
+    const inDome=domeIn&&DOME.inside(st.x,feet+1,st.z);
+    T(S.out.gain,1/(1+(d/9)**2)*(inDome?.35:1)*MAZE.quiet,.12);T(S.lp.frequency,inDome?900:12000,.2);
+    if(S.pan){let pn=0;if(!O.riding&&d>.5){pn=(-ex*Math.cos(st.yaw)+ez*Math.sin(st.yaw))/d}T(S.pan.pan,clamp(pn*.8,-1,1),.1)}}
+
+  // ---- the flight model ----
+  function sim(dt,t){
+    const I=O.riding?IN:{turn:0,fwd:0,climb:0,desc:0};
+    let tf,ta;
+    if(!O.riding){tf=.35;ta=.07}                                                       // parked: the wings breathe
+    else if(O.grounded&&!I.climb){tf=FIDLE+.7*Math.abs(I.fwd);ta=.3}                   // idling on the sand (W/S taxi)
+    else{tf=I.climb?FUP:I.desc?FDN:F0;ta=.58+.16*I.climb-.2*I.desc}
+    const e=k=>1-Math.exp(-k*dt);
+    O.rate+=(tf-O.rate)*e(1.8);O.amp+=(ta-O.amp)*e(2.5);O.diff+=(I.turn-O.diff)*e(4);O.fwd+=(I.fwd-O.fwd)*e(4);
+    O.spool+=((O.riding?1:.15)-O.spool)*e(O.riding?2:.5);
+    O.re=O.rate*(1+.05*Math.sin(t*13.7)*Math.sin(t*3.1));                              // the gearbox stutters a little
+    O.ph=(O.ph+2*Math.PI*O.re*dt)%(2*Math.PI*8);
+    if(O.riding||!O.grounded){
+      const thin=1/(1+Math.max(0,O.agl-220)/90);                                        // thinner air high up: a ceiling a few hundred metres up
+      const pulse=1+.55*(Math.max(0,-Math.cos(O.ph))-.318);                             // each downstroke shoves you up
+      const lift=O.riding?G*(O.re/F0)**2*thin*pulse:0;
+      const c=Math.cos(O.psi),s=Math.sin(O.psi),fx=-s,fz=-c,rx=c,rz=-s;                 // forward, right
+      const T=O.riding?I.fwd*(O.grounded?2.5:10)*Math.min(1.2,O.re/F0):0;
+      const wk=O.grounded?0:.55,wx=wind.dirX*wind.air*wk,wz=wind.dirZ*wind.air*wk;     // the wind carries it
+      const ux=O.vx-wx,uz=O.vz-wz,u=Math.hypot(ux,uz),kd=.28+.016*u,lat=ux*rx+uz*rz;
+      let ax=fx*T-ux*kd-rx*lat*1.1,az=fz*T-uz*kd-rz*lat*1.1,ay=lift-G-1.6*O.vy;
+      if(O.grounded){const f=Math.exp(-4*dt);O.vx*=f;O.vz*=f}
+      O.vx+=ax*dt;O.vy+=ay*dt;O.vz+=az*dt;
+      O.x+=O.vx*dt;O.y+=O.vy*dt;O.z+=O.vz*dt}
+    O.yr+=((O.riding?O.diff*(O.grounded?.6:1.1):0)-O.yr)*e(3);
+    O.psi+=O.yr*dt;if(O.riding)st.yaw+=O.yr*dt;                                        // you turn with it; the mouse still looks around
+    settle()}
+  function settle(){
+    const gd=Math.max(groundAt(O.x,O.z),domeKeep());O.agl=O.y-gd;
+    if(O.y<=gd){O.y=gd;if(O.vy<0){if(O.vy<-2.5)thump(-O.vy);O.vy=0}O.grounded=true}
+    else if(O.y>gd+.05)O.grounded=false}
+  function pose(dt){
+    const e=k=>1-Math.exp(-k*dt),air=O.riding&&!O.grounded;
+    O.bank+=((air?O.diff*.32:0)-O.bank)*e(3);
+    O.pitch+=((air?-O.fwd*.13:0)-O.pitch)*e(3);
+    root.position.set(O.x,O.y,O.z);root.rotation.set(O.pitch+.02*Math.sin(O.ph)*O.amp,O.psi,O.bank);
+    const tw=Math.min(1,O.amp/.4);
+    WINGS.forEach((w,i)=>{const a=O.ph+(w.pair?Math.PI/2:0),A=O.amp*(1+.35*O.diff*w.sx);
+      w.st=.1+A*Math.sin(a);w.r.rotation.z=w.sx*w.st;
+      w.f.rotation.x=.55*tw*Math.cos(a)+.15*tw*Math.sin(2*a)+.2*O.fwd*tw});
+    for(const g of fly2)g.rotation.x=O.ph;
+    const ang=.25+1.05*Math.min(1,O.rate/FUP);gov.rotation.y=O.ph*2;for(const o of arms)o.a.rotation.z=o.sx*ang;
+    for(const p of pist)p.g.position.y=1.6+.08*Math.sin(2*O.ph+p.sx);
+    rudder.rotation.y=O.diff*.45;
+    for(const b of buzz)b.g.rotation.z=b.sx*(.15+.6*O.spool*Math.sin(O.ph*6));
+    // rods: from each crank pin (fore pin, and the hind one a quarter turn on) up to the lever under its wing
+    WINGS.forEach((w,i)=>{const th=O.ph+(w.pair?Math.PI/2:0),o=i*6;
+      rodPos[o]=w.sx*(FWC[0]+.06);rodPos[o+1]=FWC[1]+PIN*Math.cos(th);rodPos[o+2]=FWC[2]+PIN*Math.sin(th);
+      const rz=w.sx*w.st;rodPos[o+3]=w.sx*.3+.38*Math.sin(rz);rodPos[o+4]=2.5-.38*Math.cos(rz);rodPos[o+5]=w.hz});
+    rodG.attributes.position.needsUpdate=true}
+
+  function canMount(){if(O.riding||MAZE.on||held||domeIn)return false;return Math.hypot(st.x-O.x,st.z-O.z)<REACH&&Math.abs(feet-O.y)<2.5}
+  function mount(){O.riding=true;fly.on=false;zCrouch=false;st.yaw=O.psi;st.pitch=-.08;slide.x=slide.z=0;flash('Space climb · Shift come down · W/S A/D fly · E get off')}
+  function dismount(){
+    const lx=-2.1,lz=.3,c=Math.cos(O.psi),s=Math.sin(O.psi);   // step off on the left
+    O.riding=false;st.x=O.x+lx*c+lz*s;st.z=O.z-lx*s+lz*c;const g=MAZE.ground();feet=Math.max(g,O.y);onGround=feet<=g+.01;vy=0;slide.x=slide.z=0;O.vx=O.vz=0}
+  const _s=new THREE.Vector3();
+  return{O,root,WINGS,groundAt,place,
+    get riding(){return O.riding},get bank(){return O.bank},get sound(){return !!S},
+    // E: climb in when you are beside it (and not holding or aiming at a glider), climb out once it is down
+    use(){
+      if(O.riding){if(overDome())flash('not on top of the shelter');else if(O.grounded||O.agl<.6)dismount();else flash('land first · hold Shift to come down');return true}
+      if(held||aimedCube()||!canMount())return false;mount();return true},
+    // every frame, before the rest of you moves. Riding, it carries you: your place becomes its seat
+    step(dt,t,jx,jy){
+      if(!O.placed)return;                                                             // placed on its first update (the rocks exist by then)
+      IN.turn=clamp((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0)-jx,-1,1);
+      IN.fwd=clamp((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,-1,1);
+      IN.climb=keys.Space?1:0;IN.desc=keys.ShiftLeft||keys.ShiftRight||keys.TouchDown?1:0;
+      sim(dt,t);
+      if(O.riding){st.x=O.x;st.z=O.z;feet=O.y}},
+    // after the world's collisions moved you: they moved it too, and stop its speed into what it hit
+    pushed(){if(!O.riding)return;const dx=st.x-O.x,dz=st.z-O.z,d=Math.hypot(dx,dz);
+      if(d>1e-6){const nx=dx/d,nz=dz/d,vn=O.vx*nx+O.vz*nz;if(vn<0){O.vx-=nx*vn;O.vz-=nz*vn}O.x=st.x;O.z=st.z;settle();feet=O.y}},
+    update(dt,t){if(!O.placed)place();pose(dt);sound(t);O.near=canMount()},
+    seat(c){root.updateMatrixWorld();c.position.copy(_s.copy(SEAT).applyMatrix4(root.matrixWorld))},
+    hud(){if(O.riding){promptEl.textContent=flashT>0?flashMsg:`${O.re.toFixed(1)} beats/s · ${Math.max(0,O.agl).toFixed(0)} m up · ${Math.hypot(O.vx,O.vz).toFixed(0)} m/s`+(O.grounded?' · E get off':'');promptEl.classList.add('on')}
+      else if(O.near&&!held&&!promptEl.textContent){promptEl.textContent='E  climb into the ornithopter';promptEl.classList.add('on')}},
+    save(){return{x:O.x,z:O.z,psi:O.psi,r:O.riding?1:0}},
+    load(o){if(!o||typeof o.x!=='number'){O.placed=false;O.riding=false;return}           // older saves: parked where it starts
+      Object.assign(O,{x:o.x,z:o.z,psi:o.psi||0,vx:0,vy:0,vz:0,yr:0,placed:true,riding:!!o.r});O.y=groundAt(O.x,O.z);settle();
+      if(O.riding){st.x=O.x;st.z=O.z;feet=O.y}}};
+})();
 /* ---------- touch: on-screen buttons (phones and tablets only; nothing here runs on a desktop) ----------
    Each button does exactly what its key does. Colours: the --tc-* variables at the top of the style.   */
 const slotPop=document.getElementById('slotPop');
@@ -3227,15 +4056,20 @@ const TC=(()=>{
     sand:()=>{driftOn=!driftOn;drift.visible=driftOn},                                     // G
     map:()=>toggleMap(),                                                                   // K
     map3:()=>setInsp(!inspOn),                                                             // Tab (held on a keyboard; on/off here)
-    inv:()=>{if(!paused&&!exited)toggleInv()},                                             // Q
+    inv:()=>{if(!paused&&!exited)toggleInv()},
+    item:()=>{if(!paused&&!exited)HELD.toggle()},                                          // H
+    aim:()=>{if(!paused&&!exited)HELD.toggleAim()},
+    fire:()=>{if(!paused&&!exited)HELD.fire()},                                            // left click
+    torch:()=>{if(!paused&&!exited)ITEMS.toggleTorch()},                                    // F                                             // Q
     slow:()=>{if(!wdbgOn)return;const i=TSTEPS.indexOf(wind.timeScale)-1;wind.timeScale=TSTEPS[Math.max(0,i)]},                  // −
     fast:()=>{if(!wdbgOn)return;const i=TSTEPS.indexOf(wind.timeScale)+1;wind.timeScale=TSTEPS[Math.min(TSTEPS.length-1,i)]},   // +
     // Glider: holding one puts it down (E); otherwise picks up the one you're aiming at (E), or makes one and takes it (B, then E)
     glider:()=>{if(paused)return;if(held||aimedCube()){toggleHold();return}const n=cubes.length;spawnCube();if(cubes.length>n){toggleHold();if(!held){held=cubes[cubes.length-1];wake2(held)}}},
-    throw:()=>{if(!paused&&held&&!inspOn)throwHeld()},                                    // left click
+    throw:()=>{if(!paused&&held&&!inspOn)throwHeld()},
+    ride:()=>{if(!paused&&!exited&&!ORNI.use())flash('walk up to the ornithopter to ride it')},   // E by the ornithopter                                    // left click
   };
   const wake2=b=>{wake_(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=GLIDE.trim;fly.bank=0};
-  const hold={jump:'Space'};                                                               // Space
+  const hold={jump:'Space',down:'TouchDown'};                                                               // Space
   for(const b of tc.querySelectorAll('button')){const a=b.dataset.a;
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
       b.classList.add('hit');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('hit'),160);   // a brief hot-pink flash
@@ -3243,7 +4077,7 @@ const TC=(()=>{
       else if(started&&tap[a])tap[a]()});
     if(hold[a]){const off=()=>{keys[hold[a]]=0};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)}}
   // toggles that are on fill hot pink
-  const on={dbg:()=>wdbgOn,xh:()=>!!FX.xOn,mute:()=>muted,sand:()=>driftOn,map:()=>mapOn,map3:()=>inspOn,glider:()=>!!held,inv:()=>invOn};
+  const on={dbg:()=>wdbgOn,xh:()=>!!FX.xOn,mute:()=>muted,sand:()=>driftOn,map:()=>mapOn,map3:()=>inspOn,glider:()=>!!held,inv:()=>invOn,torch:()=>INV.lit(),item:()=>HELD.up,aim:()=>HELD.aiming,ride:()=>ORNI.riding};
   let t0=0;   // the help line goes after 12 s of play (there is no Help button any more)
   // a quick tap (not a drag) on an item picks it up
   const taps=new Map();
@@ -3254,14 +4088,14 @@ const TC=(()=>{
   setInterval(()=>{for(const a in on)btn[a].classList.toggle('on',!!on[a]());
     btn.slow.lastChild.textContent=btn.fast.lastChild.textContent='Time ×'+wind.timeScale;
     if(started&&!t0)t0=performance.now();document.body.classList.toggle('nohelp',t0&&performance.now()-t0>12000);
-    document.body.classList.toggle('dbg',wdbgOn);tc.classList.toggle('hide',!started||exited);rot.classList.toggle('on',started&&innerHeight>innerWidth)},150);
+    document.body.classList.toggle('dbg',wdbgOn);document.body.classList.toggle('holding',HELD.equipped);document.body.classList.toggle('riding',ORNI.riding);tc.classList.toggle('hide',!started||exited);rot.classList.toggle('on',started&&innerHeight>innerWidth)},150);
   return{btn,tap};
 })();
 const wake_=b=>wake(b);
 
 /* ---------- for other scripts and the console: window.amberDunes ---------- */
 window.amberDunes={heightmap,get player(){return{x:st.x,z:st.z,yaw:st.yaw,feet,onGround,flying:fly.on,holding:!!held}},
-  debug:{DOME,TORCH,ROCKS,RKU,TC,ITEMS,INV,PROPS,MUSIC,FULL,cam,get invOn(){return invOn},get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P,AG,life,NDR},setInsp(v){setInsp(v)},
+  debug:{ORNI,HELD,MAZE,DOME,TORCH,ROCKS,RKU,TC,ITEMS,INV,BOX,TL,PROPS,MUSIC,FULL,cam,get invOn(){return invOn},get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P,AG,life,NDR},setInsp(v){setInsp(v)},
     grab(){if(held)return true;spawnCube(2);const b=cubes[cubes.length-1];if(!b)return false;held=b;wake(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=GLIDE.trim;return true}}};
 
 /* ---------- save game: position, facing, time, weather, every debug setting, and the dune shapes ---------- */
@@ -3270,7 +4104,7 @@ const toB64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+
 const fromB64=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
 function saveGame(){
   const snap={v:1,at:Date.now(),player:{x:st.x,z:st.z,yaw:st.yaw,pitch:st.pitch},days:skyDays,FX:{...FX},weather:{...weather},
-    wind:{heading:wind.heading,time:wind.time},cloud:[CU.cOff.value.x,CU.cOff.value.y],dbg:{},items:ITEMS.save()};
+    wind:{heading:wind.heading,time:wind.time},cloud:[CU.cOff.value.x,CU.cOff.value.y],dbg:{},items:ITEMS.save(),ug:MAZE.on?1:0,orni:ORNI.save()};   // ug: down in the stairwell or the maze
   for(const[k,o]of Object.entries(DBG))snap.dbg[k]=JSON.parse(JSON.stringify(o));
   const q=new Int16Array(SAND.d.length);for(let i=0;i<q.length;i++)q[i]=Math.round(SAND.d[i]*100);   // moved sand, to the centimetre
   snap.sand={ox:SAND.ox,oz:SAND.oz,N:SAND.N,res:SAND.res,b64:toB64(q.buffer)};
@@ -3295,9 +4129,11 @@ function applySave(sv){
     const q=new Int16Array(fromB64(sd.b64)),N=SAND.N,di=Math.round((SAND.ox-sd.ox)/SAND.res),dj=Math.round((SAND.oz-sd.oz)/SAND.res);
     SAND.d.fill(0);
     for(let j=0;j<N;j++){const sj=j+dj;if(sj<0||sj>=N)continue;for(let i=0;i<N;i++){const si=i+di;if(si>=0&&si<N)SAND.d[j*N+i]=q[sj*N+si]/100}}
+    MAZE.clearSand();                                   // nothing ever sits on the hatch or its apron
     sandTex.needsUpdate=true;heightmap.invalidate();
   }
-  feet=H(st.x,st.z);
+  feet=H(st.x,st.z);MAZE.load(sv.ug);if(!sv.ug)feet=MAZE.ground();
+  ORNI.load(sv.orni);                                 // where the ornithopter was left (and whether you were in it)
   showSliders();showFX();applyVol();$('dRun').textContent=DUNE.running?'pause':'resume';
   return true;
 }
@@ -3316,17 +4152,30 @@ function start(d){
 function resize(){const w=innerWidth,h=innerHeight,r=R.getPixelRatio(),P=FX.px;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
   const lw=Math.ceil(w/P),lh=Math.ceil(h/P);rt.setSize(lw,lh);LH=lh;                 // the low internal resolution
   pMat.uniforms.px.value.set(1/lw,1/lh);pMat.uniforms.rs.value.set(lw,lh);pMat.uniforms.pd.value=P*r;
-  const rpp=cam.fov*Math.PI/180/lh;tMat.uniforms.dN.value=Math.round(2*Math.PI/(rpp*6));tMat.uniforms.dpr.value=1;tMat.uniforms.lpx.value=P*r;
+  const rpp=62*Math.PI/180/lh;tMat.uniforms.dN.value=Math.round(2*Math.PI/(rpp*6));tMat.uniforms.dpr.value=1;tMat.uniforms.lpx.value=P*r;
   starMat.uniforms.px.value=1/P}
 addEventListener('resize',resize);
+addEventListener('mouseup',e=>{if(e.button===2)HELD.setAim(false)});addEventListener('blur',()=>HELD.setAim(false));
+document.addEventListener('contextmenu',e=>{if(started&&e.target===cv)e.preventDefault()});   // no browser menu on the game view: right-click is for aiming
 
+// the world, or underground the stairwell and maze alone (no sky, sun, moons, weather or sand); near the top of the stairs
+// the world is drawn first, so the doorway shows outside
+function drawWorld(){
+  R.setRenderTarget(rt);
+  if(!MAZE.on)R.render(scene,cam);
+  else{MAZE.postIn();
+    if(MAZE.lookOut()){R.render(scene,cam);R.clearDepth();R.autoClear=false;R.render(MAZE.ug,cam);R.autoClear=true}
+    else R.render(MAZE.ug,cam)}
+  if(HELD.show)HELD.draw();                              // the hand and gun, on top of everything
+  R.setRenderTarget(null);R.render(post,ocam);
+  if(MAZE.on)MAZE.postOut()}
 let last=performance.now(),lastStep=0,t=0,fN=0,fT=0;
 const fpsEl=document.getElementById('fps');
 const reduce=reduceMotion;
 function loop(now){
   if(paused){                                          // menu open: the world stands still, but settings still show
     last=now;updateSky(0,t);if(wdbgOn){drawWindDebug();showFX()}
-    R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(post,ocam);
+    drawWorld();
     requestAnimationFrame(loop);return}
   const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;t+=dt;
   fN++;fT+=raw;if(fT>=.5){fpsEl.textContent=Math.round(fN/fT)+' fps · '+(fT/fN*1000).toFixed(1)+' ms';fN=fT=0}
@@ -3336,12 +4185,12 @@ function loop(now){
   {const want=!fly.on&&(keys.ControlLeft||keys.ControlRight||zCrouch||keys.MouseMiddle||keys.TouchCrouch)?1:0;
    const tgt=want||(crouchK>.01&&headroomBlocked())?Math.max(want,crouchK):0;   // stay down while something is overhead
    crouchK+=(tgt-crouchK)*(1-Math.exp(-(reduce?30:9)*dt));if(crouchK<1e-3)crouchK=0}
-  const run=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(jx,jy)>.95)&&crouchK<.5;
+  const run=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(jx,jy)>.95)&&crouchK<.5&&HELD.aimK<.2;
   const boost=glider.runBoost(dt,run&&onGround,fz<-.5);   // sprinting with a glider builds speed (downhill most)
   // after a landing, control comes back over ~0.4 s while the slide fades
   if(fly.landT>0)fly.landT-=dt;
   const ctrl=fly.landT>0?1-.7*fly.landT/.4:1;
-  const sp=(run?9+boost:3.6)*Math.min(1,m)*ctrl*(1-.55*crouchK);
+  const sp=(run?9+boost:3.6)*Math.min(1,m)*ctrl*(1-.55*crouchK)*(1-(1-FX.hdAimSpd)*HELD.aimK);   // slower while aiming
   updateWeather(dt);
   updateWind(dt);
   dune.update(dt);                                     // moving dunes: a few ticks a second, on the region around you
@@ -3352,18 +4201,22 @@ function loop(now){
   }
   const px0=st.x,pz0=st.z,py0=feet;
   let landed=false;
-  if(fly.on){                                          // in the air: the glider controller moves you, walking keys don't
+  ORNI.step(dt,t,jx,jy);                               // the ornithopter (riding it, it carries you)
+  if(ORNI.riding){}
+  else if(fly.on){                                          // in the air: the glider controller moves you, walking keys don't
     glider.steer(dt,(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0)-jx);
     landed=glider.update(dt);
   }else{
     st.x+=(wvx+slide.x)*dt;st.z+=(wvz+slide.z)*dt;glider.groundPush(dt);
     const f=Math.exp(-2.2*dt);slide.x*=f;slide.z*=f;   // the landing slide fades; you can steer across it
   }
-  {const ox=st.x,oz=st.z;pyrCollide();domeCollide();TORCH.collide();ROCKS.collide();PROPS.collide();                 // the pyramid stops a glide too: lose the speed into it
+  {const ox=st.x,oz=st.z;if(ORNI.riding){pyrCollide();ROCKS.collide();PROPS.collide()}else{if(!MAZE.on){pyrCollide();domeCollide();TORCH.collide();ROCKS.collide();PROPS.collide()}MAZE.collide()}   // underground: only the stairwell and the maze's walls                 // the pyramid stops a glide too: lose the speed into it
     const dx=st.x-ox,dz=st.z-oz,d=Math.hypot(dx,dz);
-    if(fly.on&&d>1e-6){const nx=dx/d,nz=dz/d,vn=fly.vx*nx+fly.vz*nz;if(vn<0){fly.vx-=nx*vn;fly.vz-=nz*vn}}}
-  const g=H(st.x,st.z);
-  if(!fly.on&&!landed){
+    if(fly.on&&d>1e-6){const nx=dx/d,nz=dz/d,vn=fly.vx*nx+fly.vz*nz;if(vn<0){fly.vx-=nx*vn;fly.vz-=nz*vn}}
+    ORNI.pushed()}
+  const g=MAZE.ground();                              // the sand, the hatch's apron, or the stairs and the maze floor
+  if(ORNI.riding){onGround=true;vy=0}
+  else if(!fly.on&&!landed){
     if(onGround&&keys.Space){zCrouch=false;
       if(held){glider.takeoff(gv.x,gv.y,gv.z,true);onGround=false}   // your measured ground velocity carries into the air
       else{vy=Math.max(0,gv.y)+GLIDE.jump;onGround=false}
@@ -3373,25 +4226,26 @@ function loop(now){
     else feet=g;
   }
   if(landed){                                          // touch down: speed beyond your run becomes a slide that fades
-    const g2=H(st.x,st.z);landDip=Math.min(.6,Math.max(0,-fly.vy)*.045);
+    const g2=MAZE.ground();landDip=Math.min(.6,Math.max(0,-fly.vy)*.045);
     slide.x=fly.vx-wvx;slide.z=fly.vz-wvz;
     feet=g2;onGround=true;vy=0;fly.landT=.4;step(true);
   }
   // your actual velocity this frame (what a takeoff carries), measured from where you really went
   if(fly.on){pv.x=fly.vx;pv.y=fly.vy;pv.z=fly.vz}
-  else if(dt>0){pv.x=(st.x-px0)/dt;pv.z=(st.z-pz0)/dt;pv.y=onGround?(H(st.x,st.z)-py0)/dt:vy}
+  else if(dt>0){pv.x=(st.x-px0)/dt;pv.z=(st.z-pz0)/dt;pv.y=onGround?(MAZE.ground()-py0)/dt:vy}
   if(onGround){gv.x=pv.x;gv.y=pv.y;gv.z=pv.z}
   if(onGround&&!fly.on)glider.ground(dt,pv.x,pv.z);
   glider.relate(pv.x,pv.z);
   fly.state=glider.state(onGround,run,Math.hypot(pv.x,pv.z));
   landDip*=Math.exp(-6*dt);
-  camRoll+=((reduce||!fly.on||!held?0:fly.bank*.4)-camRoll)*(1-Math.exp(-4*dt));
-  if(onGround&&sp>.1){
+  camRoll+=((reduce?0:ORNI.riding?ORNI.bank*.6:!fly.on||!held?0:fly.bank*.4)-camRoll)*(1-Math.exp(-4*dt));
+  if(onGround&&sp>.1&&!ORNI.riding){
     bob+=dt*sp*1.9;
-    const ph=Math.floor(bob/Math.PI);if(ph!==lastStep){lastStep=ph;step(run);footprint(st.x,st.z,st.yaw,t)}
+    const ph=Math.floor(bob/Math.PI);if(ph!==lastStep){lastStep=ph;step(run);if(!MAZE.on)footprint(st.x,st.z,st.yaw,t)}
   }
   const by=reduce?0:Math.sin(bob)*.05*Math.min(1,sp/3.6);
   cam.position.set(st.x,feet+2-crouchK+by-landDip,st.z);
+  if(ORNI.riding)ORNI.seat(cam);                      // riding: your eye is on its seat
   cam.rotation.set(st.pitch,st.yaw,camRoll);
   if(held)poseHeld(dt,t,feet+2-crouchK+by-landDip);
 
@@ -3400,16 +4254,16 @@ function loop(now){
   terrain.position.set(Math.round(st.x/STEP)*STEP,0,Math.round(st.z/STEP)*STEP);
   sky.position.copy(cam.position);
   updateCubes(dt,t,fly.on?fly.vx:wvx,fly.on?fly.vz:wvz);
-  if(driftOn)updateDrift(dt,t,st.x,st.z);
+  if(driftOn&&!MAZE.on)updateDrift(dt,t,st.x,st.z);   // no blowing sand underground
   if(wdbgOn)drawWindDebug();
   prMat.uniforms.now.value=t;
   updateSound(t);
   updateFar();
-  updateSky(dt,t);TORCH.update(t);ROCKS.update();PROPS.update();MUSIC.update(dt);ITEMS.update();drawCompassHud();if(wdbgOn)showFX();
+  updateSky(dt,t);TORCH.update(t);ROCKS.update();PROPS.update();ORNI.update(dt,t);ORNI.hud();MUSIC.update(dt);MAZE.update();ITEMS.update();HELD.update(dt,Math.hypot(pv.x,pv.z),run);drawCompassHud();if(wdbgOn)showFX();
   beam.rotation.y=Math.atan2(cam.position.x-PX,cam.position.z-PZ)-ROT;   // beam always faces you
   if(!reduce){const p=1+Math.sin(t*2.3)*.025+Math.sin(t*7.1)*.012;burst.scale.set(BS*p,BS*p,1);burst2.material.rotation=1.1+t*.03}
 
-  R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(post,ocam);
+  drawWorld();
   if(inspOn)renderInsp(dt,t);
   drawGlideHud(t);
   requestAnimationFrame(loop);
