@@ -266,34 +266,36 @@ const R=new THREE.WebGLRenderer({canvas:cv,antialias:false});
 R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.setClearColor(0x000000);
 const scene=new THREE.Scene();
-const cam=new THREE.PerspectiveCamera(62,1,0.1,12000);
+const FOV=62;                                  // the view's vertical field of view (degrees) when not aiming
+const DBG_GREEN='#5dff8a';                     // the debug text and canvas green (CSS: --g)
+const cam=new THREE.PerspectiveCamera(FOV,1,0.1,12000);
 cam.rotation.order='YXZ';
 /* ---------- dither test: every setting of the new look, one object (V menu, by section) ---------- */
 const FX={
   dOn:true,pattern:.7,dither:1,px:3,dissolve:.85,           // Dithering   (pattern: 0 = Bayer, 1 = clustered stipple)
   sOn:true,bump:1,rough:.75,hi:.25,pits:.45,pitDepth:1,      // Sand
   tOn:true,hour:21.5,running:true,dayMin:6,skyGrad:.6,       // Sky & Time  (sunrise 6:00, sunset 18:00)
-  bOn:true,sun:.9,moon:1,moon2:.4,stars:.35,sunCol:'#8e0b14',moonCol:'#14837d',moon2Col:'#a8285f',bTint:.35,   // colours: blood red, teal, dark pink · bTint: how much of their light on the sand takes their colour                 // Sun & Moons (stars .35 = the original sky)
+  bOn:true,sun:.9,moon:1,moon2:.4,stars:.35,sunCol:'#8e0b14',moonCol:'#14837d',moon2Col:'#a8285f',bTint:.35,   // Sun & Moons (stars .35 = the original sky) · colours: blood red, teal, dark pink · bTint: how much of their light on the sand takes their colour
   lOn:true,fill:.5,shQ:22,glow:.7,                           // Lighting    (shQ: shadow ray steps)
   hOn:true,haze:900,                                         // Distance    (metres to full haze)
   wxLight:1,                                                 // Lighting: how much weather dims and softens the light
   wOn:true,wMode:'auto',cond:'clear',dust:0,wSpeed:.6,windMul:1,gustMul:1,visMin:40,   // Weather (wSpeed: dust levels per minute)
   uOn:true,uDens:1,uSize:1,uSpeed:1,uLife:1,uRate:1,         // Dust particles
-  hhOn:true,hhInt:1,hhAmp:1.2,hhFreq:1,hhTemp:46,hhHeight:3,hhDist:.6,
+  hhOn:true,hhInt:1,hhAmp:1.2,hhFreq:1,hhTemp:46,hhHeight:3,hhDist:.6,   // Heat haze (hhTemp: hottest °C of the day)
   cOn:true,cCover:1,cDen:.6,cSpeed:1,shOn:true,shDen:.5,shInt:1,shScat:.7,   // Clouds & light shafts (cCover: × the weather's cloud cover)
-  quality:'medium',
+  quality:'medium',                                          // low / medium / high: clouds, shafts, dust, heat haze
   // Sand layers: main (stripes, crest outlines, grain and pits) · fine sand · coarse sand
   slOn:true,lmOn:true,zebra:true,lmBl:1,lmSc:1,lmDp:1,lmBr:1,lmCl:1,
   lfOn:false,lfBl:1,lfSc:1,lfDp:1,lfBr:1,lfCl:1,
   lcOn:false,lcBl:1,lcSc:1,lcDp:1,lcBr:1,lcCl:1,
   lRel:1,lHi:.6,lQ:'medium',lView:'0',
-  xOn:true,xSize:15,xShape:'cross',xCol:'#22e4f0',xThick:1,
+  xOn:true,xSize:15,xShape:'cross',xCol:'#22e4f0',xThick:1,   // Crosshair (] toggles it too)
   fuOn:true,fuK:2.25,fuR:16,fuCol:'#22e4f0',   // Fusion torch: light on/off, brightness, range (m), colour
   hdOn:true,hdX:.17,hdY:-.15,hdZ:.62,hdS:1,hdSway:1,hdBob:1,hdZoom:1.25,hdAimSpd:.5,hdRecoil:1,hdRate:2,hdFlash:1,hdVol:.8,   // Held item: on/off, position (right, height, distance), size, sway, bob
   mzSeed:7,mzSize:9,mzCw:3,mzWh:3.2,mzFull:false,   // Maze: seed, size (cells a side), corridor width (m), wall height (m), fullbright (testing)
   // Rocks: cliffs/pillars/ledges/outcrops, boulders and rocks, pebbles
-  rkOn:true,rkCliffOn:true,rkCliff:1,rkH:1,rkW:1,rkLayer:1,rkRockOn:true,rkBoulder:1,rkRock:1,rkPebOn:true,rkPebble:1,rkBury:.35,rkRand:.6};   // Crosshair (] toggles it too)                                         // low / medium / high: clouds, shafts, dust, heat haze
-const QUAL={low:{cQ:1,cTerr:0,shN:4,dust:.5,heat:1},medium:{cQ:2,cTerr:1,shN:8,dust:.8,heat:2},high:{cQ:3,cTerr:1,shN:12,dust:1,heat:3}};   // Heat haze (hhTemp: hottest °C of the day)
+  rkOn:true,rkCliffOn:true,rkCliff:1,rkH:1,rkW:1,rkLayer:1,rkRockOn:true,rkBoulder:1,rkRock:1,rkPebOn:true,rkPebble:1,rkBury:.35,rkRand:.6};
+const QUAL={low:{cQ:1,cTerr:0,shN:4,dust:.5,heat:1},medium:{cQ:2,cTerr:1,shN:8,dust:.8,heat:2},high:{cQ:3,cTerr:1,shN:12,dust:1,heat:3}};   // what each quality level means
 const TOUCH=matchMedia('(pointer:coarse)').matches;   // a phone or tablet: touch controls, lighter defaults
 if(TOUCH){FX.quality='low';FX.px=5}
 const FX0={...FX};
@@ -409,9 +411,10 @@ const SIZE=3000,SEG=500,STEP=SIZE/SEG;
 const geo=new THREE.PlaneGeometry(SIZE,SIZE,SEG,SEG);geo.rotateX(-Math.PI/2);
 const SHOW_STAR=true;    // starburst + beam, hanging over the pyramid
 const burstDir=new THREE.Vector3(0,Math.sin(.42),-Math.cos(.42)).normalize();
-// two torches at the shelter's doorway: warm pools of light on the sand (positions and flicker set each frame)
 // the nearest big rocks, for their shadows and contact shading on the sand (filled by ROCKS)
-const RKU={rkA:{value:Array.from({length:24},()=>new THREE.Vector4())},rkB:{value:Array.from({length:24},()=>new THREE.Vector4())},rkN:{value:0}};
+const RK_MAX=24;                               // rocks the sand shader takes shadows from (GLSL array size)
+const RKU={rkA:{value:Array.from({length:RK_MAX},()=>new THREE.Vector4())},rkB:{value:Array.from({length:RK_MAX},()=>new THREE.Vector4())},rkN:{value:0}};
+// two torches at the shelter's doorway: warm pools of light on the sand (positions and flicker set each frame)
 const TL={tP0:{value:new THREE.Vector3(0,-1e4,0)},tP1:{value:new THREE.Vector3(0,-1e4,0)},tK:{value:new THREE.Vector2()},
   fuP:{value:new THREE.Vector3(0,-1e4,0)},fuK:{value:0},fuR:{value:16}};   // the fusion torch: where, how bright, how far
 // the fusion torch: one point light (no shadows), 360 degrees, fading smoothly to nothing at its range
@@ -449,10 +452,10 @@ const tMat=new THREE.ShaderMaterial({
   varying vec3 vW;varying vec3 vN;
   // rocks: each an upright elliptic cylinder (centre, half-axes, turn, top). Shadow = the ray to the light enters one below
   // its top; contact = sand right at a rock's foot gets less of the soft light
-  uniform vec4 rkA[24],rkB[24];uniform float rkN;
+  uniform vec4 rkA[${RK_MAX}],rkB[${RK_MAX}];uniform float rkN;
   float rockSh(vec3 w,out float ao){
     float s=1.;ao=1.;
-    for(int i=0;i<24;i++){if(float(i)>=rkN)break;
+    for(int i=0;i<${RK_MAX};i++){if(float(i)>=rkN)break;
       vec4 A=rkA[i],B=rkB[i];vec2 p0=w.xz-A.xy;
       vec2 p=vec2(p0.x*B.x-p0.y*B.y,p0.x*B.y+p0.y*B.x)/A.zw;
       float q=length(p);if(q>12.)continue;
@@ -467,9 +470,8 @@ const tMat=new THREE.ShaderMaterial({
       s=min(s,1.-smoothstep(1.,.8,sqrt(m2))*smoothstep(B.z+.5,B.z-.5,y));}
     return s;}
   float hash(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
-  // coverage of the ripple lines at one level of detail.
-  // level k keeps every 2^k-th line, so coarser levels are a subset of finer ones.
   // coverage of the ripple lines at one level: level 0 = every line, 1 = every 2nd, 2 = every 4th
+  // (level k keeps every 2^k-th line, so coarser levels are a subset of finer ones)
   float lines(float x,float lvl,float tt,float hw,float fx,float along,float fa,float lit,float br){
     float sc=exp2(lvl);
     float xi=x/sc,pw=fx/sc;                       // pw: one pixel, in line periods
@@ -672,8 +674,8 @@ const tMat=new THREE.ShaderMaterial({
     // distance: ripple lines thin out through sparser pixels and settle into the horizon haze
     float dist=dist0;
     v=mix(v,min(1.,hazeV*1.3+.14),hOn*.6*smoothstep(haze*.4,haze,dist));
-    float dd=dist/dustVis;v=mix(v,dustV,dustK*(1.-exp(-1.6*dd*dd)));
-    v+=shafts(cameraPosition,(vW-cameraPosition)/max(dist,1e-3),dist)*(1.-v);   // light shafts in the dust in front   // dust: thicker with distance, as sparse dim pixels
+    float dd=dist/dustVis;v=mix(v,dustV,dustK*(1.-exp(-1.6*dd*dd)));   // dust: thicker with distance, as sparse dim pixels
+    v+=shafts(cameraPosition,(vW-cameraPosition)/max(dist,1e-3),dist)*(1.-v);   // light shafts in the dust in front
     float o_=ditherTone(clamp(v,0.,1.),thrW(p,fpx*.8));
     gl_FragColor=vec4(o_*tintCode(thrW(p+vec2(13.7,5.3),fpx*.8)),o_,o_,1.);   // torch / sun / moon light: dithered pixels in their colours
   }`
@@ -1107,7 +1109,7 @@ const TORCH=(()=>{
       float sway=sn(vec2(y*2.2-tm*3.1,sd))*.16*y+sn(vec2(y*5.-tm*7.3,sd+4.))*.06*y;
       vec2 fu=vec2(vU.x*1.1/.5,(vU.y*1.3+.1)/.75);y=fu.y+.5;             // flame space: .5 m wide, .75 m tall, glow around it
       float glow=max(0.,1.-length(vec2(vU.x*1.1,vU.y*1.3+.05))/.6);
-      sway*=1.;float w=.42*pow(clamp(y,0.,1.),.45)*pow(clamp(1.-y,0.,1.),.9)*(1.+.25*sn(vec2(tm*4.,sd+9.)));
+      float w=.42*pow(clamp(y,0.,1.),.45)*pow(clamp(1.-y,0.,1.),.9)*(1.+.25*sn(vec2(tm*4.,sd+9.)));
       float d=y<0.||y>1.?9.:abs(fu.x-sway)/max(w,1e-3);
       float lick=sn(vec2(fu.x*6.,y*5.-tm*9.+sd))*.35;
       float core=(1.-d+lick*y)*(1.25-y*.35)*kk;
@@ -1382,7 +1384,7 @@ const ROCKS=(()=>{
     for(const k in shapes)for(const sh of shapes[k]){for(const a of[sh.iP,sh.iS,sh.iQ])a.needsUpdate=true;
       sh.fg.instanceCount=sh.lg.instanceCount=sh.n;sh.fm.visible=sh.lm.visible=sh.n>0}
     dP.needsUpdate=true;decG.instanceCount=nd;decal.visible=nd>0;
-    casters.sort((a,b)=>a[0]-b[0]);const n=Math.min(24,casters.length);
+    casters.sort((a,b)=>a[0]-b[0]);const n=Math.min(RK_MAX,casters.length);
     for(let i=0;i<n;i++){const o=casters[i][1];RKU.rkA.value[i].set(o.x,o.z,o.ax*.9,o.az*.9);RKU.rkB.value[i].set(o.c,o.s,o.top,o.y)}
     RKU.rkN.value=n;index();
   }
@@ -1550,7 +1552,12 @@ function updateSky(dt,tm){
   CU.sL.value.copy(L);CU.shK.value=FX.cOn&&FX.shOn?FX.shInt*weather.shaft*(.55+.2*weather.dust)*U.Li.value*1.6:0;   // shafts light the dust
   {const D2=domeMat.uniforms;D2.lS.value.copy(_sun);D2.lM.value.copy(_moon);D2.lM2.value.copy(_moon2);
    D2.iS.value=smooth(-.06,.1,_sun.y)*FX.sun;D2.iM.value=smooth(-.06,.1,_moon.y)*FX.moon;D2.iM2.value=smooth(-.06,.1,_moon2.y)*FX.moon2*.6;D2.cBase.value=.025+.08*day}
-  const dV=.055+.05*day;                 // dust is a darker tone: fewer, dimmer pixelsU.dustV.value=dV;U.dustK.value=weather.dustK;U.dustVis.value=weather.vis;
+  const dV=.055+.05*day;                 // dust is a darker tone: fewer, dimmer pixels
+  // NOTE: storm haze on the terrain and rocks has never been active. Since v3 (weather) the three assignments
+  // below were swallowed by the end of the comment above, so tMat's dustV / dustK / dustVis keep their
+  // defaults (dustK 0 = no haze); only the sky, the crest outlines and the dust particles react to storms.
+  // Everything has been tuned that way, so they stay off. Un-comment to try it:
+  // U.dustV.value=dV;U.dustK.value=weather.dustK;U.dustVis.value=weather.vis;
   domeMat.uniforms.dustK.value=weather.dustK;domeMat.uniforms.dustV.value=dV;
   const PP=pMat.uniforms;PP.visD.value=weather.vis;PP.dustK.value=weather.dustK;
   PP.hz.value=weather.heat;PP.hAmp.value=FX.hhAmp;PP.hFq.value=FX.hhFreq;PP.hBand.value=FX.hhHeight*.02;PP.hDist.value=FX.hhDist;PP.tm.value=reduceMotion?0:tm%1000;
@@ -1664,7 +1671,7 @@ const COMP=['N','NE','E','SE','S','SW','W','NW'];
 function drawWindDebug(){
   const W=wcv.width,Hh=wcv.height,view=((-st.yaw*180/Math.PI)%360+360)%360,span=180;   // strip shows 180 degrees
   const X=a=>W/2+((((a-view)%360)+540)%360-180)/span*W;
-  wc.clearRect(0,0,W,Hh);wc.fillStyle=wc.strokeStyle='#5dff8a';wc.lineWidth=2;wc.font='600 22px Syne,sans-serif';wc.textAlign='center';
+  wc.clearRect(0,0,W,Hh);wc.fillStyle=wc.strokeStyle=DBG_GREEN;wc.lineWidth=2;wc.font='600 22px Syne,sans-serif';wc.textAlign='center';
   for(let a=0;a<360;a+=15){const x=X(a);if(x<-20||x>W+20)continue;
     const big=a%45===0;wc.beginPath();wc.moveTo(x,Hh);wc.lineTo(x,Hh-(big?18:9));wc.stroke();
     if(big)wc.fillText(COMP[a/45],x,Hh-26)}
@@ -1726,7 +1733,7 @@ const PART0={...PART};
 const NDR=5000,NP=1200;               // one pool: slots 0..1199 crest puffs (as before), the rest storm streams
 const dPos=new Float32Array(NDR*6),dCol=new Float32Array(NDR*6);
 const P=new Float32Array(NDR*3),V=new Float32Array(NDR*3),life=new Float32Array(NDR),maxL=new Float32Array(NDR),gF=new Float32Array(NDR);
-const AG=new Float32Array(NDR),VY=new Float32Array(NDR),ST=new Uint8Array(NDR);   // ST: 1 = storm stream grain   // hop height above the sand · drawn vertical speed (for the streak)
+const AG=new Float32Array(NDR),VY=new Float32Array(NDR),ST=new Uint8Array(NDR);   // hop height above the sand · drawn vertical speed (for the streak) · 1 = storm stream grain
 const dGeo=new THREE.BufferGeometry();
 dGeo.setAttribute('position',new THREE.BufferAttribute(dPos,3).setUsage(THREE.DynamicDrawUsage));
 dGeo.setAttribute('color',new THREE.BufferAttribute(dCol,3).setUsage(THREE.DynamicDrawUsage));
@@ -2047,8 +2054,7 @@ function gliderWind(){
   air.ws=GLIDE.windMul*(base+GLIDE.gust*gusty);air.wx=wind.dirX*air.ws;air.wz=wind.dirZ*air.ws;
   if(domeIn&&DOME.inside(st.x,feet+1,st.z)){air.ws=air.wx=air.wz=0}   // sheltered
 }
-// vertical air: wind climbing the dune slope just upwind of you rises; wind dropping off a crest sinks
-// ridge lift: wind meeting a windward slope is pushed up; the air above you rose off the face just upwind of you.
+// vertical air. Ridge lift: wind meeting a windward slope is pushed up; the air above you rose off the face just upwind of you.
 // More with stronger wind, steeper slopes and higher ground (slope + height both from the shared heightmap).
 // Lee sides: a gentle sink. Fades with height above the sand.
 function draft(x,z,agl){
@@ -2177,7 +2183,7 @@ const glider={
 };
 
 // the held glider: above and a little ahead of your head, pitched and banked like the wing
-const _hq=new THREE.Quaternion(),_he=new THREE.Euler(0,0,0,'YXZ'),_pq=new THREE.Quaternion(),_hp=new THREE.Vector3();
+const _he=new THREE.Euler(0,0,0,'YXZ'),_pq=new THREE.Quaternion(),_hp=new THREE.Vector3();
 function poseHeld(dt,t,eyeY){
   const b=held,fx=-Math.sin(fly.psi),fz=-Math.cos(fly.psi),fl=reduce?0:Math.sin(t*9)*.04*wind.gust;
   _hp.copy(b.p);
@@ -2371,7 +2377,7 @@ const up=e=>{if(e.pointerId===joyId){joyId=null;jx=jy=0;knob.style.transform='';
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 /* ---------- sound: wind + sand steps ---------- */
-let ac=null,master=null,muted=false,stepGain=null,noiseBuf=null,windGain=null,windBP=null,humGain=null,sndT=0;
+let ac=null,master=null,muted=false,noiseBuf=null,windGain=null,windBP=null,humGain=null,sndT=0;
 // two volume buses under master: music = the pyramid's hum (the only tonal layer), effects = wind, steps, glide rush
 let musicBus=null,sfxBus=null,rushGain=null,rushBP=null,echoIn=null;const VOL={music:1,sfx:1,songOn:true,song:.8};   // songOn/song: the speakers' song (music/song.mp3)
 function startSound(){
@@ -2688,7 +2694,7 @@ function drawMinimap(t){
   mc.fillStyle='#fff';mc.strokeStyle='#000';mc.lineWidth=3;
   mc.beginPath();mc.moveTo(c+fx*L,c+fz*L);mc.lineTo(c-fz*9-fx*6,c+fx*9-fz*6);mc.lineTo(c-fx*1,c-fz*1);mc.lineTo(c+fz*9-fx*6,c-fx*9-fz*6);mc.closePath();
   mc.stroke();mc.fill();
-  mc.fillStyle='#5dff8a';mc.font='bold 22px system-ui,sans-serif';mc.textAlign='center';mc.textBaseline='top';
+  mc.fillStyle=DBG_GREEN;mc.font='bold 22px system-ui,sans-serif';mc.textAlign='center';mc.textBaseline='top';
   mc.strokeText('N',c,6);mc.fillText('N',c,6);
   if(t-mapTxtT>.15){mapTxtT=t;                                          // numbers 6x a second are plenty
     const q=hm.heightAt(st.x,st.z),mh=meshH(st.x,st.z),deg=((-st.yaw*180/Math.PI)%360+360)%360;
@@ -2704,7 +2710,7 @@ grid ${hm.width}×${hm.depth} · ${hm.resolution} m · ${hm.size} m · v${hm.ver
 function drawDuneOverlay(toS,ppm,W){
   const S=dune.S,hm=heightmap,R=hm.resolution;if(!S.on)return;
   const x0=hm.originX+S.ci0*R,z0=hm.originZ+S.cj0*R,span=(S.W-1)*S.step*R,[ax,ay]=toS(x0,z0);
-  mc.strokeStyle='#5dff8a';mc.lineWidth=2;mc.setLineDash([8,6]);mc.strokeRect(ax,ay,span*ppm,span*ppm);mc.setLineDash([]);
+  mc.strokeStyle=DBG_GREEN;mc.lineWidth=2;mc.setLineDash([8,6]);mc.strokeRect(ax,ay,span*ppm,span*ppm);mc.setLineDash([]);
   // transport arrows: which way sand is moving, longer when more is moving
   const wx=wind.dirX,wz=wind.dirZ,len=8+40*Math.min(1,S.q*1.6);
   mc.strokeStyle='#ffffffcc';mc.lineWidth=2;
@@ -2720,9 +2726,9 @@ function drawWindBadge(W){
   const wx=wind.dirX,wz=wind.dirZ;
   // wind: arrow + strength in the corner
   const cx=W-46,cy=W-46;mc.fillStyle='#000a';mc.fillRect(cx-40,cy-40,80,80);
-  mc.strokeStyle='#5dff8a';mc.lineWidth=4;mc.beginPath();mc.moveTo(cx-wx*26,cy-wz*26);mc.lineTo(cx+wx*26,cy+wz*26);
+  mc.strokeStyle=DBG_GREEN;mc.lineWidth=4;mc.beginPath();mc.moveTo(cx-wx*26,cy-wz*26);mc.lineTo(cx+wx*26,cy+wz*26);
   mc.lineTo(cx+wx*12+wz*10,cy+wz*12-wx*10);mc.moveTo(cx+wx*26,cy+wz*26);mc.lineTo(cx+wx*12-wz*10,cy+wz*12+wx*10);mc.stroke();
-  mc.fillStyle='#5dff8a';mc.font='bold 18px system-ui,sans-serif';mc.textAlign='center';mc.textBaseline='top';
+  mc.fillStyle=DBG_GREEN;mc.font='bold 18px system-ui,sans-serif';mc.textAlign='center';mc.textBaseline='top';
   mc.fillText(wind.strength.toFixed(2)+(wind.gust>.05?' +g':''),cx,cy+22);
 }
 
@@ -2737,7 +2743,7 @@ iGeo.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(IW*I
 const iMesh=new THREE.Mesh(iGeo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
 const iWire=new THREE.Mesh(iGeo,new THREE.MeshBasicMaterial({color:0,wireframe:true,transparent:true,opacity:.22}));
 iMesh.frustumCulled=iWire.frustumCulled=false;iRoot.add(iMesh,iWire);
-const GREEN=0x5dff8a;
+const GREEN=DBG_GREEN;
 const iMark=new THREE.Group();iRoot.add(iMark);                   // you: an arrow pointing where you face
 {const c=new THREE.Mesh(new THREE.ConeGeometry(1,2.6,4),new THREE.MeshBasicMaterial({color:GREEN}));c.rotation.x=-Math.PI/2;iMark.add(c)}
 const iPoleGeo=new THREE.BufferGeometry();iPoleGeo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0,0,0],3));
@@ -3011,7 +3017,7 @@ function drawCompassHud(){
   if(!show||st.yaw===chudYaw)return;chudYaw=st.yaw;
   const W=ccv.width,Hh=ccv.height,view=((-st.yaw*180/Math.PI)%360+360)%360,span=180;
   const X=a=>W/2+((((a-view)%360)+540)%360-180)/span*W;
-  ccx.clearRect(0,0,W,Hh);ccx.fillStyle=ccx.strokeStyle='#5dff8a';ccx.lineWidth=2;ccx.textAlign='center';
+  ccx.clearRect(0,0,W,Hh);ccx.fillStyle=ccx.strokeStyle=DBG_GREEN;ccx.lineWidth=2;ccx.textAlign='center';
   for(let a=0;a<360;a+=15){const x=X(a);if(x<-30||x>W+30)continue;const big=a%45===0;
     ccx.lineWidth=a===0?4:2;ccx.beginPath();ccx.moveTo(x,Hh);ccx.lineTo(x,Hh-(a===0?26:big?16:8));ccx.stroke();
     if(big){ccx.font=a===0?'800 28px Syne,sans-serif':'600 20px Syne,sans-serif';ccx.fillText(COMP[a/45],x,Hh-(a===0?32:24))}}
@@ -3160,8 +3166,7 @@ function closeInv(relockNow){
 }
 function toggleInv(){if(invOn)closeInv(true);else openInv()}
 $i('invX').addEventListener('click',()=>closeInv(false));$i('jbX').addEventListener('click',()=>closeInv(false));
-/* ---------- shelter furniture: two small tables (a compass on one, a record player on the other) inside,
-   and two very large speakers outside. Same style as the shelter: black faces, amber edges. Solid; they stay on the sand. */
+// places round the shelter, and the way that faces its doorway (the hatch, the furniture and the items use them)
 const HOMEPOS=(f,s)=>({x:SPAWN.x+DOME.dn[0]*f+DOME.du[0]*s,z:SPAWN.z+DOME.dn[2]*f+DOME.du[2]*s});   // f: toward the door · s: to its right
 const FACE=Math.atan2(DOME.dn[0],DOME.dn[2]);                       // turned to face the doorway
 /* ---------- the stairwell and the maze below it ----------
@@ -3348,6 +3353,8 @@ const MAZE=(()=>{
     postOut(){const u=pMat.uniforms,s=this._s;u.olOn.value=s[0];u.hz.value=s[1];u.dustK.value=s[2];u.bg.value.copy(s[3]);u.ink.value.copy(s[4])},
     surfaceParts(v){wellF2.visible=wellE2.visible=mask.visible=v}};
 })();
+/* ---------- shelter furniture: a small table (the compass), a record player, a bedroll inside,
+   and two very large speakers outside. Same style as the shelter: black faces, amber edges. Solid; they stay on the sand. */
 const PROPS=(()=>{
   const list=[],line=new THREE.LineBasicMaterial({color:AMB});
   const piece=(g,geo,x,y,z,rx=0,ry=0,rz=0)=>{if(rx||ry||rz)geo.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz)));geo.translate(x,y,z);
@@ -3396,7 +3403,7 @@ const PROPS=(()=>{
   {const bp=HOMEPOS(-5.4,-3.4),o=add(bedroll,bp.x,bp.z,FACE,.6,1.2,.4);o.stand=true;                  // solid, and you can walk up onto it
    const st_={g:o.g,x:bp.x+o.s*1.475,z:bp.z+o.c*1.475,c:o.c,s:o.s,hw:.6,hd:.275,top:.2,kind:'bedroll',stand:true,aux:true};list.push(st_)}   // the step
   for(const side of[-1,1]){const x=dr.x+DOME.dn[0]*6+DOME.du[0]*side*8.5,z=dr.z+DOME.dn[2]*6+DOME.du[2]*side*8.5;
-    add(speaker,x,z,FACE-side*.22,1.15*1.5,.85*1.5,4.75*1.5,1.5)}                     // about 7 m tall                                          // turned a little toward the doorway
+    add(speaker,x,z,FACE-side*.22,1.15*1.5,.85*1.5,4.75*1.5,1.5)}   // about 7 m tall, turned a little toward the doorway
   return{list,compassSpot:{x:tc.x,z:tc.z,lift:.66},
     adopt(g,x,z,yaw,hw,hd,top,kind){const o={g,x,z,c:Math.cos(yaw),s:Math.sin(yaw),hw,hd,top,kind};list.push(o);return o},   // an existing model that is solid too
     update(){for(const o of list)if(!o.aux)o.g.position.y=H(o.x,o.z)},
@@ -3414,9 +3421,15 @@ const PROPS=(()=>{
    M mutes it with everything else. No file: silence, nothing else happens. */
 const MUSIC=(()=>{
   const a=new Audio();a.loop=true;a.preload='auto';
-  let ok=true,on=false,gain=null,cur=0,cued=false;
-  const START_AT=7*60+30;                            // the song starts 7:30 in (from the top if it is shorter); a loop goes back to 0:00
-  const cue=()=>{if(cued)return;cued=true;if(a.duration>START_AT+1)a.currentTime=START_AT};
+  let ok=true,on=false,gain=null,cur=0,cued=false,blobbed=false,waiting=false;
+  const START_AT=11*60+40;                           // the song starts 11:40 in (from the top if it is shorter); a loop goes back to 0:00
+  // some local servers (python -m http.server) can't serve part of a file, so the browser can't skip ahead and
+  // plays from 0:00. Then the song is read whole into memory once, where skipping always works.
+  const canSeek=()=>a.seekable.length>0&&a.seekable.end(a.seekable.length-1)>START_AT;
+  const viaBlob=()=>{if(blobbed)return;blobbed=true;waiting=true;a.pause();          // silent while it loads (a few seconds): no song from 0:00
+    fetch(a.src).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{cued=false;a.src=URL.createObjectURL(b);waiting=false}).catch(()=>{waiting=false})};
+  const cue=()=>{if(cued)return;cued=true;if(!(a.duration>START_AT+1))return;
+    if(canSeek()||location.protocol==='file:')a.currentTime=START_AT;else viaBlob()};
   a.addEventListener('loadedmetadata',cue);
   a.addEventListener('error',()=>{ok=false});
   function start(){
@@ -3434,7 +3447,7 @@ const MUSIC=(()=>{
     update(dt){
       if(!ok||!on)return;
       const stop=paused||exited;
-      if(stop){if(!a.paused)a.pause();return}
+      if(stop||waiting){if(!a.paused)a.pause();return}
       if(a.paused){const p=a.play();if(p&&p.catch)p.catch(()=>{})}
       let k=0;const ey=feet+1.6;
       for(const o of PROPS.list)if(o.kind==='speaker'){const d=Math.hypot(st.x-o.x,ey-(o.g.position.y+3.5),st.z-o.z);k+=1/(1+(d/9)**2)}
@@ -3456,7 +3469,7 @@ const ITEMS=(()=>{
     compass:()=>add('compass',CS.x+D.du[0]*.12,CS.z+D.du[2]*.12,FACE+.5,'compass',CS.lift)};   // on the small table
   const home=()=>{for(const k in HOME)HOME[k]()};
   home();
-  const JP=HOMEPOS(-3.4,3.4),jb=add('jobbox',JP.x,JP.z,FACE-.45,'jobbox');jb.g.scale.setScalar(3);   // three times its first size       // the job box: behind you to the right, front toward you
+  const JP=HOMEPOS(-3.4,3.4),jb=add('jobbox',JP.x,JP.z,FACE-.45,'jobbox');jb.g.scale.setScalar(3);   // the job box: behind you to the right, front toward you, three times its first size
   PROPS.adopt(jb.g,JP.x,JP.z,FACE-.45,.44*3,.24*3,.55*3,'jobbox');
   // what is under a screen point (0,0 = the crosshair), within reach
   function at(nx,ny){if(!list.length)return null;v2.set(nx,ny);ray.setFromCamera(v2,cam);ray.far=REACH+.6;
@@ -3502,8 +3515,8 @@ const ITEMS=(()=>{
       else{INV.unlocked=!!sv.unlocked;INV.set(sv.slots);
         for(const w of sv.world||[])if(ITEM_KINDS[w.kind]&&!ITEM_KINDS[w.kind].fixed)add(w.kind,w.x,w.z,w.yaw,w.id,w.lift||0);
         if(!(sv.v>=2))for(const k in HOME)if(k!=='rucksack'&&!INV.has(k)&&!list.some(i=>i.kind===k))HOME[k]();   // saves from before the compass
-        BOX.items=Array.isArray(sv.box)?sv.box.map(normItem).filter(Boolean):boxDefaults();
-        if(!(sv.v>=4)&&!INV.has('revolver')&&!BOX.items.some(i=>i.k==='revolver'))BOX.items.push(mkItem('revolver'))}   // saves from before the revolver: it is in the job box                    // saves from before the job box: it starts full
+        BOX.items=Array.isArray(sv.box)?sv.box.map(normItem).filter(Boolean):boxDefaults();   // saves from before the job box: it starts full
+        if(!(sv.v>=4)&&!INV.has('revolver')&&!BOX.items.some(i=>i.k==='revolver'))BOX.items.push(mkItem('revolver'))}   // saves from before the revolver: it is in the job box
       invSel=-1;paintInv();paintBox()},
     toggleTorch,box:BOX,openBox,
     take};
@@ -3555,7 +3568,7 @@ const HELD=(()=>{
   const muz=new THREE.Group();muz.position.set(0,.062,-.36);muz.visible=false;gun.add(muz);   // the muzzle flash: amber spikes, shown for a moment
   {const fm=new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexShader:`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);`+SQ+`}`,fragmentShader:`void main(){gl_FragColor=vec4(1.,.59,.12,1.);}`});
    for(let i=0;i<6;i++){const cg=new THREE.ConeGeometry(.012,i<2?.13:.08,4);cg.rotateX(-Math.PI/2);const m=new THREE.Mesh(cg,fm);m.frustumCulled=false;
-     m.rotation.z=i<2?0:i*Math.PI/2.5;m.rotation.y=i<2?0:(i%2?.7:-.7);if(i===1)m.rotation.x=.0;m.position.z=-.04;muz.add(m)}
+     m.rotation.z=i<2?0:i*Math.PI/2.5;m.rotation.y=i<2?0:(i%2?.7:-.7);m.position.z=-.04;muz.add(m)}
    const core=new THREE.Mesh(new THREE.OctahedronGeometry(.02),fm);core.frustumCulled=false;muz.add(core)}
   const trig=new THREE.Group();trig.position.set(0,-.012,-.005);gun.add(trig);piece(trig,B(.01,.034,.012),0,-.016,0,.25);
   piece(gun,B(.012,.012,.11),0,-.062,0);                                  // trigger guard: bottom,
@@ -3593,7 +3606,7 @@ const HELD=(()=>{
   // ---- animation
   let raise=0,low=0,spdK=0,lagX=0,lagY=0,pYaw=NaN,pPitch=NaN,fire=-1,cylA=0,ch=0,up=true,hamA=.18,trigA=0;
   let aimHold=false,aimTog=false,aimK=0,kick=0,kickV=0,flT=9,lastShot=-9,banged=false;
-  const REST=.18,COCK=.78,ease=x=>x*x*(3-2*x),FOV0=62,PU=pMat.uniforms;
+  const REST=.18,COCK=.78,ease=x=>x*x*(3-2*x),FOV0=FOV,PU=pMat.uniforms;
   function snd(freq,vol,len,bright){if(!ac||muted||!sfxBus)return;const t=ac.currentTime,s=ac.createBufferSource();s.buffer=noiseBuf;
     const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=bright;const g=ac.createGain();
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.003);g.gain.exponentialRampToValueAtTime(.0008,t+len);
@@ -4056,20 +4069,20 @@ const TC=(()=>{
     sand:()=>{driftOn=!driftOn;drift.visible=driftOn},                                     // G
     map:()=>toggleMap(),                                                                   // K
     map3:()=>setInsp(!inspOn),                                                             // Tab (held on a keyboard; on/off here)
-    inv:()=>{if(!paused&&!exited)toggleInv()},
+    inv:()=>{if(!paused&&!exited)toggleInv()},                                             // Q
     item:()=>{if(!paused&&!exited)HELD.toggle()},                                          // H
     aim:()=>{if(!paused&&!exited)HELD.toggleAim()},
     fire:()=>{if(!paused&&!exited)HELD.fire()},                                            // left click
-    torch:()=>{if(!paused&&!exited)ITEMS.toggleTorch()},                                    // F                                             // Q
+    torch:()=>{if(!paused&&!exited)ITEMS.toggleTorch()},                                   // F
     slow:()=>{if(!wdbgOn)return;const i=TSTEPS.indexOf(wind.timeScale)-1;wind.timeScale=TSTEPS[Math.max(0,i)]},                  // −
     fast:()=>{if(!wdbgOn)return;const i=TSTEPS.indexOf(wind.timeScale)+1;wind.timeScale=TSTEPS[Math.min(TSTEPS.length-1,i)]},   // +
     // Glider: holding one puts it down (E); otherwise picks up the one you're aiming at (E), or makes one and takes it (B, then E)
     glider:()=>{if(paused)return;if(held||aimedCube()){toggleHold();return}const n=cubes.length;spawnCube();if(cubes.length>n){toggleHold();if(!held){held=cubes[cubes.length-1];wake2(held)}}},
-    throw:()=>{if(!paused&&held&&!inspOn)throwHeld()},
-    ride:()=>{if(!paused&&!exited&&!ORNI.use())flash('walk up to the ornithopter to ride it')},   // E by the ornithopter                                    // left click
+    throw:()=>{if(!paused&&held&&!inspOn)throwHeld()},                                        // left click
+    ride:()=>{if(!paused&&!exited&&!ORNI.use())flash('walk up to the ornithopter to ride it')},   // E by the ornithopter
   };
   const wake2=b=>{wake_(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=GLIDE.trim;fly.bank=0};
-  const hold={jump:'Space',down:'TouchDown'};                                                               // Space
+  const hold={jump:'Space',down:'TouchDown'};                                                // held buttons: Space, and Shift while riding
   for(const b of tc.querySelectorAll('button')){const a=b.dataset.a;
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
       b.classList.add('hit');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('hit'),160);   // a brief hot-pink flash
@@ -4152,7 +4165,7 @@ function start(d){
 function resize(){const w=innerWidth,h=innerHeight,r=R.getPixelRatio(),P=FX.px;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
   const lw=Math.ceil(w/P),lh=Math.ceil(h/P);rt.setSize(lw,lh);LH=lh;                 // the low internal resolution
   pMat.uniforms.px.value.set(1/lw,1/lh);pMat.uniforms.rs.value.set(lw,lh);pMat.uniforms.pd.value=P*r;
-  const rpp=62*Math.PI/180/lh;tMat.uniforms.dN.value=Math.round(2*Math.PI/(rpp*6));tMat.uniforms.dpr.value=1;tMat.uniforms.lpx.value=P*r;
+  const rpp=FOV*Math.PI/180/lh;tMat.uniforms.dN.value=Math.round(2*Math.PI/(rpp*6));tMat.uniforms.dpr.value=1;tMat.uniforms.lpx.value=P*r;
   starMat.uniforms.px.value=1/P}
 addEventListener('resize',resize);
 addEventListener('mouseup',e=>{if(e.button===2)HELD.setAim(false)});addEventListener('blur',()=>HELD.setAim(false));
@@ -4202,16 +4215,16 @@ function loop(now){
   const px0=st.x,pz0=st.z,py0=feet;
   let landed=false;
   ORNI.step(dt,t,jx,jy);                               // the ornithopter (riding it, it carries you)
-  if(ORNI.riding){}
-  else if(fly.on){                                          // in the air: the glider controller moves you, walking keys don't
+  if(ORNI.riding){                                     // riding: the ornithopter has already moved you
+  }else if(fly.on){                                    // in the air: the glider controller moves you, walking keys don't
     glider.steer(dt,(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0)-jx);
     landed=glider.update(dt);
   }else{
     st.x+=(wvx+slide.x)*dt;st.z+=(wvz+slide.z)*dt;glider.groundPush(dt);
     const f=Math.exp(-2.2*dt);slide.x*=f;slide.z*=f;   // the landing slide fades; you can steer across it
   }
-  {const ox=st.x,oz=st.z;if(ORNI.riding){pyrCollide();ROCKS.collide();PROPS.collide()}else{if(!MAZE.on){pyrCollide();domeCollide();TORCH.collide();ROCKS.collide();PROPS.collide()}MAZE.collide()}   // underground: only the stairwell and the maze's walls                 // the pyramid stops a glide too: lose the speed into it
-    const dx=st.x-ox,dz=st.z-oz,d=Math.hypot(dx,dz);
+  {const ox=st.x,oz=st.z;if(ORNI.riding){pyrCollide();ROCKS.collide();PROPS.collide()}else{if(!MAZE.on){pyrCollide();domeCollide();TORCH.collide();ROCKS.collide();PROPS.collide()}MAZE.collide()}   // underground: only the stairwell and the maze's walls
+    const dx=st.x-ox,dz=st.z-oz,d=Math.hypot(dx,dz);   // the pyramid stops a glide too: lose the speed into it
     if(fly.on&&d>1e-6){const nx=dx/d,nz=dz/d,vn=fly.vx*nx+fly.vz*nz;if(vn<0){fly.vx-=nx*vn;fly.vz-=nz*vn}}
     ORNI.pushed()}
   const g=MAZE.ground();                              // the sand, the hatch's apron, or the stairs and the maze floor
