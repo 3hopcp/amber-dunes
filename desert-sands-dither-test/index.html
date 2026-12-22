@@ -2290,9 +2290,10 @@ function release(b){b.im=1;b.ii=INV_I;wake(b)}
 function toggleHold(){
   if(held){const b=held;held=null;release(b);return}                  // drop: keeps your speed and its swing
   const b=aimedCube();if(!b)return;
-  held=b;wake(b);b.im=b.ii=0;
-  fly.psi=st.yaw;fly.aoa=GLIDE.trim+clamp(st.pitch,-.75,.8)*GLIDE.aoaGain;fly.theta=fly.aoa;fly.bank=0;
+  grabGlider(b,GLIDE.trim+clamp(st.pitch,-.75,.8)*GLIDE.aoaGain);fly.bank=0;
 }
+// take glider b in hand, facing where you look, wing at angle of attack aoa
+function grabGlider(b,aoa){held=b;wake(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=aoa}
 function throwHeld(){
   if(!held)return;const b=held;held=null;release(b);
   const cp=Math.cos(st.pitch),T=CUBE.throwSpeed;
@@ -2385,12 +2386,13 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=0;setInsp(false)});
 
 const intro=$('intro');
 let locked=false,started=false;
+function lockMouse(){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}   // look with the mouse (a refusal is fine)
 function begin(){
   intro.classList.add('off');started=true;startSound();MUSIC.start();
-  if(matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}
+  if(matchMedia('(pointer:fine)').matches){lockMouse()}
 }
 intro.addEventListener('click',begin);
-cv.addEventListener('click',()=>{if(started&&!locked&&!wdbgOn&&!invOn&&matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}});
+cv.addEventListener('click',()=>{if(started&&!locked&&!wdbgOn&&!invOn&&matchMedia('(pointer:fine)').matches){lockMouse()}});
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===cv);
 /* ---------- Esc menu: opens whenever the mouse is released, pauses the game ---------- */
 let paused=false,exited=false;
@@ -2398,7 +2400,7 @@ const escEl=$('esc'),exitEl=$('exitScr'),toastEl=$('toast');
 function showMenu(on){escEl.classList.toggle('on',on);$('mConfirm').hidden=true;if(on)$('mResume').focus()}
 function setPaused(p){paused=p;for(const k in keys)keys[k]=0;try{ac&&(p?ac.suspend():ac.resume())}catch(e){}}
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove('on'),1600)}
-function relock(){if(matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}else{showMenu(false);setPaused(false)}}
+function relock(){if(matchMedia('(pointer:fine)').matches){lockMouse()}else{showMenu(false);setPaused(false)}}
 /* debug menu: opening it frees the mouse for its controls; while it is open the pause menu never appears */
 let dbgFrom='game';
 function openDbg(from){
@@ -2999,16 +3001,8 @@ function applyFX(o){const px=FX.px;Object.assign(FX,o);if(FX.px!==px)resize();sh
       paint();
       const save=()=>{const o={};for(const k of keysOf())o[k]=FX[k];PRE[sec.id][i]=o;savePre();flash(`${sec.title}: saved to slot ${i+1}`);paint()};
       const clear=()=>{if(!PRE[sec.id][i])return;PRE[sec.id][i]=null;savePre();paint();flash(`${sec.title}: slot ${i+1} cleared`)};
-      let lpT=0,lpDone=false,byTouch=false;
-      b.addEventListener('click',e=>{
-        if(lpDone){lpDone=false;return}                                      // the end of a long press: not a tap
-        if(!PRE[sec.id][i]||e.shiftKey)save();
-        else{applyFX(PRE[sec.id][i]);flash(`${sec.title}: slot ${i+1} loaded`);paint()}});
-      b.addEventListener('contextmenu',e=>{e.preventDefault();if(byTouch)return;clear()});
-      // touch: hold a slot for half a second to save over it or clear it (what Shift+click and right-click do)
-      b.addEventListener('pointerdown',e=>{byTouch=e.pointerType==='touch';if(!byTouch)return;lpDone=false;clearTimeout(lpT);
-        lpT=setTimeout(()=>{lpDone=true;if(!PRE[sec.id][i]){save();return}slotMenu(b,`slot ${i+1}`,save,clear)},500)});
-      for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>clearTimeout(lpT));
+      slotInput(b,`slot ${i+1}`,{empty:()=>!PRE[sec.id][i],save,clear,
+        load:()=>{applyFX(PRE[sec.id][i]);flash(`${sec.title}: slot ${i+1} loaded`);paint()}});
     }
     fxpan.append(head);
     for(const row of sec.rows){
@@ -3235,7 +3229,7 @@ function openBox(){                                                        // th
   if(INV.unlocked){invVis=true;invEl.classList.add('on');paintInv()}}
 function closeInv(relockNow){
   invOn=invVis=boxOn=false;invSel=-1;invEl.classList.remove('on');jbEl.classList.remove('on');
-  if(relockNow&&!TOUCH&&started&&!paused){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}   // else: click the scene to look again
+  if(relockNow&&!TOUCH&&started&&!paused){lockMouse()}   // else: click the scene to look again
 }
 function toggleInv(){if(invOn)closeInv(true);else openInv()}
 $('invX').addEventListener('click',()=>closeInv(false));$('jbX').addEventListener('click',()=>closeInv(false));
@@ -4059,11 +4053,26 @@ const ORNI=(()=>{
 /* ---------- touch: on-screen buttons (phones and tablets only; nothing here runs on a desktop) ----------
    Each button does exactly what its key does. Colours: the --tc-* variables at the top of the style.   */
 const slotPop=$('slotPop');
-function slotMenu(b,name,save,clear){
+function slotMenu(b,name,save,clear,rename){
   slotPop.innerHTML='';const r=b.getBoundingClientRect();
   const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.addEventListener('click',e=>{e.stopPropagation();slotPop.classList.remove('on');f&&f()});slotPop.append(x)};
-  mk(`save over ${name}`,save);mk(`clear ${name}`,clear);if(arguments[4])mk(`rename ${name}`,arguments[4]);mk('cancel');
+  mk(`save over ${name}`,save);mk(`clear ${name}`,clear);if(rename)mk(`rename ${name}`,rename);mk('cancel');
   slotPop.classList.add('on');slotPop.style.left=Math.max(4,Math.min(innerWidth-slotPop.offsetWidth-4,r.right-slotPop.offsetWidth))+'px';slotPop.style.top=Math.min(innerHeight-slotPop.offsetHeight-4,r.bottom+4)+'px';
+}
+// what a preset slot button does: click an empty slot saves, a full one loads (after a moment if a double-click
+// renames instead), Shift+click saves over it, right-click clears; on touch, a half-second hold does those
+function slotInput(b,name,o){   // o: empty(), save, clear, load, rename (optional)
+  let clickT=0,lpT=0,lpDone=false,byTouch=false;
+  b.addEventListener('click',e=>{
+    if(lpDone){lpDone=false;return}                                      // the end of a long press: not a tap
+    if(o.empty()||e.shiftKey){o.save();return}
+    if(!o.rename){o.load();return}
+    clearTimeout(clickT);clickT=setTimeout(o.load,230)});
+  if(o.rename)b.addEventListener('dblclick',e=>{clearTimeout(clickT);o.rename()});
+  b.addEventListener('contextmenu',e=>{e.preventDefault();if(!byTouch)o.clear()});
+  b.addEventListener('pointerdown',e=>{byTouch=e.pointerType==='touch';if(!byTouch)return;lpDone=false;clearTimeout(lpT);
+    lpT=setTimeout(()=>{lpDone=true;if(o.empty()){o.save();return}slotMenu(b,name,o.save,o.clear,o.rename)},500)});
+  for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>clearTimeout(lpT));
 }
 document.addEventListener('pointerdown',e=>{if(slotPop.classList.contains('on')&&!slotPop.contains(e.target))slotPop.classList.remove('on')},true);
 /* ---------- full-settings presets: six slots at the top of the debug menu, each holding EVERY debug setting
@@ -4093,16 +4102,7 @@ const FULL=(()=>{
     const clear=()=>{if(!slots[i])return;slots[i]=null;store();paint();flash(`Slot ${i+1} cleared`)};
     const rename=()=>{if(!slots[i])return;const n=prompt(`Name for slot ${i+1}`,slots[i].name||'');if(n===null)return;slots[i].name=n.trim().slice(0,24);store();paint()};
     const load=()=>{apply(slots[i].data);flash(`Loaded “${slots[i].name||'slot '+(i+1)}”`)};
-    let clickT=0,lpT=0,lpDone=false,byTouch=false;
-    b.addEventListener('click',e=>{
-      if(lpDone){lpDone=false;return}
-      if(!slots[i]||e.shiftKey){save();return}
-      clearTimeout(clickT);clickT=setTimeout(load,230)});          // waits a moment: a double-click renames instead
-    b.addEventListener('dblclick',e=>{clearTimeout(clickT);rename()});
-    b.addEventListener('contextmenu',e=>{e.preventDefault();if(!byTouch)clear()});
-    b.addEventListener('pointerdown',e=>{byTouch=e.pointerType==='touch';if(!byTouch)return;lpDone=false;clearTimeout(lpT);
-      lpT=setTimeout(()=>{lpDone=true;if(!slots[i]){save();return}slotMenu(b,`slot ${i+1}`,save,clear,rename)},500)});
-    for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>clearTimeout(lpT));
+    slotInput(b,`slot ${i+1}`,{empty:()=>!slots[i],save,clear,load,rename});
   }
   paint();
   const open=(m,v,canLoad)=>{msg.textContent=m;txt.value=v;box.classList.add('on');$('fpLoad').hidden=!canLoad;$('fpCopy').hidden=canLoad;txt.focus();txt.select()};
@@ -4157,11 +4157,10 @@ const TC=(()=>{
     slow:()=>{if(!wdbgOn)return;const i=TSTEPS.indexOf(wind.timeScale)-1;wind.timeScale=TSTEPS[Math.max(0,i)]},                  // −
     fast:()=>{if(!wdbgOn)return;const i=TSTEPS.indexOf(wind.timeScale)+1;wind.timeScale=TSTEPS[Math.min(TSTEPS.length-1,i)]},   // +
     // Glider: holding one puts it down (E); otherwise picks up the one you're aiming at (E), or makes one and takes it (B, then E)
-    glider:()=>{if(paused)return;if(held||aimedCube()){toggleHold();return}const n=cubes.length;spawnCube();if(cubes.length>n){toggleHold();if(!held){held=cubes[cubes.length-1];wake2(held)}}},
+    glider:()=>{if(paused)return;if(held||aimedCube()){toggleHold();return}const n=cubes.length;spawnCube();if(cubes.length>n){toggleHold();if(!held){grabGlider(cubes[cubes.length-1],GLIDE.trim);fly.bank=0}}},
     throw:()=>{if(!paused&&held&&!inspOn)throwHeld()},                                        // left click
     ride:()=>{if(!paused&&!exited&&!ORNI.use())flash('walk up to the ornithopter to ride it')},   // E by the ornithopter
   };
-  const wake2=b=>{wake_(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=GLIDE.trim;fly.bank=0};
   const hold={jump:'Space',down:'TouchDown'};                                                // held buttons: Space, and Shift while riding
   for(const b of tc.querySelectorAll('button')){const a=b.dataset.a;
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
@@ -4184,12 +4183,11 @@ const TC=(()=>{
     document.body.classList.toggle('dbg',wdbgOn);document.body.classList.toggle('holding',HELD.equipped);document.body.classList.toggle('riding',ORNI.riding);tc.classList.toggle('hide',!started||exited);rot.classList.toggle('on',started&&innerHeight>innerWidth)},150);
   return{btn,tap};
 })();
-const wake_=b=>wake(b);
 
 /* ---------- for other scripts and the console: window.amberDunes ---------- */
 window.amberDunes={heightmap,get player(){return{x:st.x,z:st.z,yaw:st.yaw,feet,onGround,flying:fly.on,holding:!!held}},
   debug:{ORNI,HELD,MAZE,DOME,TORCH,ROCKS,RKU,TC,ITEMS,INV,BOX,TL,PROPS,MUSIC,FULL,cam,get invOn(){return invOn},get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P,AG,life,NDR},setInsp(v){setInsp(v)},
-    grab(){if(held)return true;spawnCube(2);const b=cubes[cubes.length-1];if(!b)return false;held=b;wake(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=GLIDE.trim;return true}}};
+    grab(){if(held)return true;spawnCube(2);const b=cubes[cubes.length-1];if(!b)return false;grabGlider(b,GLIDE.trim);return true}}};
 
 /* ---------- save game: position, facing, time, weather, every debug setting, and the dune shapes ---------- */
 const SAVE_KEY='amberDunes.save',DBG={WIND,ctl,GLIDE,DUNE,PART,VOL};
