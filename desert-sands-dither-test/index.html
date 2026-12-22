@@ -1213,6 +1213,11 @@ const TORCH=(()=>{
    makes the layout the same every time. Only cells near you are generated (and cached), and each kind is
    drawn only out to its own range. Big rocks block you and the moving sand (it piles on their windward side
    and trails off behind them, in their shelter).  */
+// has any of these settings changed since the last call? (remembers them in prev). The rocks and the maze ask every
+// frame, so this compares the values in place instead of joining them into a new string each time.
+function fxChanged(prev,keys){let c=false;
+  for(let i=0;i<keys.length;i++){const v=FX[keys[i]],p=prev[i];if(v!==p&&(v===v||p===p)){prev[i]=v;c=true}}   // NaN counts as unchanged
+  return c}
 const ROCKS=(()=>{
   const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const hsh=(...n)=>{let h=2166136261;for(const v of n){h=Math.imul(h^(v|0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995)}return h>>>0};
@@ -1426,7 +1431,7 @@ const ROCKS=(()=>{
   }
 
   /* ---- upload what is in range; keep the solid ones for collisions and the sand, the nearest big ones for shadows ---- */
-  let lastX=1e9,lastZ=1e9,pKey='',solid=[];
+  let lastX=1e9,lastZ=1e9,solid=[];
   function rebuild(){
     lastX=st.x;lastZ=st.z;
     for(const k in shapes)for(const sh of shapes[k])sh.n=0;
@@ -1453,7 +1458,7 @@ const ROCKS=(()=>{
     for(let i=0;i<n;i++){const o=casters[i][1];RKU.rkA.value[i].set(o.x,o.z,o.ax*.9,o.az*.9);RKU.rkB.value[i].set(o.c,o.s,o.top,o.y)}
     RKU.rkN.value=n;index();
   }
-  const keyOf=()=>[FX.rkOn,FX.rkCliffOn,FX.rkCliff,FX.rkH,FX.rkW,FX.rkLayer,FX.rkRockOn,FX.rkBoulder,FX.rkRock,FX.rkPebOn,FX.rkPebble,FX.rkBury,FX.rkRand].join();
+  const RK_KEYS=['rkOn','rkCliffOn','rkCliff','rkH','rkW','rkLayer','rkRockOn','rkBoulder','rkRock','rkPebOn','rkPebble','rkBury','rkRand'],rkPrev=[];
   // the big rock (if any) whose footprint covers x,z: what the moving sand can't flow through
   let grid=new Map();const GC=16,gk=(i,j)=>i*65536+j;
   function index(){grid=new Map();for(const o of solid){const r=Math.max(o.ax,o.az);
@@ -1462,8 +1467,8 @@ const ROCKS=(()=>{
     const dx=x-o.x,dz=z-o.z,lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c;if((lx/(o.ax*.85))**2+(lz/(o.az*.85))**2<1)return o.top}return -Infinity}
   return{get shapes(){return shapes},KINDS,decal,
     get solid(){return solid},
-    update(){const k=keyOf();
-      if(k!==pKey){const sk=FX.rkLayer+','+FX.rkRand;if(sk!==shapeKey){shapeKey=sk;buildShapes()}cache.clear();pKey=k;rebuild();return}
+    update(){
+      if(fxChanged(rkPrev,RK_KEYS)){const sk=FX.rkLayer+','+FX.rkRand;if(sk!==shapeKey){shapeKey=sk;buildShapes()}cache.clear();rebuild();return}
       if(Math.hypot(st.x-lastX,st.z-lastZ)>30)rebuild()},
     blockTop,
     // cliffs and big boulders stop you (from the side; you can glide over them)
@@ -1580,6 +1585,11 @@ const PAL={nBg:new THREE.Color('#000000'),nInk:AMB.clone(),dBg:new THREE.Color('
   tBg:new THREE.Color('#3d0d08'),tInk:new THREE.Color('#e0782a')};
 const skyState={day:0,twi:0,light:'moon',both:false};
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// fixed lists updateSky reads every frame (made once, not each frame)
+const SL_MAIN=['lmBl','lmSc','lmDp','lmBr','lmCl'],
+  SL_REST=['lfBl','lfSc','lfDp','lfBr','lfCl','lcBl','lcSc','lcDp','lcBr','lcCl','lRel','lHi'],SL_Q={low:0,medium:1,high:2};
+const BODY_COL=['fuCol','sunCol','moonCol','moon2Col'],BODY_UNI=['cF','cS','cM','cM2'],bodyCol=['','','',''];
+const SKY_BODIES=[moon,moon2,sunM],SKY_DIRS=[_moon,_moon2,_sun];   // main moon, small moon, sun
 function updateSky(dt,tm){
   if(FX.running){FX.hour+=dt*24/(FX.dayMin*60);if(FX.hour>=24){FX.hour-=24;skyDays++}}
   const T=skyDays*24+FX.hour,th=(FX.hour-6)/24*Math.PI*2,th2=(T-6)/SMALL_ORBIT*Math.PI*2-.94;
@@ -1603,10 +1613,10 @@ function updateSky(dt,tm){
   const day=smooth(-.08,.2,_sun.y),twi=1-smooth(.03,.24,Math.abs(_sun.y+.03));
   U.fill.value=FX.fill*(1+.6*twi*(1-U.Li.value))*(1+.35*wl);          // twilight keeps the stripes readable
   U.shQ.value=FX.shQ;U.bump.value=FX.bump;U.rough.value=FX.rough;U.hi.value=FX.hi;U.pits.value=FX.pits;U.pitD.value=FX.pitDepth;
-  {const on=FX.slOn,Q={low:0,medium:1,high:2};      // Sand layers (section off: the main layer exactly as before)
-   for(const k of ['lmBl','lmSc','lmDp','lmBr','lmCl'])U[k].value=on?FX[k]:1;U.lmOn.value=on?+FX.lmOn:1;U.zebra.value=on?+FX.zebra:1;
-   for(const k of ['lfBl','lfSc','lfDp','lfBr','lfCl','lcBl','lcSc','lcDp','lcBr','lcCl','lRel','lHi'])U[k].value=FX[k];
-   U.lfOn.value=on&&FX.lfOn?1:0;U.lcOn.value=on&&FX.lcOn?1:0;U.lQ.value=Q[FX.lQ];U.lView.value=on?+FX.lView:0;
+  {const on=FX.slOn;      // Sand layers (section off: the main layer exactly as before)
+   for(const k of SL_MAIN)U[k].value=on?FX[k]:1;U.lmOn.value=on?+FX.lmOn:1;U.zebra.value=on?+FX.zebra:1;
+   for(const k of SL_REST)U[k].value=FX[k];
+   U.lfOn.value=on&&FX.lfOn?1:0;U.lcOn.value=on&&FX.lcOn?1:0;U.lQ.value=SL_Q[FX.lQ];U.lView.value=on?+FX.lView:0;
    pMat.uniforms.olOn.value=U.lmOn.value*Math.min(1,U.lmBl.value*U.lmBr.value)}
   U.sOn.value=+FX.sOn;U.lOn.value=+FX.lOn;U.hOn.value=+FX.hOn;U.haze.value=FX.haze;
   DU.dPat.value=FX.pattern;DU.dInt.value=FX.dither;DU.dDis.value=FX.dissolve;DU.dOn.value=+FX.dOn;
@@ -1627,7 +1637,7 @@ function updateSky(dt,tm){
   const PP=pMat.uniforms;PP.visD.value=weather.vis;PP.dustK.value=weather.dustK;
   PP.hz.value=weather.heat;PP.hAmp.value=FX.hhAmp;PP.hFq.value=FX.hhFreq;PP.hBand.value=FX.hhHeight*.02;PP.hDist.value=FX.hhDist;PP.tm.value=reduceMotion?0:tm%1000;
   const ppr=LH/(cam.fov*Math.PI/180);domeMat.uniforms.K.value=ppr;     // sky grid: about one cell per pixel
-  for(const[m,dir,lvl]of[[moon,_moon,1],[moon2,_moon2,Math.min(1,.5+FX.moon2)],[sunM,_sun,1]]){
+  for(let b=0;b<3;b++){const m=SKY_BODIES[b],dir=SKY_DIRS[b],lvl=b===1?Math.min(1,.5+FX.moon2):1;
     m.position.copy(dir).multiplyScalar(D);m.quaternion.copy(cam.quaternion);
     m.visible=FX.bOn&&dir.y>-.15&&dim>.02;                             // severe storm: sun and both moons hidden
     const u=m.material.uniforms;u.glow.value=FX.lOn?FX.glow*dim:0;u.vis.value=lvl*dim;u.k.value=m.scale.x/D*ppr;
@@ -1635,7 +1645,7 @@ function updateSky(dt,tm){
   starMat.uniforms.tm.value=reduceMotion?0:tm;starMat.uniforms.dens.value=FX.stars;
   starMat.uniforms.vis.value=FX.bOn?(1-smooth(-.14,.02,_sun.y))*Math.max(0,1-weather.dust/2):0;
   const P=pMat.uniforms;
-  P.cF.value.set(FX.fuCol);P.cS.value.set(FX.sunCol);P.cM.value.set(FX.moonCol);P.cM2.value.set(FX.moon2Col);
+  for(let i=0;i<4;i++){const c=FX[BODY_COL[i]];if(c!==bodyCol[i]){bodyCol[i]=c;P[BODY_UNI[i]].value.set(c)}}   // re-read a colour only when it changes
   U.sunK.value=wS/Math.max(1e-6,wS+wM);U.bTint.value=FX.bOn?FX.bTint:0;domeMat.uniforms.bTint.value=FX.bOn?FX.bTint:0;
   P.bg.value.copy(PAL.nBg).lerp(PAL.dBg,day).lerp(PAL.tBg,twi*.7);
   P.ink.value.copy(PAL.nInk).lerp(PAL.dInk,day).lerp(PAL.tInk,twi*.5);
@@ -3075,10 +3085,10 @@ addEventListener('keydown',e=>{if(e.repeat)return;
    One system for every item: a kind in ITEM_KINDS (name, one-line description, icon, model), copies in the world,
    and the 3×3 inventory the rucksack unlocks. The rucksack itself is worn, so it takes no slot.  */
 const ICON=p=>`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
-const chudEl=document.getElementById('chud'),ccv=document.getElementById('ccv'),ccx=ccv.getContext('2d');let chudYaw=NaN;
+const chudEl=document.getElementById('chud'),ccv=document.getElementById('ccv'),ccx=ccv.getContext('2d');let chudYaw=NaN,chudOn=false;
 function drawCompassHud(){
   const show=started&&!exited&&!wdbgOn&&!inspOn&&INV.has('compass');   // the debug menu has its own strip in the same place
-  chudEl.classList.toggle('on',show);document.body.classList.toggle('compass',show);
+  if(show!==chudOn){chudOn=show;chudEl.classList.toggle('on',show);document.body.classList.toggle('compass',show)}   // only when it changes
   if(!show||st.yaw===chudYaw)return;chudYaw=st.yaw;
   const W=ccv.width,Hh=ccv.height,view=((-st.yaw*180/Math.PI)%360+360)%360,span=180;
   const X=a=>W/2+((((a-view)%360)+540)%360-180)/span*W;
@@ -3304,7 +3314,7 @@ const MAZE=(()=>{
     mg.setAttribute('position',new THREE.Float32BufferAttribute([0,1,2,0,2,3].flatMap(i=>c[i]),3))}
   const mask=new THREE.Mesh(mg,new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide}));mask.renderOrder=-4;mask.frustumCulled=false;scene.add(mask);
 
-  let G=null,GA=0,GB=0,tB=0,hOf=[0,TH,3,6],mz=null,key='',info={};
+  let G=null,GA=0,GB=0,tB=0,hOf=[0,TH,3,6],mz=null,info={};const MZ_KEYS=['mzSeed','mzSize','mzCw','mzWh'],mzPrev=[];
   function rng(seed){let a=(seed>>>0)||1;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
   function gen(){
     const n=Math.max(3,Math.round(FX.mzSize)),cw=Math.max(4,Math.round(FX.mzCw/VS)),wh=FX.mzWh,p=2+cw,M=n*p+2,R=rng(Math.round(FX.mzSeed)*7919+13);
@@ -3395,14 +3405,14 @@ const MAZE=(()=>{
         const pf=s+R_,pb=HD+R_-s,ps=HW+.3+R_-Math.abs(t),m=Math.min(pf,pb,ps);
         if(m===pf)s=-R_;else if(m===pb)s=HD+R_;else t=Math.sign(t||1)*(HW+.3+R_);place(s,t)}}
     ls=s;lt=t}
-  key=[FX.mzSeed,FX.mzSize,FX.mzCw,FX.mzWh].join();gen();
+  fxChanged(mzPrev,MZ_KEYS);gen();
   return{get on(){return on},ug,y0,y1,O,toST,P,block,ground,ceil,collide,get info(){return info},hatch,
     get depth(){return on?Math.max(0,y0-feet):0},
     get quiet(){return on?Math.max(0,1-Math.max(0,y0-feet)/3):1},          // the world's sounds fade out over the first 3 m down
     // the door, from the stairs: worth drawing the world behind it?
     lookOut(){const[s]=toST(st.x,st.z);return on&&s<14},
-    update(){const k=[FX.mzSeed,FX.mzSize,FX.mzCw,FX.mzWh].join();
-      if(k!==key){key=k;gen();if(on){const[s,t]=toST(st.x,st.z);if(s>=SB&&!clear(s,t)){place(SB-1,0);feet=gS(SB-1)}}}
+    update(){
+      if(fxChanged(mzPrev,MZ_KEYS)){gen();if(on){const[s,t]=toST(st.x,st.z);if(s>=SB&&!clear(s,t)){place(SB-1,0);feet=gS(SB-1)}}}
       keepClear();MU.full.value=FX.mzFull?1:0;
       if(on){const c=ceil();if(feet+2.15>c){feet=c-2.15;if(vy>0)vy=0}}},
     // a saved game: back down where you were (or at the foot of the stairs, if the maze has changed since)
@@ -3542,8 +3552,10 @@ const ITEMS=(()=>{
   const JP=HOMEPOS(-3.4,3.4),jb=add('jobbox',JP.x,JP.z,FACE-.45,'jobbox');jb.g.scale.setScalar(3);   // the job box: behind you to the right, front toward you, three times its first size
   PROPS.adopt(jb.g,JP.x,JP.z,FACE-.45,.44*3,.24*3,.55*3,'jobbox');
   // what is under a screen point (0,0 = the crosshair), within reach
+  const meshes=[],addMesh=o=>{if(o.isMesh)meshes.push(o)};
+  const PICK_UP='Pick up'+(TOUCH?' · tap it':' · click'),PICK_OPEN='Open'+(TOUCH?' · tap it':' · click');let pickOn=false;
   function at(nx,ny){if(!list.length)return null;v2.set(nx,ny);ray.setFromCamera(v2,cam);ray.far=REACH+.6;
-    const meshes=[];for(const it of list)it.g.traverse(o=>{if(o.isMesh)meshes.push(o)});
+    meshes.length=0;for(const it of list)it.g.traverse(addMesh);   // one reused list, not a new one every frame
     const h=ray.intersectObjects(meshes,false)[0];
     return h&&h.distance<=REACH+.4&&Math.hypot(h.point.x-st.x,h.point.z-st.z)<=REACH?h.object.userData.item:null}
   function take(it){
@@ -3571,8 +3583,8 @@ const ITEMS=(()=>{
       for(const it of list)it.g.position.y=H(it.x,it.z)+(it.lift||0);   // stays on the sand (or its table) as the sand moves
       updateFuse();
       aim=started&&!paused&&!invOn&&!inspOn&&!held&&!MAZE.on?at(0,0):null;
-      pickEl.textContent=(aim&&ITEM_KINDS[aim.kind].fixed?'Open':'Pick up')+(TOUCH?' · tap it':' · click');
-      pickEl.classList.toggle('on',!!aim)},
+      const pt=aim&&ITEM_KINDS[aim.kind].fixed?PICK_OPEN:PICK_UP;if(pickEl.textContent!==pt)pickEl.textContent=pt;   // only touch the page when it changes
+      if(!!aim!==pickOn){pickOn=!!aim;pickEl.classList.toggle('on',pickOn)}},
     pickAimed(){if(aim)return take(aim);return false},
     // touch: a quick tap on an item picks it up
     pickAtScreen(x,y){if(paused||invOn||inspOn||MAZE.on)return false;const it=at(x/innerWidth*2-1,-(y/innerHeight)*2+1);return it?take(it):false},
@@ -3675,7 +3687,7 @@ const HELD=(()=>{
    const fm=new THREE.Mesh(fg,mat),lm=new THREE.LineSegments(lg,lineMat);fm.frustumCulled=lm.frustumCulled=false;gun.add(fm,lm)}
   // ---- animation
   let raise=0,low=0,spdK=0,lagX=0,lagY=0,pYaw=NaN,pPitch=NaN,fire=-1,cylA=0,ch=0,up=true,hamA=.18,trigA=0;
-  let aimHold=false,aimTog=false,aimK=0,kick=0,kickV=0,flT=9,lastShot=-9,banged=false;
+  let aimHold=false,aimTog=false,aimCls=false,aimK=0,kick=0,kickV=0,flT=9,lastShot=-9,banged=false;
   const REST=.18,COCK=.78,ease=x=>x*x*(3-2*x),FOV0=FOV,PU=pMat.uniforms;
   function snd(freq,vol,len,bright){if(!ac||muted||!sfxBus)return;const t=ac.currentTime,s=ac.createBufferSource();s.buffer=noiseBuf;
     const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=bright;const g=ac.createGain();
@@ -3734,7 +3746,7 @@ const HELD=(()=>{
       raise+=(want-raise)*(1-Math.exp(-6.5*dt));if(Math.abs(want-raise)<.002)raise=want;
       const wantAim=(aimHold||aimTog)&&want&&raise>.85&&!invOn&&!sprint?1:0;
       aimK+=(wantAim-aimK)*(1-Math.exp(-11*dt));if(Math.abs(wantAim-aimK)<.002)aimK=wantAim;
-      document.body.classList.toggle('aiming',aimK>.3);                    // hides the crosshair
+      if((aimK>.3)!==aimCls){aimCls=aimK>.3;document.body.classList.toggle('aiming',aimCls)}   // hides the crosshair
       const z=1+(FX.hdZoom-1)*ease(aimK),fov=2*Math.atan(Math.tan(FOV0*Math.PI/360)/z)*180/Math.PI;   // zoom in a little while aiming
       if(Math.abs(cam.fov-fov)>.005){cam.fov=fov;cam.updateProjectionMatrix()}
       const lw=(sprint&&spd>3.5?.7:0)+crouchK*.45;low+=(Math.min(1,lw)-low)*(1-Math.exp(-5*dt));
