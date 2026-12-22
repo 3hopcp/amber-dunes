@@ -194,7 +194,8 @@ function Hraw(x,z){
   return h;
 }
 // the pyramid's site: the dunes ease down to a level pad around it (everything else untouched)
-const PX=0,PZ=-1060,PB=92,PH=80,ROWS=30,ROT=-Math.PI/4,FL_IN=PB+6,FL_OUT=PB+70;
+const PSC=2;                                   // pyramid size (×2: twice the original 92 m half-base, 80 m height)
+const PX=0,PZ=-1060,PB=92*PSC,PH=80*PSC,ROWS=30,ROT=-Math.PI/4,FL_IN=PB+6,FL_OUT=PB+70;
 const PC=Math.cos(ROT),PS=Math.sin(ROT);
 let flatY=0;{let n=0;for(let i=-1;i<=1;i+=.1)for(let j=-1;j<=1;j+=.1){flatY+=Hraw(PX+i*PB,PZ+j*PB);n++}flatY/=n}
 function pyrLocal(x,z){const dx=x-PX,dz=z-PZ;return[dx*PC-dz*PS,dx*PS+dz*PC]}
@@ -724,7 +725,7 @@ function pyramidTemplate(rows,bricks){
     q([-w,h1,z0],[w,h1,z0],[w,h1,z1],[-w,h1,z1]);           // tread
     seg([-w,h1,z0],[w,h1,z0]);                              // step nose
     if(!bricks)continue;
-    const bl=5.5,off=(i%2)*bl/2;                            // brick joints, offset every other row
+    const bl=5.5*PSC,off=(i%2)*bl/2;                            // brick joints, offset every other row
     for(let x=-w+off+bl;x<w-1;x+=bl)seg([x,h0,z0],[x,h1,z0]);
   }
   const g1=new THREE.BufferGeometry();g1.setAttribute('position',new THREE.Float32BufferAttribute(tri,3));
@@ -737,10 +738,10 @@ function pyramidTemplate(rows,bricks){
   shrine.add(new THREE.LineSegments(T.edges,new THREE.LineBasicMaterial({color:AMB})));
 }
 // the starburst sits just above the apex; the beam rises from the apex through it
-const BS=100,starY=PH*1.32;
+const BS=100*PSC,starY=PH*1.32;
 shrine.add(burst,burst2,beam);
 burst.position.set(0,starY,0);burst2.position.set(0,starY,0);burst2.scale.set(BS*.75,BS*.75,1);
-beam.scale.x=.26;beam.position.set(0,PH+beamH/2,0);
+beam.scale.x=.26*PSC;beam.position.set(0,PH+beamH/2,0);
 /* ---------- far pyramids: copies of the same template on the horizon, smaller, dimmer, low detail ---------- */
 // [x, z, scale, turn]: NW, N-NE and E-NE of the start, 5-6 km out. Not reachable yet (no collision).
 const FAR=[[-3900,-3900,2.1,.5],[1900,-5000,1.8,-.3],[4900,-2000,2.3,1.1]];
