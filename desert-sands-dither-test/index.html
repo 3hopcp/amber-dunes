@@ -1024,6 +1024,12 @@ function pyrCollide(){
 }
 
 
+// small shared helpers: plain [x,y,z] vectors (the dome and the rocks build meshes with them) and a seeded random
+// number generator (mulberry32: the rocks and the maze); each returns the same numbers as the copies it replaced
+const vSub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const vCross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const vLerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const mulberry32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 /* ---------- the shelter: a geodesic glass dome of hexagons (and a few pentagons) over the spawn point ----------
    A subdivided icosahedron turned into its hexagon dual (a Goldberg dome), radius 11 m, cut a little below the sand.
    Amber struts, like the pyramid's edges. The glass is a sparse dither: it dims the view through it a little and
@@ -1098,7 +1104,6 @@ const DOME=(()=>{
   const grp=new THREE.Group();scene.add(grp);
   // the skeleton: a beam along every edge (22 cm wide, 32 cm deep, standing proud of the glass) and a hub at every joint
   const bp=[],bn=[];
-  const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const quad=(a,b,c,d,n)=>{for(const v of[a,b,c,a,c,d]){bp.push(cx+v[0],cy+v[1],cz+v[2]);bn.push(...n)}};
   const seg=(a,b)=>ln.push(cx+a[0],cy+a[1],cz+a[2],cx+b[0],cy+b[1],cz+b[2]);
   const box=(o,s,t,n,hs,ht,n0,n1,lines)=>{               // a box around o: ±hs along s, ±ht along t, n0..n1 along n
@@ -1110,13 +1115,13 @@ const DOME=(()=>{
     if(lines)for(let i=0;i<4;i++)seg(A[i],B[i]);
     return{A,B}};
   for(const[a,b]of E){
-    const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],n=nrm(mid),len=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),t=nrm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),sd=cr(t,n);
+    const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],n=nrm(mid),len=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),t=nrm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),sd=vCross(t,n);
     box(mid,sd,t,n,.11,len/2,-.1,.22,false);
     // amber lines down the beam's four long edges: the skeleton reads from far away
     const P=(p,u,k)=>[p[0]+sd[0]*u+n[0]*k,p[1]+sd[1]*u+n[1]*k,p[2]+sd[2]*u+n[2]*k];
     for(const[u,k]of[[-.11,.22],[.11,.22],[-.11,-.1],[.11,-.1]])seg(P(a,u,k),P(b,u,k));
   }
-  for(const v of HV.values()){const n=nrm(v),s1=nrm(cr(n,Math.abs(n[1])<.9?[0,1,0]:[1,0,0])),s2=cr(n,s1);
+  for(const v of HV.values()){const n=nrm(v),s1=nrm(vCross(n,Math.abs(n[1])<.9?[0,1,0]:[1,0,0])),s2=vCross(n,s1);
     const{B}=box(v,s1,s2,n,.17,.17,-.13,.27,false);for(let i=0;i<4;i++)seg(B[i],B[(i+1)%4])}
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(bp,3));bg.setAttribute('normal',new THREE.Float32BufferAttribute(bn,3));
   const frame=new THREE.Mesh(bg,frameMat);frame.frustumCulled=false;grp.add(frame);
@@ -1220,11 +1225,8 @@ function fxChanged(prev,keys){let c=false;
   for(let i=0;i<keys.length;i++){const v=FX[keys[i]],p=prev[i];if(v!==p&&(v===v||p===p)){prev[i]=v;c=true}}   // NaN counts as unchanged
   return c}
 const ROCKS=(()=>{
-  const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const hsh=(...n)=>{let h=2166136261;for(const v of n){h=Math.imul(h^(v|0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995)}return h>>>0};
   const nz=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]};
-  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-  const lerp3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
   const TU=tMat.uniforms;
 
   /* ---- shapes (local units: height 0..1, radius about 1) ---- */
@@ -1246,10 +1248,10 @@ const ROCKS=(()=>{
       if(k===L-1)for(const p of T)p[1]+=(rng()-.5)*o.crest*(.3+R)/L;   // jagged crest
       for(const p of[...B,...T]){ax=Math.max(ax,Math.abs(p[0]));az=Math.max(az,Math.abs(p[2]))}
       for(let i=0;i<n;i++){const j=(i+1)%n,a=B[i],b=B[j],c=T[j],d=T[i];
-        let N=nz(cr(sub(b,a),sub(d,a)));if(N[0]*((a[0]+b[0])/2-ox)+N[2]*((a[2]+b[2])/2-oz)<0)N=N.map(x=>-x);
+        let N=nz(vCross(vSub(b,a),vSub(d,a)));if(N[0]*((a[0]+b[0])/2-ox)+N[2]*((a[2]+b[2])/2-oz)<0)N=N.map(x=>-x);
         quad(a,b,c,d,N);
         if(rng()<.3)seg(a,d,0);                                          // a crease here and there
-        for(let t=1;t<=o.stri;t++){const u=t/(o.stri+1)+(rng()-.5)*.08;seg(lerp3(a,d,u),lerp3(b,c,u),1)}   // striations
+        for(let t=1;t<=o.stri;t++){const u=t/(o.stri+1)+(rng()-.5)*.08;seg(vLerp(a,d,u),vLerp(b,c,u),1)}   // striations
         seg(a,b,0);seg(d,c,0)}                                           // the layer's outline: a bedding plane
       if(prev)for(let i=0;i<n;i++){const j=(i+1)%n,a=prev[i],b=prev[j],c=B[j],d=B[i];   // ledge (up) or overhang (down)
         const ra=Math.hypot(a[0]-ox,a[2]-oz)+Math.hypot(b[0]-ox,b[2]-oz),rb=Math.hypot(c[0]-ox,c[2]-oz)+Math.hypot(d[0]-ox,d[2]-oz);
@@ -1257,7 +1259,7 @@ const ROCKS=(()=>{
       prev=T;for(const p of T)top=Math.max(top,p[1]);
     }
     const c=prev.reduce((s,p)=>[s[0]+p[0]/n,s[1]+p[1]/n,s[2]+p[2]/n],[0,0,0]);
-    for(let i=0;i<n;i++){const j=(i+1)%n;let N=nz(cr(sub(prev[j],c),sub(prev[i],c)));if(N[1]<0)N=N.map(x=>-x);tri(c,prev[i],prev[j],N)}
+    for(let i=0;i<n;i++){const j=(i+1)%n;let N=nz(vCross(vSub(prev[j],c),vSub(prev[i],c)));if(N[1]<0)N=N.map(x=>-x);tri(c,prev[i],prev[j],N)}
     return{pos,nrm,ln,lk,lnN,ax,az,top};
   }
   // lumps: a bent, squashed icosahedron; flat faces, edges where faces fold, strata from tilted slices
@@ -1275,8 +1277,8 @@ const ROCKS=(()=>{
     if(o.stri>0){const tn=nz([(rng()-.5)*.5,1,(rng()-.5)*.5]);            // strata: slice along tilted planes
       for(let t=1;t<=o.stri;t++){const c0=-.2+t/(o.stri+1)*.75;
         for(let i=0;i<pos.length;i+=9){const P=[0,1,2].map(j=>[pos[i+j*3],pos[i+j*3+1],pos[i+j*3+2]]),dd=P.map(q=>q[0]*tn[0]+q[1]*tn[1]+q[2]*tn[2]-c0),pts=[];
-          for(let j=0;j<3;j++){const k=(j+1)%3;if((dd[j]>0)!==(dd[k]>0))pts.push(lerp3(P[j],P[k],dd[j]/(dd[j]-dd[k])))}
-          if(pts.length===2){const N=nz(cr(sub(P[1],P[0]),sub(P[2],P[0])));for(const q of pts){ln.push(q[0]+N[0]*.01,q[1]+N[1]*.01,q[2]+N[2]*.01);lk.push(1);lnN.push(...N)}}}}}
+          for(let j=0;j<3;j++){const k=(j+1)%3;if((dd[j]>0)!==(dd[k]>0))pts.push(vLerp(P[j],P[k],dd[j]/(dd[j]-dd[k])))}
+          if(pts.length===2){const N=nz(vCross(vSub(P[1],P[0]),vSub(P[2],P[0])));for(const q of pts){ln.push(q[0]+N[0]*.01,q[1]+N[1]*.01,q[2]+N[2]*.01);lk.push(1);lnN.push(...N)}}}}}
     g.dispose();eg.dispose();
     let ax=0,az=0,top=0,bot=0;for(let i=0;i<pos.length;i+=3){ax=Math.max(ax,Math.abs(pos[i]));az=Math.max(az,Math.abs(pos[i+2]));top=Math.max(top,pos[i+1]);bot=Math.min(bot,pos[i+1])}
     return{pos,nrm,ln,lk,lnN,ax,az,top,bot};
@@ -1349,7 +1351,7 @@ const ROCKS=(()=>{
     for(const k in shapes)for(const sh of shapes[k]){scene.remove(sh.fm,sh.lm);sh.fg.dispose();sh.lg.dispose()}
     shapes={};let ki=0;
     for(const[kind,K]of Object.entries(KINDS)){shapes[kind]=[];ki++;
-      for(let v=0;v<K.v;v++){const rng=mul(hsh(919,ki,v)),sp=shapeOf(kind,rng),cap=Math.ceil(K.cap/K.v)+20;
+      for(let v=0;v<K.v;v++){const rng=mulberry32(hsh(919,ki,v)),sp=shapeOf(kind,rng),cap=Math.ceil(K.cap/K.v)+20;
         const mk=()=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4);a.setUsage(THREE.DynamicDrawUsage);return a};
         const iP=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3),iS=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3),iQ=mk();
         iP.setUsage(THREE.DynamicDrawUsage);iS.setUsage(THREE.DynamicDrawUsage);
@@ -1379,7 +1381,7 @@ const ROCKS=(()=>{
   const pick=(rng,kind)=>Math.floor(rng()*KINDS[kind].v);
   function cellData(ci,cj){
     const key=ci+','+cj;let d=cache.get(key);if(d)return d;
-    const rng=mul(hsh(ci,cj,4271)),R=FX.rkRand;d={feats:[],kids:null,pebs:null,rocky:0};
+    const rng=mulberry32(hsh(ci,cj,4271)),R=FX.rkRand;d={feats:[],kids:null,pebs:null,rocky:0};
     let best=null;for(let k=0;k<6;k++){const x=(ci+.1+.8*rng())*CELL,z=(cj+.1+.8*rng())*CELL,sc=score(x,z);if(!best||sc>best.sc)best={x,z,sc}}
     d.rocky=best.sc;d.bx=best.x;d.bz=best.z;
     const D=FX.rkCliff,roll=rng();
@@ -1400,7 +1402,7 @@ const ROCKS=(()=>{
   // around a formation's foot (or on rocky ground): boulders and medium rocks, irregularly spaced, some half buried
   function kidsOf(ci,cj,d){
     if(d.kids)return d.kids;
-    const rng=mul(hsh(ci,cj,9311)),R=FX.rkRand,B=FX.rkBury,out=[];
+    const rng=mulberry32(hsh(ci,cj,9311)),R=FX.rkRand,B=FX.rkBury,out=[];
     const big=d.feats.flatMap(f=>f.parts);
     const clear=(x,z,r)=>!excluded(x,z,r)&&big.every(p=>{const dx=x-p.x,dz=z-p.z,lx=dx*p.c-dz*p.s,lz=dx*p.s+dz*p.c;return (lx/(p.ax+r))**2+(lz/(p.az+r))**2>1})&&out.every(o=>Math.hypot(x-o.x,z-o.z)>(o.ax+r)*.9);
     const ring=(p,f0,f1)=>{const a=rng()*6.28,k=f0+rng()*(f1-f0),lx=Math.cos(a)*p.ax*k,lz=Math.sin(a)*p.az*k;return[p.x+p.c*lx+p.s*lz,p.z-p.s*lx+p.c*lz]};
@@ -1420,7 +1422,7 @@ const ROCKS=(()=>{
   // pebbles: small clusters near rocks
   function pebsOf(ci,cj,d){
     if(d.pebs)return d.pebs;
-    const rng=mul(hsh(ci,cj,5153)),out=[],R=FX.rkRand;
+    const rng=mulberry32(hsh(ci,cj,5153)),out=[],R=FX.rkRand;
     if(FX.rkPebOn&&FX.rkPebble>0){
       const anchors=[...d.feats.flatMap(f=>f.parts),...(d.kids||[])].filter(p=>p.kind!=='rock');
       for(const p of anchors){const nc=Math.round((p.solid&&p.kind!=='boulder'?3:1)*(.5+rng()*1.5)*FX.rkPebble);
@@ -1920,11 +1922,8 @@ const prMat=new THREE.ShaderMaterial({
 const prints=new THREE.InstancedMesh(prGeo,prMat,NPR);prints.frustumCulled=false;scene.add(prints);
 {const m=new THREE.Matrix4();for(let i=0;i<NPR;i++)prints.setMatrixAt(i,m)}
 // height of the drawn ground mesh itself (6 m triangles), so prints never sink under it
-function meshH(x,z){
-  const u0=Math.floor(x/STEP),v0=Math.floor(z/STEP),x0=u0*STEP,z0=v0*STEP,u=x/STEP-u0,v=z/STEP-v0;
-  const ha=H(x0,z0),hb=H(x0,z0+STEP),hc=H(x0+STEP,z0+STEP),hd=H(x0+STEP,z0);
-  return u+v<=1?ha+u*(hd-ha)+v*(hb-ha):hc+(1-u)*(hb-hc)+(1-v)*(hd-hc);
-}
+const _mhN=new THREE.Vector3();
+function meshH(x,z){return meshHN(x,z,_mhN)}   // the same triangles as meshHN (below), normal not needed
 let prNext=0,prLeft=false;
 const _m=new THREE.Matrix4(),_X=new THREE.Vector3(),_Y=new THREE.Vector3(),_Z=new THREE.Vector3(),_F=new THREE.Vector3();
 function footprint(x,z,yaw,now){
@@ -3314,7 +3313,7 @@ const MAZE=(()=>{
   const mask=new THREE.Mesh(mg,new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide}));mask.renderOrder=-4;mask.frustumCulled=false;scene.add(mask);
 
   let G=null,GA=0,GB=0,tB=0,hOf=[0,TH,3,6],mz=null,info={};const MZ_KEYS=['mzSeed','mzSize','mzCw','mzWh'],mzPrev=[];
-  function rng(seed){let a=(seed>>>0)||1;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+  const rng=seed=>mulberry32((seed>>>0)||1);   // the maze's seeds: 0 counts as 1
   function gen(){
     const n=Math.max(3,Math.round(FX.mzSize)),cw=Math.max(4,Math.round(FX.mzCw/VS)),wh=FX.mzWh,p=2+cw,M=n*p+2,R=rng(Math.round(FX.mzSeed)*7919+13);
     hOf=[0,TH,wh,Math.min(16,wh*2)];
