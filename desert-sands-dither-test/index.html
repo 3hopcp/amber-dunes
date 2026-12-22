@@ -443,13 +443,16 @@ vec3 g;g.x=a0.x*x0.x+h.x*x0.y;g.yz=a0.yz*x12.xz+h.yz*x12.yw;return 130.*dot(m,g)
 /* dithering, built into each shader. Thresholds come from coordinates fixed to the thing being drawn
    (ground: world metres, sky: direction, sun/moons/stars: their own texture), so nothing crawls as you move. */
 const DU={dPat:{value:FX.pattern},dInt:{value:FX.dither},dDis:{value:FX.dissolve},dOn:{value:1}};
-const glslDither=`uniform float dPat,dInt,dDis,dOn;
+// the two dither patterns (no settings): the world's shaders and the post pass share them
+const glslDitherCore=`
 float bay2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
 float bay8(vec2 a){return (bay2(.25*a)*.25+bay2(.5*a))*.25+bay2(a);}          // ordered 8x8 Bayer
 float dh(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
 // clustered, irregular stipple: 45-degree cells whose dots are nudged and squashed a little per cell
 float clus(vec2 f){vec2 q=vec2(f.x+f.y,f.x-f.y)*.25,ci=floor(q);vec2 h=vec2(dh(ci+.37),dh(ci+17.3));
   vec2 r=fract(q)-.5-(h-.5)*.5;r*=vec2(1.+.4*(h.y-.5),1.-.4*(h.y-.5));return clamp(dot(r,r)*1.9+(h.x-.5)*.3,0.,1.);}
+`;
+const glslDither=glslDitherCore+`uniform float dPat,dInt,dDis,dOn;
 float thrAt(vec2 a){return mix(bay8(a),clus(a),dPat)*.98+.01;}
 // on the ground: cells sized to about one pixel, stepping in powers of two (blended), fixed in world metres
 float thrW(vec2 p,float f){float l=log2(max(f,1e-4)),l0=floor(l),s=exp2(l0);
@@ -751,6 +754,19 @@ const tMat=new THREE.ShaderMaterial({
   }`
 });
 const terrain=new THREE.Mesh(geo,tMat);
+// the sky's light (sun / main moon blend L, small moon L2, fill), as the terrain has it: shared by the lit solids
+const LIGHT={L:tMat.uniforms.L,Li:tMat.uniforms.Li,L2:tMat.uniforms.L2,Li2:tMat.uniforms.Li2,fill:tMat.uniforms.fill};
+const glslLight=`uniform vec3 L,L2;uniform float Li,Li2,fill;
+float skyLit(vec3 N){return fill*.12+.42*max(dot(N,L),0.)*Li+.25*max(dot(N,L2),0.)*Li2;}   // the shelter frame and the gun
+`;
+// a lit solid's pixel (needs glslDither and glslTorch): its light v dithered in world-pattern q (pixel size fp), and the
+// torch (tq0) and fusion torch (fq) shares of it picked out as dithered pixels in their colour codes
+const glslSurf=`vec4 surfTint(float v,float tq0,float fq,vec2 q,float fp){
+  float o=ditherTone(v,thrW(q*3.,fp*2.4)),k0=tq0/max(v,1e-3),k1=fq/max(v,1e-3),tt=thrW(q*3.+vec2(13.7,5.3),fp*2.4);
+  k0=k0<.03?0.:k0;k1=k1<.03?0.:k1;
+  float code=dOn<.5?(k0>.5?0.:k1>.5?.2:1.):(tt<k0?0.:tt<k0+k1?.2:1.);
+  return vec4(o*code,o,o,1.);}
+`;
 terrain.frustumCulled=false;
 scene.add(terrain);
 
@@ -827,13 +843,8 @@ const pMat=new THREE.ShaderMaterial({
     olOn:{value:1},hQ:{value:2},visD:{value:2500},dustK:{value:0},hz:{value:0},hAmp:{value:1.2},hFq:{value:1},hBand:{value:.06},hDist:{value:.6},tm:{value:0},
     pInv:{value:cam.projectionMatrixInverse},cW:{value:cam.matrixWorld}},
   vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm,flK,flR;uniform vec3 bg,ink,tcol,cS,cM,cM2,cF;uniform mat4 pInv,cW;varying vec2 vU;
+  fragmentShader:glslDitherCore+`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm,flK,flR;uniform vec3 bg,ink,tcol,cS,cM,cM2,cF;uniform mat4 pInv,cW;varying vec2 vU;
   vec2 uv;
-  float bayA(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
-  float bayB(vec2 a){return (bayA(.25*a)*.25+bayA(.5*a))*.25+bayA(a);}
-  float dhA(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
-  float clusA(vec2 f){vec2 q=vec2(f.x+f.y,f.x-f.y)*.25,ci=floor(q);vec2 h=vec2(dhA(ci+.37),dhA(ci+17.3));   // clustered stipple, like the world's
-    vec2 r=fract(q)-.5-(h-.5)*.5;r*=vec2(1.+.4*(h.y-.5),1.-.4*(h.y-.5));return clamp(dot(r,r)*1.9+(h.x-.5)*.3,0.,1.);}
   float z(vec2 o){float d=texture2D(tD,uv+o).x;return nr*fr/(fr-d*(fr-nr));}
   float brk(vec2 o,float z0){float a=z(o),b=z(-o);float j=a-z0,pv=max(z0-b,0.);return step(3.*pv+1.,j)*step(z0*.06,j);}
   void main(){
@@ -857,7 +868,7 @@ const pMat=new THREE.ShaderMaterial({
       v=max(v,olOn*e*mix(1.,clamp(exp(-z0/visD)*1.25,0.,1.)*(1.-.4*dustK),dustK));}
     float kq=C.g>.02?C.r/C.g:1.;                       // the colour code (see tintCode): amber, small moon, main moon, sun, torches
     vec3 ic=kq>.9?ink:kq>.7?cM2:kq>.5?cM:kq>.3?cS:kq>.1?cF:tcol;
-    if(flK>.002&&z0>1.&&z0<fr*.95){float dd=clamp(1.-z0/flR,0.,1.),fl=flK*dd*dd,th=mix(clamp(bayB(f),0.,1.),clusA(f),.7)*.98+.01;   // muzzle flash: a dithered burst of amber and white round you
+    if(flK>.002&&z0>1.&&z0<fr*.95){float dd=clamp(1.-z0/flR,0.,1.),fl=flK*dd*dd,th=mix(clamp(bay8(f),0.,1.),clus(f),.7)*.98+.01;   // muzzle flash: a dithered burst of amber and white round you
       if(th<fl){v=1.;ic=th<fl*.45?vec3(1.):ink;}}
     gl_FragColor=vec4(mix(bg,ic,clamp(v,0.,1.)),1.);   // ink amount -> the two colours of this time of day
   }`,
@@ -1042,17 +1053,14 @@ const mulberry32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t
 const SPAWN={x:30,z:120};
 // solid parts of the shelter (frame, torch posts): lit by the sun, both moons and the torches, dithered in world space
 const frameMat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,
-  uniforms:{...DU,...TL,L:tMat.uniforms.L,Li:tMat.uniforms.Li,L2:tMat.uniforms.L2,Li2:tMat.uniforms.Li2,fill:tMat.uniforms.fill},
+  uniforms:{...DU,...TL,...LIGHT},
   vertexShader:`varying vec3 vW,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:glslDither+glslTorch+`uniform vec3 L,L2;uniform float Li,Li2,fill;varying vec3 vW,vN;
+  fragmentShader:glslDither+glslTorch+glslLight+glslSurf+`varying vec3 vW,vN;
   void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
     vec3 a=abs(N);vec2 q=a.x>a.y&&a.x>a.z?vW.zy:a.y>a.z?vW.xz:vW.xy;
     vec2 fw=fwidth(q);float fp=max(fw.x,fw.y);
-    float tq0=.8*torchL(vW,N),fq=fuK>.001?.6*fuL(vW,N):0.,v=clamp(fill*.12+.42*max(dot(N,L),0.)*Li+.25*max(dot(N,L2),0.)*Li2+tq0+fq,0.,1.);
-    float o=ditherTone(v,thrW(q*3.,fp*2.4)),k0=tq0/max(v,1e-3),k1=fq/max(v,1e-3),tt=thrW(q*3.+vec2(13.7,5.3),fp*2.4);
-    k0=k0<.03?0.:k0;k1=k1<.03?0.:k1;
-    float code=dOn<.5?(k0>.5?0.:k1>.5?.2:1.):(tt<k0?0.:tt<k0+k1?.2:1.);
-    gl_FragColor=vec4(o*code,o,o,1.);}`});
+    float tq0=.8*torchL(vW,N),fq=fuK>.001?.6*fuL(vW,N):0.,v=clamp(skyLit(N)+tq0+fq,0.,1.);
+    gl_FragColor=surfTint(v,tq0,fq,q,fp);}`});
 const DOME=(()=>{
   const R=11,F=4,cx=SPAWN.x,cz=SPAWN.z;
   // icosahedron with a vertex straight up (so a pentagon crowns the dome)
@@ -1133,12 +1141,11 @@ const DOME=(()=>{
   const struts=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:AMB}));struts.renderOrder=1;grp.add(struts);
   const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));
   gg.setAttribute('normal',new THREE.Float32BufferAttribute(gn,3));gg.setAttribute('uv',new THREE.Float32BufferAttribute(gu,2));
-  const TU=tMat.uniforms;
   const glassMat=new THREE.ShaderMaterial({
     extensions:{derivatives:true},transparent:true,depthWrite:false,side:THREE.DoubleSide,
-    uniforms:{...DU,L:TU.L,Li:TU.Li,L2:TU.L2,Li2:TU.Li2,fill:TU.fill,gK:{value:1}},
+    uniforms:{...DU,...LIGHT,gK:{value:1}},
     vertexShader:`varying vec3 vW,vN;varying vec2 vU;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normal;vU=uv;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader:glslDither+`uniform vec3 L,L2;uniform float Li,Li2,fill,gK;varying vec3 vW,vN;varying vec2 vU;
+    fragmentShader:glslDither+glslLight+`uniform float gK;varying vec3 vW,vN;varying vec2 vU;
     void main(){
       vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;
       float fr=pow(1.-max(dot(N,V),0.),3.);                         // glass seen edge-on reads denser
@@ -1305,7 +1312,7 @@ const ROCKS=(()=>{
   }
 
   /* ---- materials: shared with the sand's light, haze and dust; heights above the sand from the same H() ---- */
-  const U={...DU,L:TU.L,Li:TU.Li,L2:TU.L2,Li2:TU.Li2,fill:TU.fill,haze:TU.haze,hOn:TU.hOn,hazeV:TU.hazeV,dustK:TU.dustK,dustV:TU.dustV,dustVis:TU.dustVis,
+  const U={...DU,...LIGHT,haze:TU.haze,hOn:TU.hOn,hazeV:TU.hazeV,dustK:TU.dustK,dustV:TU.dustV,dustVis:TU.dustVis,
     uD:TU.uD,uDg:TU.uDg,uPyr:TU.uPyr,uFl:TU.uFl,fuP:TU.fuP,fuK:TU.fuK,fuR:TU.fuR};
   const inst=`attribute vec3 iP,iS;attribute vec4 iQ;vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}`;
   const fade=`uniform float haze,hOn,hazeV,dustK,dustV,dustVis;
@@ -1314,7 +1321,7 @@ const ROCKS=(()=>{
   const faceMat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,uniforms:U,
     vertexShader:glslH+inst+`varying vec3 vW,vN;varying float vAg;
       void main(){vec3 w=qr(iQ,position*iS)+iP;vW=w;vN=qr(iQ,normal/iS);vAg=w.y-H(w.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-    fragmentShader:glslDither+fade+glslFuse+`uniform vec3 L,L2;uniform float Li,Li2,fill;varying vec3 vW,vN;varying float vAg;
+    fragmentShader:glslDither+fade+glslFuse+glslLight+`varying vec3 vW,vN;varying float vAg;
       void main(){vec3 N=normalize(vN);
         float v=(.03*fill+.32*max(dot(N,L),0.)*Li+.16*max(dot(N,L2),0.)*Li2)*(.3+.7*smoothstep(-.1,1.,vAg));   // black faces, a dithered glow where lit; darker at the sand
         float fu=fuK>.001?.55*fuL(vW,N):0.;v+=fu;float kF=fu/max(v,1e-3);       // the fusion torch's light: dithered blue-green pixels
@@ -3604,20 +3611,17 @@ const ITEMS=(()=>{
    size and dithering. Lit by the sun, moons and your torch; underground only by the torch. ---------- */
 const HELD=(()=>{
   const scene=new THREE.Scene(),gcam=new THREE.PerspectiveCamera(46,1,.1,12000);scene.add(gcam);
-  const TU=tMat.uniforms,UG={value:0};
+  const UG={value:0};
   const SQ='gl_Position.z=gl_Position.w*(-1.+(gl_Position.z/gl_Position.w+1.)*.004);';   // the gun always sits in front, yet the world's depth stays for the outlines and haze
   const mat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,
-    uniforms:{...DU,...TL,L:TU.L,Li:TU.Li,L2:TU.L2,Li2:TU.Li2,fill:TU.fill,ug:UG},
+    uniforms:{...DU,...TL,...LIGHT,ug:UG},
     vertexShader:`varying vec3 vW,vN,vL,vK;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;vL=position;vK=normal;gl_Position=projectionMatrix*viewMatrix*w;`+SQ+`}`,
-    fragmentShader:glslDither+glslTorch+`uniform vec3 L,L2;uniform float Li,Li2,fill,ug;varying vec3 vW,vN,vL,vK;
+    fragmentShader:glslDither+glslTorch+glslLight+glslSurf+`uniform float ug;varying vec3 vW,vN,vL,vK;
     void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
       vec3 a=abs(vK);vec2 q=a.x>a.y&&a.x>a.z?vL.zy:a.y>a.z?vL.xz:vL.xy;     // the pattern sticks to the gun, so it does not swim as you move
       vec2 fw=fwidth(q);float fp=max(fw.x,fw.y),sk=1.-ug;
-      float tq0=.8*torchL(vW,N),fq=fuK>.001?.6*fuL(vW,N):0.,v=clamp(sk*(fill*.12+.42*max(dot(N,L),0.)*Li+.25*max(dot(N,L2),0.)*Li2)+tq0+fq,0.,1.);
-      float o=ditherTone(v,thrW(q*3.,fp*2.4)),k0=tq0/max(v,1e-3),k1=fq/max(v,1e-3),tt=thrW(q*3.+vec2(13.7,5.3),fp*2.4);
-      k0=k0<.03?0.:k0;k1=k1<.03?0.:k1;
-      float code=dOn<.5?(k0>.5?0.:k1>.5?.2:1.):(tt<k0?0.:tt<k0+k1?.2:1.);
-      gl_FragColor=vec4(o*code,o,o,1.);}`});
+      float tq0=.8*torchL(vW,N),fq=fuK>.001?.6*fuL(vW,N):0.,v=clamp(sk*skyLit(N)+tq0+fq,0.,1.);
+      gl_FragColor=surfTint(v,tq0,fq,q,fp);}`});
   const lineMat=new THREE.ShaderMaterial({uniforms:{...DU,...TL,ug:UG},
     vertexShader:`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;`+SQ+`}`,
     fragmentShader:glslDither+glslFuse+`uniform float ug;varying vec3 vW;       // amber edges; underground only where the torch reaches
@@ -3789,12 +3793,11 @@ const ORNI=(()=>{
     riding:false,grounded:true,placed:false,agl:0,near:false};
   const IN={turn:0,fwd:0,climb:0,desc:0};
   const line=new THREE.LineBasicMaterial({color:AMB});
-  const TU=tMat.uniforms;
   // the wings' skin: a gauzy dithered membrane in the wing's own metres (most of it dark, some of it see-through)
   const memMat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,
-    uniforms:{...DU,L:TU.L,Li:TU.Li,L2:TU.L2,Li2:TU.Li2,fill:TU.fill},
+    uniforms:{...DU,...LIGHT},
     vertexShader:`varying vec3 vW,vN;varying vec2 vU;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;vU=uv;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader:glslDither+`uniform vec3 L,L2;uniform float Li,Li2,fill;varying vec3 vW,vN;varying vec2 vU;
+    fragmentShader:glslDither+glslLight+`varying vec3 vW,vN;varying vec2 vU;
     void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;
       vec2 fw=fwidth(vU);float fp=max(fw.x,fw.y);
       vec3 Rf=reflect(-V,N);float s1=max(dot(Rf,L),0.),s2=max(dot(Rf,L2),0.);
