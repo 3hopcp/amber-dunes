@@ -393,6 +393,10 @@ function Hbase(x,z){            // the dunes as first shaped (the formula), befo
    particles and the heightmap; the terrain shader reads the same numbers from a texture (uD), so what you
    walk on, fly over and see always agree. Only the dune simulation (moving dunes, below) writes it.   */
 const SAND={N:257,res:6,ox:NaN,oz:NaN,d:new Float32Array(257*257)};
+// copy an N×N grid into dst moved by (di,dj) cells, divided by div; what falls off is lost, what comes in is 0
+// (the sand layer when the heightmap moves, and when a saved game puts it back)
+function shiftGrid(dst,src,N,di,dj,div=1){dst.fill(0);
+  for(let j=0;j<N;j++){const sj=j+dj;if(sj<0||sj>=N)continue;for(let i=0;i<N;i++){const si=i+di;if(si>=0&&si<N)dst[j*N+i]=src[sj*N+si]/div}}}
 function sandAt(x,z){
   const N=SAND.N,gx=(x-SAND.ox)/SAND.res,gz=(z-SAND.oz)/SAND.res,i=Math.floor(gx),j=Math.floor(gz);
   if(!(i>=0&&j>=0&&i<N-1&&j<N-1))return 0;
@@ -1746,9 +1750,10 @@ function updateWind(dt){
 let wdbgOn=false;const TSTEPS=[1,2,5,10,30,60];
 const wdbgEl=$('wdbg'),wtx=$('wtx'),wcv=$('wcv'),wc=wcv.getContext('2d');
 const COMP=['N','NE','E','SE','S','SW','W','NW'];
+// x on a compass strip W pixels wide that shows 180 degrees centred on where you look, for compass angle a (degrees)
+function stripX(W,a){const view=((-st.yaw*180/Math.PI)%360+360)%360;return W/2+((((a-view)%360)+540)%360-180)/180*W}
 function drawWindDebug(){
-  const W=wcv.width,Hh=wcv.height,view=((-st.yaw*180/Math.PI)%360+360)%360,span=180;   // strip shows 180 degrees
-  const X=a=>W/2+((((a-view)%360)+540)%360-180)/span*W;
+  const W=wcv.width,Hh=wcv.height,X=a=>stripX(W,a);
   wc.clearRect(0,0,W,Hh);wc.fillStyle=wc.strokeStyle=DBG_GREEN;wc.lineWidth=2;wc.font='600 22px Syne,sans-serif';wc.textAlign='center';
   for(let a=0;a<360;a+=15){const x=X(a);if(x<-20||x>W+20)continue;
     const big=a%45===0;wc.beginPath();wc.moveTo(x,Hh);wc.lineTo(x,Hh-(big?18:9));wc.stroke();
@@ -2554,8 +2559,7 @@ const dune=(()=>{
     hm.onChange(e=>{
       if(e.reason!=='move')return;
       const N=SAND.N,di=Math.round((hm.originX-SAND.ox)/SAND.res),dj=Math.round((hm.originZ-SAND.oz)/SAND.res);
-      if(di||dj){const o=SAND.d.slice();SAND.d.fill(0);
-        for(let j=0;j<N;j++){const sj=j+dj;if(sj<0||sj>=N)continue;for(let i=0;i<N;i++){const si=i+di;if(si>=0&&si<N)SAND.d[j*N+i]=o[sj*N+si]}}}
+      if(di||dj)shiftGrid(SAND.d,SAND.d.slice(),N,di,dj);
       SAND.ox=hm.originX;SAND.oz=hm.originZ;uploadAll();
     });
   }
@@ -3083,8 +3087,7 @@ function drawCompassHud(){
   const show=started&&!exited&&!wdbgOn&&!inspOn&&INV.has('compass');   // the debug menu has its own strip in the same place
   if(show!==chudOn){chudOn=show;chudEl.classList.toggle('on',show);document.body.classList.toggle('compass',show)}   // only when it changes
   if(!show||st.yaw===chudYaw)return;chudYaw=st.yaw;
-  const W=ccv.width,Hh=ccv.height,view=((-st.yaw*180/Math.PI)%360+360)%360,span=180;
-  const X=a=>W/2+((((a-view)%360)+540)%360-180)/span*W;
+  const W=ccv.width,Hh=ccv.height,X=a=>stripX(W,a);
   ccx.clearRect(0,0,W,Hh);ccx.fillStyle=ccx.strokeStyle=DBG_GREEN;ccx.lineWidth=2;ccx.textAlign='center';
   for(let a=0;a<360;a+=15){const x=X(a);if(x<-30||x>W+30)continue;const big=a%45===0;
     ccx.lineWidth=a===0?4:2;ccx.beginPath();ccx.moveTo(x,Hh);ccx.lineTo(x,Hh-(a===0?26:big?16:8));ccx.stroke();
@@ -4218,8 +4221,7 @@ function applySave(sv){
   const sd=sv.sand;
   if(sd&&sd.N===SAND.N&&sd.res===SAND.res&&Number.isFinite(SAND.ox)){
     const q=new Int16Array(fromB64(sd.b64)),N=SAND.N,di=Math.round((SAND.ox-sd.ox)/SAND.res),dj=Math.round((SAND.oz-sd.oz)/SAND.res);
-    SAND.d.fill(0);
-    for(let j=0;j<N;j++){const sj=j+dj;if(sj<0||sj>=N)continue;for(let i=0;i<N;i++){const si=i+di;if(si>=0&&si<N)SAND.d[j*N+i]=q[sj*N+si]/100}}
+    shiftGrid(SAND.d,q,N,di,dj,100);                    // stored in centimetres
     MAZE.clearSand();                                   // nothing ever sits on the hatch or its apron
     sandTex.needsUpdate=true;heightmap.invalidate();
   }
