@@ -324,9 +324,10 @@ body.touch #fpRow button{min-height:32px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
+const $=id=>document.getElementById(id);   // the one element lookup
 const AMB=new THREE.Color('#ff961e');
 const TORCH_COL=new THREE.Color('#22e4f0');   // the torches' flame and their light on the sand: jet-engine blue-green
-const cv=document.getElementById('c');
+const cv=$('c');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:false});
 R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.setClearColor(0x000000);
@@ -1741,7 +1742,7 @@ function updateWind(dt){
 
 /* ---------- wind debug (V): compass strip, wind marker, numbers; - and = change the wind's time speed ---------- */
 let wdbgOn=false;const TSTEPS=[1,2,5,10,30,60];
-const wdbgEl=document.getElementById('wdbg'),wtx=document.getElementById('wtx'),wcv=document.getElementById('wcv'),wc=wcv.getContext('2d');
+const wdbgEl=$('wdbg'),wtx=$('wtx'),wcv=$('wcv'),wc=wcv.getContext('2d');
 const COMP=['N','NE','E','SE','S','SW','W','NW'];
 function drawWindDebug(){
   const W=wcv.width,Hh=wcv.height,view=((-st.yaw*180/Math.PI)%360+360)%360,span=180;   // strip shows 180 degrees
@@ -1768,7 +1769,6 @@ function drawWindDebug(){
     `avg elevation ${S.avg.toFixed(1)} m · ${S.peaks.length} peaks, avg ${Number.isFinite(S.avgPeak)?S.avgPeak.toFixed(1):'–'} m · biggest change ${S.maxD.toFixed(2)} m · net sand ${S.net>=0?'+':''}${S.net.toFixed(0)} m³`;
 }
 // sliders: they write ctl / WIND / wind directly, so every system that reads wind.* changes at once
-const $=id=>document.getElementById(id);
 const sDir=$('sDir'),sStr=$('sStr'),sGP=$('sGP'),sGF=$('sGF'),cDir=$('cDir'),cStr=$('cStr'),cOn=$('cOn'),wpan=$('wpan');
 let dragging=null;
 function scheduleGust(){const g=WIND.gustsPerMinute;gNext=g>0?wind.time+60/g*(.2+Math.random()*.6):Infinity}
@@ -2000,7 +2000,7 @@ const cubeLine=new THREE.LineBasicMaterial({color:AMB});
 const cubes=[];let held=null,sailA=0;
 const pw={x:0,z:0};     // how fast the wind (or a landing slide) is carrying you (m/s), on top of walking
 const pv={x:0,y:0,z:0}; // your whole velocity this frame (for throws and drops)
-const promptEl=document.getElementById('prompt');let flashMsg='',flashT=0;
+const promptEl=$('prompt');let flashMsg='',flashT=0;
 function flash(m){flashMsg=m;flashT=1.8}
 function spawnCube(dist=2.5){
   if(MAZE.on){flash('No gliders underground');return}
@@ -2384,7 +2384,7 @@ function headroomBlocked(){                       // a glider resting above you 
   return false}
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;setInsp(false)});
 
-const intro=document.getElementById('intro');
+const intro=$('intro');
 let locked=false,started=false;
 function begin(){
   intro.classList.add('off');started=true;startSound();MUSIC.start();
@@ -2395,8 +2395,8 @@ cv.addEventListener('click',()=>{if(started&&!locked&&!wdbgOn&&!invOn&&matchMedi
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===cv);
 /* ---------- Esc menu: opens whenever the mouse is released, pauses the game ---------- */
 let paused=false,exited=false;
-const escEl=document.getElementById('esc'),exitEl=document.getElementById('exitScr'),toastEl=document.getElementById('toast');
-function showMenu(on){escEl.classList.toggle('on',on);document.getElementById('mConfirm').hidden=true;if(on)document.getElementById('mResume').focus()}
+const escEl=$('esc'),exitEl=$('exitScr'),toastEl=$('toast');
+function showMenu(on){escEl.classList.toggle('on',on);$('mConfirm').hidden=true;if(on)$('mResume').focus()}
 function setPaused(p){paused=p;for(const k in keys)keys[k]=0;try{ac&&(p?ac.suspend():ac.resume())}catch(e){}}
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove('on'),1600)}
 function relock(){if(matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}else{showMenu(false);setPaused(false)}}
@@ -2418,13 +2418,13 @@ addEventListener('keydown',e=>{if(e.code!=='Escape'||exited)return;
   if(invOn){closeInv(false);return}
   if(wdbgOn)closeDbg();
   else if(paused&&!escEl.classList.contains('on'))showMenu(true)});
-document.getElementById('mResume').addEventListener('click',relock);
-document.getElementById('mSave').addEventListener('click',()=>saveGame());
-document.getElementById('mSettings').addEventListener('click',()=>openDbg('pause'));
-document.getElementById('mNew').addEventListener('click',()=>{document.getElementById('mConfirm').hidden=false;document.getElementById('mNo').focus()});
-document.getElementById('mNo').addEventListener('click',()=>{document.getElementById('mConfirm').hidden=true});
-document.getElementById('mYes').addEventListener('click',()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.reload()});
-document.getElementById('mExit').addEventListener('click',()=>{exited=true;setPaused(true);showMenu(false);exitEl.classList.add('on');exitEl.focus()});
+$('mResume').addEventListener('click',relock);
+$('mSave').addEventListener('click',()=>saveGame());
+$('mSettings').addEventListener('click',()=>openDbg('pause'));
+$('mNew').addEventListener('click',()=>{$('mConfirm').hidden=false;$('mNo').focus()});
+$('mNo').addEventListener('click',()=>{$('mConfirm').hidden=true});
+$('mYes').addEventListener('click',()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.reload()});
+$('mExit').addEventListener('click',()=>{exited=true;setPaused(true);showMenu(false);exitEl.classList.add('on');exitEl.focus()});
 function backFromExit(){exited=false;exitEl.classList.remove('on');applySave(readSave());relock()}
 exitEl.addEventListener('click',backFromExit);exitEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')backFromExit()});
 document.addEventListener('mousemove',e=>{if(locked){if(inspOn)orbit(e.movementX,e.movementY);else look(e.movementX,e.movementY,.0022)}});
@@ -2434,7 +2434,7 @@ addEventListener('wheel',e=>{if(!inspOn)return;e.preventDefault();orb.td=clamp(o
 function look(dx,dy,k){st.yaw-=dx*k;st.pitch=Math.max(-1.45,Math.min(1.45,st.pitch-dy*k))}
 
 // drag-look and touch joystick
-const joy=document.getElementById('joy'),knob=joy.firstElementChild;
+const joy=$('joy'),knob=joy.firstElementChild;
 let jx=0,jy=0,joyId=null,lookId=null,lx=0,ly=0,j0x=0,j0y=0;
 cv.addEventListener('pointerdown',e=>{
   if(!started)return;
@@ -2709,8 +2709,8 @@ const dune=(()=>{
    lowest (deep blue) to highest (pale) sample; thin dark lines every 5 m of height.   */
 const MAP={radius:240,contour:5};               // metres shown each side of you · metres between contour lines
 const RAMP=[[0,20,28,60],[.22,43,90,142],[.42,47,156,132],[.62,207,194,90],[.82,229,121,42],[1,255,243,226]];
-const mmapEl=document.getElementById('mmap'),mcv=document.getElementById('mcv'),mc=mcv.getContext('2d');
-const mlo=document.getElementById('mlo'),mhi=document.getElementById('mhi'),mtx=document.getElementById('mtx');
+const mmapEl=$('mmap'),mcv=$('mcv'),mc=mcv.getContext('2d');
+const mlo=$('mlo'),mhi=$('mhi'),mtx=$('mtx');
 const MC=Math.ceil(MAP.radius/heightmap.resolution)+1,MW=MC*2+1;     // cells each way, image width in cells
 const mimg=document.createElement('canvas');mimg.width=mimg.height=MW;
 const mctx=mimg.getContext('2d'),mpx=mctx.createImageData(MW,MW);
@@ -2825,7 +2825,7 @@ const iPoleGeo=new THREE.BufferGeometry();iPoleGeo.setAttribute('position',new T
 const iPole=new THREE.Line(iPoleGeo,new THREE.LineBasicMaterial({color:GREEN}));iPole.frustumCulled=false;iRoot.add(iPole);   // drop line to the sand
 const orb={yaw:0,pitch:.6,dist:320,ty:0,tp:.6,td:320};
 let inspOn=false,iCI=NaN,iCJ=NaN,iVer=-1,iTxtT=0;
-const inspEl=document.getElementById('insp'),itx=document.getElementById('itx');
+const inspEl=$('insp'),itx=$('itx');
 function setInsp(on){if(on===inspOn)return;inspOn=on;inspEl.classList.toggle('on',on);document.body.classList.toggle('insp',on);
   if(on){orb.yaw=orb.ty=st.yaw;iVer=-1}}                       // start behind you, looking the way you face
 function orbit(dx,dy){orb.ty-=dx*.006;orb.tp=clamp(orb.tp+dy*.006,.05,1.5)}
@@ -2863,7 +2863,7 @@ function renderInsp(dt,t){
 }
 
 /* ---------- glider HUD: only while you hold one ---------- */
-const glhud=document.getElementById('glhud');let glT=0;
+const glhud=$('glhud');let glT=0;
 function drawGlideHud(t){
   const on=!!held;glhud.classList.toggle('on',on);if(!on||t-glT<.1)return;glT=t;
   const pct=Math.round(air.ratio*100),deg=(air.aoa*180/Math.PI).toFixed(0);
@@ -3085,7 +3085,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;
    One system for every item: a kind in ITEM_KINDS (name, one-line description, icon, model), copies in the world,
    and the 3×3 inventory the rucksack unlocks. The rucksack itself is worn, so it takes no slot.  */
 const ICON=p=>`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
-const chudEl=document.getElementById('chud'),ccv=document.getElementById('ccv'),ccx=ccv.getContext('2d');let chudYaw=NaN,chudOn=false;
+const chudEl=$('chud'),ccv=$('ccv'),ccx=ccv.getContext('2d');let chudYaw=NaN,chudOn=false;
 function drawCompassHud(){
   const show=started&&!exited&&!wdbgOn&&!inspOn&&INV.has('compass');   // the debug menu has its own strip in the same place
   if(show!==chudOn){chudOn=show;chudEl.classList.toggle('on',show);document.body.classList.toggle('compass',show)}   // only when it changes
@@ -3149,7 +3149,6 @@ const ITEM_KINDS={
    state: a cell's charge, the torch's slotted cell and whether it is equipped and lit. A second-slot marker is {part: slot}. ---------- */
 const INV={unlocked:false,slots:Array(9).fill(null)};
 let invOn=false,boxOn=false,invVis=false,invSel=-1;      // invOn: any panel open (the mouse is free) · invSel: the microcell or macrocell you clicked
-const $i=id=>document.getElementById(id);
 const mkItem=k=>k==='microcell'||k==='macrocell'?{k,ch:100}:k==='ftorch'?{k,eq:false,on:false,cell:null}:k==='revolver'?{k,eq:false}:{k};
 const normItem=o=>{if(typeof o==='string')o={k:o};if(!o||!ITEM_KINDS[o.k]||ITEM_KINDS[o.k].fixed)return null;
   const it=Object.assign(mkItem(o.k),o);if(it.ch!==undefined)it.ch=Math.max(0,Math.min(100,+it.ch||0));
@@ -3173,11 +3172,11 @@ INV.set=arr=>{const out=Array(9).fill(null);
 const BOX={items:[]};                                                     // the job box's contents (what is left in it)
 const boxDefaults=()=>[mkItem('ftorch'),mkItem('microcell'),mkItem('microcell'),mkItem('macrocell'),mkItem('revolver')];
 BOX.items=boxDefaults();
-const invEl=$i('inv'),invG=$i('invG'),invD=$i('invD'),invT=$i('invT'),pickEl=$i('pick'),jbEl=$i('jbox'),jbL=$i('jbL');
-$i('invI').innerHTML=ITEM_KINDS.rucksack.icon;$i('jbI').innerHTML=ITEM_KINDS.jobbox.icon;
+const invEl=$('inv'),invG=$('invG'),invD=$('invD'),invT=$('invT'),pickEl=$('pick'),jbEl=$('jbox'),jbL=$('jbL');
+$('invI').innerHTML=ITEM_KINDS.rucksack.icon;$('jbI').innerHTML=ITEM_KINDS.jobbox.icon;
 const pctOf=it=>Math.round(it.ch)+'%';
 function paintInv(){
-  invG.innerHTML='';const n=INV.slots.filter(Boolean).length;$i('invN').textContent=`${n} / 9`;
+  invG.innerHTML='';const n=INV.slots.filter(Boolean).length;$('invN').textContent=`${n} / 9`;
   if(invSel>=0&&!(INV.slots[invSel]&&INV.slots[invSel].k))invSel=-1;
   const sel=invSel>=0?INV.slots[invSel]:null;
   invD.textContent=sel?(sel.k==='microcell'?'Microcell selected: now click the torch to slot it in. Click it again to cancel.':'Macrocell selected. It cannot be slotted into anything yet.')
@@ -3197,7 +3196,7 @@ function paintTorch(){                                                    // the
   const t=INV.torch();invT.style.display=t?'block':'none';if(!t)return;const c=t.cell;
   invT.innerHTML=`<b>Fusion torch</b> · ${t.eq?'equipped':'not equipped'}${t.eq&&c?' · light '+(t.on?'on':'off'):''}<br>microcell: `+
     (c?`<button type="button" id="invCell">${pctOf(c)} · take back</button>`:'none · click a microcell, then the torch');
-  const b=$i('invCell');if(b)b.addEventListener('click',()=>{if(INV.free()<1){toast('Inventory full');return}
+  const b=$('invCell');if(b)b.addEventListener('click',()=>{if(INV.free()<1){toast('Inventory full');return}
     INV.add(t.cell);t.cell=null;t.on=false;toast('Microcell taken back');paintInv()})}
 function tileClick(i){
   const it=INV.slots[i],K=ITEM_KINDS[it.k],sel=invSel>=0?INV.slots[invSel]:null;
@@ -3213,12 +3212,12 @@ function tileClick(i){
   if(it.k==='microcell'||it.k==='macrocell'){invSel=invSel===i?-1:i;paintInv();return}
   invSel=-1;paintInv();invD.textContent=`${K.name}: ${K.desc}`}
 function paintBox(){
-  jbL.innerHTML='';$i('jbN').textContent=BOX.items.length?`${BOX.items.length} item${BOX.items.length>1?'s':''}`:'empty';
+  jbL.innerHTML='';$('jbN').textContent=BOX.items.length?`${BOX.items.length} item${BOX.items.length>1?'s':''}`:'empty';
   if(!BOX.items.length){const e=document.createElement('div');e.className='jbEmpty';e.textContent='Empty.';jbL.append(e)}
   BOX.items.forEach((it,i)=>{const K=ITEM_KINDS[it.k],d=document.createElement('div');d.className='jbRow';
     d.innerHTML=K.icon+`<span><b>${K.name}</b>${sizeOf(it)>1?` <i>${sizeOf(it)} slots</i>`:''}<br><small>${K.desc}</small></span>`;
     d.addEventListener('click',()=>takeFromBox(i));jbL.append(d)});
-  $i('jbAll').disabled=!BOX.items.length}
+  $('jbAll').disabled=!BOX.items.length}
 function takeFromBox(i){const it=BOX.items[i];if(!it)return;
   if(!INV.unlocked){toast('You have nothing to carry it in: find the rucksack');return}
   if(!INV.add(it)){toast(sizeOf(it)>1&&INV.free()>0?`Inventory full: it needs ${sizeOf(it)} free slots`:'Inventory full');return}   // it stays in the box
@@ -3227,7 +3226,7 @@ function takeAllBox(){
   if(!INV.unlocked){toast('You have nothing to carry it in: find the rucksack');return}
   let n=0;for(let i=0;i<BOX.items.length;){if(INV.add(BOX.items[i])){BOX.items.splice(i,1);n++}else i++}
   toast(!BOX.items.length?`Took everything (${n})`:n?`Took ${n}: the rest does not fit`:'Inventory full');paintBox();paintInv()}
-$i('jbAll').addEventListener('click',takeAllBox);
+$('jbAll').addEventListener('click',takeAllBox);
 function freeMouse(){if(wdbgOn)closeDbg();if(document.pointerLockElement)document.exitPointerLock()}   // like the debug menu
 function openInv(){
   if(!INV.unlocked){toast('Find a rucksack first');return}
@@ -3240,7 +3239,7 @@ function closeInv(relockNow){
   if(relockNow&&!TOUCH&&started&&!paused){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}   // else: click the scene to look again
 }
 function toggleInv(){if(invOn)closeInv(true);else openInv()}
-$i('invX').addEventListener('click',()=>closeInv(false));$i('jbX').addEventListener('click',()=>closeInv(false));
+$('invX').addEventListener('click',()=>closeInv(false));$('jbX').addEventListener('click',()=>closeInv(false));
 // places round the shelter, and the way that faces its doorway (the hatch, the furniture and the items use them)
 const HOMEPOS=(f,s)=>({x:SPAWN.x+DOME.dn[0]*f+DOME.du[0]*s,z:SPAWN.z+DOME.dn[2]*f+DOME.du[2]*s});   // f: toward the door · s: to its right
 const FACE=Math.atan2(DOME.dn[0],DOME.dn[2]);                       // turned to face the doorway
@@ -4060,7 +4059,7 @@ const ORNI=(()=>{
 })();
 /* ---------- touch: on-screen buttons (phones and tablets only; nothing here runs on a desktop) ----------
    Each button does exactly what its key does. Colours: the --tc-* variables at the top of the style.   */
-const slotPop=document.getElementById('slotPop');
+const slotPop=$('slotPop');
 function slotMenu(b,name,save,clear){
   slotPop.innerHTML='';const r=b.getBoundingClientRect();
   const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.addEventListener('click',e=>{e.stopPropagation();slotPop.classList.remove('on');f&&f()});slotPop.append(x)};
@@ -4073,7 +4072,7 @@ document.addEventListener('pointerdown',e=>{if(slotPop.classList.contains('on')&
    save, a filled one to load; Shift+click overwrites, right-click clears, double-click renames (touch: hold).
    Kept in this browser; Export / Import move them as text.  */
 const FULL=(()=>{
-  const KEY='amberDunes.fullPresets',N=6,row=document.getElementById('fpSlots'),box=document.getElementById('fpBox'),txt=document.getElementById('fpTxt'),msg=document.getElementById('fpMsg');
+  const KEY='amberDunes.fullPresets',N=6,row=$('fpSlots'),box=$('fpBox'),txt=$('fpTxt'),msg=$('fpMsg');
   let slots=Array(N).fill(null);
   try{const v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v))slots=Array.from({length:N},(_,i)=>v[i]||null)}catch(e){}
   const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(slots))}catch(e){toast('Could not store the presets')}};
@@ -4107,27 +4106,27 @@ const FULL=(()=>{
     for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>clearTimeout(lpT));
   }
   paint();
-  const open=(m,v,canLoad)=>{msg.textContent=m;txt.value=v;box.classList.add('on');document.getElementById('fpLoad').hidden=!canLoad;document.getElementById('fpCopy').hidden=canLoad;txt.focus();txt.select()};
-  document.getElementById('fpExp').addEventListener('click',()=>{
+  const open=(m,v,canLoad)=>{msg.textContent=m;txt.value=v;box.classList.add('on');$('fpLoad').hidden=!canLoad;$('fpCopy').hidden=canLoad;txt.focus();txt.select()};
+  $('fpExp').addEventListener('click',()=>{
     const t=JSON.stringify({amberDunesPresets:1,slots});open('Your six presets as text. Copy and keep it, or send it to someone.',t,false);
     try{navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>flash('Presets copied'),()=>{})}catch(e){}});
-  document.getElementById('fpCopy').addEventListener('click',()=>{txt.select();try{navigator.clipboard.writeText(txt.value).then(()=>flash('Presets copied'),()=>document.execCommand('copy'))}catch(e){document.execCommand('copy')}});
-  document.getElementById('fpImp').addEventListener('click',()=>open('Paste exported presets here. They replace all six slots.','',true));
-  document.getElementById('fpLoad').addEventListener('click',()=>{
+  $('fpCopy').addEventListener('click',()=>{txt.select();try{navigator.clipboard.writeText(txt.value).then(()=>flash('Presets copied'),()=>document.execCommand('copy'))}catch(e){document.execCommand('copy')}});
+  $('fpImp').addEventListener('click',()=>open('Paste exported presets here. They replace all six slots.','',true));
+  $('fpLoad').addEventListener('click',()=>{
     try{const v=JSON.parse(txt.value);if(!v||!Array.isArray(v.slots))throw 0;
       slots=Array.from({length:N},(_,i)=>{const s=v.slots[i];return s&&s.data&&typeof s.data==='object'?{name:String(s.name||'').slice(0,24),at:s.at||0,data:s.data}:null});
       store();paint();box.classList.remove('on');flash('Presets imported')}
     catch(e){msg.textContent='That text is not a set of exported presets.'}});
-  document.getElementById('fpClose').addEventListener('click',()=>box.classList.remove('on'));
+  $('fpClose').addEventListener('click',()=>box.classList.remove('on'));
   txt.addEventListener('keydown',e=>e.stopPropagation());          // typing here never moves you or toggles anything
   return{get slots(){return slots},apply,snap};
 })();
 const TC=(()=>{
   if(!TOUCH)return null;
   document.body.classList.add('touch');
-  const tc=document.getElementById('tc'),rot=document.getElementById('rot');
+  const tc=$('tc'),rot=$('rot');
   document.querySelector('#insp span').textContent='3D height map · drag with your right thumb to orbit';
-  document.getElementById('how').textContent='Left thumb walks (push all the way to run), right thumb looks around. The buttons on the right do everything the keys do.';
+  $('how').textContent='Left thumb walks (push all the way to run), right thumb looks around. The buttons on the right do everything the keys do.';
   // no page zoom, scrolling, pull-to-refresh or long-press menus while playing
   for(const ev of['gesturestart','gesturechange','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
   document.addEventListener('touchmove',e=>{if(!e.target.closest('#wpan,#esc .box'))e.preventDefault()},{passive:false});
@@ -4265,7 +4264,7 @@ function drawWorld(){
   R.setRenderTarget(null);R.render(post,ocam);
   if(MAZE.on)MAZE.postOut()}
 let last=performance.now(),lastStep=0,t=0,fN=0,fT=0;
-const fpsEl=document.getElementById('fps');
+const fpsEl=$('fps');
 const reduce=reduceMotion;
 function loop(now){
   if(paused){                                          // menu open: the world stands still, but settings still show
