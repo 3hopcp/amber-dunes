@@ -3416,7 +3416,7 @@ const PROPS=(()=>{
       if(px<=0||pz<=0)continue;let nx=lx,nz=lz;if(px<pz)nx=Math.sign(lx||1)*(o.hw+r);else nz=Math.sign(lz||1)*(o.hd+r);
       st.x=o.x+nx*o.c+nz*o.s;st.z=o.z-nx*o.s+nz*o.c}}};
 })();
-/* the speakers play music/song.mp3 on a loop (the file is yours: it is not published). Loud beside them, fading with
+/* the speakers play music/song.mp3 on a loop (or the shorter published copy, see SRCS below). Loud beside them, fading with
    distance, quieter inside the shelter. It starts with your first click or key (browsers block sound before that);
    M mutes it with everything else. No file: silence, nothing else happens. */
 const MUSIC=(()=>{
@@ -3431,10 +3431,15 @@ const MUSIC=(()=>{
   const cue=()=>{if(cued)return;cued=true;if(!(a.duration>START_AT+1))return;
     if(canSeek()||location.protocol==='file:')a.currentTime=START_AT;else viaBlob()};
   a.addEventListener('loadedmetadata',cue);
-  a.addEventListener('error',()=>{ok=false});
+  // music/song.mp3 is your full song (kept off GitHub: too big). Without it (online) the published web copy plays:
+  // music/song-web.mp3, the song's first 41:40, so it still starts at 11:40. No copy either: silence.
+  const SRCS=['music/song.mp3','music/song-web.mp3'];let si=0;
+  a.addEventListener('error',()=>{if(si+1<SRCS.length){si++;cued=false;blobbed=false;a.src=SRCS[si];
+      setTimeout(()=>{on=false;start()},0)}                 // after the failed play() has been turned down
+    else ok=false});
   function start(){
     if(!ok||on)return;on=true;
-    if(!a.src)a.src='music/song.mp3';
+    if(!a.src)a.src=SRCS[si];
     if(a.readyState>=1)cue();
     // over http(s) the song runs through the game's sound (works on phones too); from a file on disk the browser
     // would silence that route, so there it sets the player's own volume
