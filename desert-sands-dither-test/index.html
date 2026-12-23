@@ -8,95 +8,149 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700&display=swap" rel="stylesheet">
 <style>
+/* ===== page, intro, buttons ===== */
 :root{--a:#ff961e;--k:#000;--g:#5dff8a;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:#000;color:var(--a);overflow:hidden;font:16px/1.5 Syne,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#000;color:var(--a);overflow:hidden;font:16px/1.5 Syne,system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-#intro{position:fixed;inset:0;display:grid;place-items:end start;padding:clamp(20px,5vw,56px);background:linear-gradient(to top,#000 0,#000a 45%,#0000 75%);cursor:pointer}
+#intro{position:fixed;inset:0;display:grid;place-items:end start;padding:clamp(20px,5vw,56px);
+  background:linear-gradient(to top,#000 0,#000a 45%,#0000 75%);cursor:pointer}
 #intro.off{display:none}
 h1{font-size:clamp(36px,7vw,52px);line-height:1.05;margin:0 0 12px;font-weight:700}
 #intro p{margin:0 0 6px;max-width:60ch}
-button{font:inherit;font-weight:700;color:#000;background:var(--a);border:0;padding:12px 26px;min-height:44px;margin-top:16px;cursor:pointer}
+button{font:inherit;font-weight:700;color:#000;background:var(--a);border:0;padding:12px 26px;min-height:44px;margin-top:16px;
+  cursor:pointer}
 button:focus-visible{outline:3px solid var(--a);outline-offset:4px}
+/* ===== HUD texts (debug green) ===== */
 #hud,#fps,#wdbg,#mmap,#prompt,#glhud,#insp{color:var(--g);text-shadow:0 0 3px #000,0 0 2px #000,0 0 1px #000}
 #hud{position:fixed;left:16px;bottom:14px;font-size:13px;opacity:.9;pointer-events:none}
+#hud.off{display:none}
 #fps{position:fixed;right:14px;top:12px;font-size:13px;font-variant-numeric:tabular-nums;opacity:.9;pointer-events:none}
-#wdbg{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:none;text-align:center;pointer-events:none;font-size:12px;font-variant-numeric:tabular-nums}
+/* ===== debug menu (V): weather strip, settings panel ===== */
+#wdbg{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:none;text-align:center;pointer-events:none;
+  font-size:12px;font-variant-numeric:tabular-nums}
 #wdbg.on{display:block}
 #wdbg canvas{width:480px;height:44px;max-width:90vw;background:#000c;border:1px solid var(--g)}
 #wtx{white-space:pre-line}
-#wpan{pointer-events:auto;max-height:calc(100vh - 150px);overflow-y:auto;width:480px;max-width:90vw;margin:6px auto 0;padding:8px 12px;background:#000c;border:1px solid var(--g);display:grid;grid-template-columns:auto 1fr 6.5em auto;gap:2px 10px;align-items:center;text-align:left}
-#wpan input{accent-color:var(--g);margin:0}#wpan input[type=range]{width:100%}
+#wpan{pointer-events:auto;max-height:calc(100vh - 150px);overflow-y:auto;width:480px;max-width:90vw;margin:6px auto 0;
+  padding:8px 12px;background:#000c;border:1px solid var(--g);display:grid;grid-template-columns:auto 1fr 6.5em auto;gap:2px 10px;
+  align-items:center;text-align:left}
+#wpan input{accent-color:var(--g);margin:0}
+#wpan input[type=range]{width:100%}
+#wpan input[type=color]{width:46px;height:20px;padding:0;border:1px solid var(--g);background:#000;cursor:pointer}
 #wpan label{display:flex;gap:5px;align-items:center;cursor:pointer}
 #wpan .foot{grid-column:1/-1;display:flex;gap:14px;align-items:center;margin-top:4px}
 #wpan button{margin:0 0 0 auto;padding:3px 14px;min-height:28px;font-size:12px;background:var(--g);text-shadow:none}
 #wpan .sec{grid-column:1/-1;font-weight:700;margin-top:6px;border-top:1px solid #5dff8a55;padding-top:4px}
 #wpan small{grid-column:1/-1;opacity:.75}
 #wpan select{font:inherit;font-size:12px;background:#000;color:var(--g);border:1px solid var(--g)}
+#wpan .fxsec{display:flex;gap:10px;align-items:center}
+#wpan .fxsec label{font-weight:500}
+#wpan .fxsec .pre{margin-left:auto;display:flex;gap:4px}
+#wpan .fxsec .pre button{margin:0;min-height:22px;width:26px;padding:0;font-size:12px;background:transparent;color:var(--g);
+  border:1px dashed #5dff8a88;text-shadow:inherit}
+#wpan .fxsec .pre button.full{background:var(--g);color:#000;border:1px solid var(--g);text-shadow:none}
 #dtx{white-space:pre-line;opacity:1!important}
-#mmap{position:fixed;right:14px;top:36px;display:none;pointer-events:none;font-size:11px;font-variant-numeric:tabular-nums;line-height:1.35;background:#000c;border:1px solid var(--g);padding:6px}
+/* full-settings presets row and its export / import box */
+#fpRow{pointer-events:auto;display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center;width:480px;
+  max-width:90vw;margin:0 auto 6px;padding:5px 8px;background:#000c;border:1px solid var(--g);font-size:12px}
+#fpRow b{margin-right:4px}
+#fpRow button{margin:0;min-height:24px;padding:0 8px;font:inherit;font-size:11px;cursor:pointer;background:transparent;
+  color:var(--g);border:1px dashed #5dff8a88;max-width:84px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  text-shadow:inherit}
+#fpRow #fpSlots{display:contents}
+#fpRow button.full{background:var(--g);color:#000;border:1px solid var(--g);text-shadow:none;font-weight:700}
+#fpRow #fpExp,#fpRow #fpImp{border-style:solid}
+#fpBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;display:none;flex-direction:column;gap:6px;
+  padding:10px;background:#000e;border:1px solid var(--g);color:var(--g);font-size:12px;width:min(460px,92vw)}
+#fpBox.on{display:flex}
+#fpBox p{margin:0}
+#fpBox textarea{width:100%;box-sizing:border-box;height:150px;background:#000;color:var(--g);border:1px solid var(--g);
+  font:11px/1.3 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
+#fpBox div{display:flex;gap:6px;justify-content:flex-end}
+#fpBox button{margin:0;min-height:28px;padding:0 12px;font:inherit;background:#000;color:var(--g);border:1px solid var(--g);
+  cursor:pointer}
+/* ===== minimap (K) ===== */
+#mmap{position:fixed;right:14px;top:36px;display:none;pointer-events:none;font-size:11px;font-variant-numeric:tabular-nums;
+  line-height:1.35;background:#000c;border:1px solid var(--g);padding:6px}
 #mmap.on{display:block}
 #mmap canvas{display:block;width:220px;height:220px}
 #mmap .leg{display:flex;gap:6px;align-items:center;margin:5px 0 3px}
 #mmap .leg i{flex:1;height:7px;background:linear-gradient(to right,#141c3c,#2b5a8e,#2f9c84,#cfc25a,#e5792a,#fff3e2)}
 #mtx{white-space:pre}
-#prompt{position:fixed;left:50%;top:calc(50% + 30px);transform:translateX(-50%);display:none;padding:2px 10px;background:#000a;font-size:14px;font-weight:700;pointer-events:none;white-space:nowrap}
+/* ===== prompts, pick-up label, compass, glider and inspect HUDs, crosshair ===== */
+#prompt{position:fixed;left:50%;top:calc(50% + 30px);transform:translateX(-50%);display:none;padding:2px 10px;background:#000a;
+  font-size:14px;font-weight:700;pointer-events:none;white-space:nowrap}
 #prompt.on{display:block}
-#pick{position:fixed;left:50%;top:calc(50% + 54px);transform:translateX(-50%);display:none;padding:1px 8px;background:#000a;color:var(--g);font-size:12px;font-weight:700;pointer-events:none;white-space:nowrap;text-shadow:0 0 3px #000}
+body.insp #prompt{visibility:hidden}
+#pick{position:fixed;left:50%;top:calc(50% + 54px);transform:translateX(-50%);display:none;padding:1px 8px;background:#000a;
+  color:var(--g);font-size:12px;font-weight:700;pointer-events:none;white-space:nowrap;text-shadow:0 0 3px #000}
 #pick.on{display:block}
+body.insp #pick{visibility:hidden}
 #chud{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:none;pointer-events:none;line-height:0}
 #chud.on{display:block}
 #chud canvas{width:480px;height:38px;max-width:60vw;background:#000c;border:1px solid var(--g)}
-body.touch #chud{top:calc(6px + env(safe-area-inset-top))}body.touch #chud canvas{width:min(380px,48vw);height:auto}
-body.touch.compass #hud{top:calc(54px + env(safe-area-inset-top))}body.insp #pick{visibility:hidden}
-#inv{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;z-index:5;color:var(--g);background:#000c;border:1px solid var(--g);padding:10px 12px 8px;font-size:12px;text-shadow:0 0 3px #000;width:min(282px,92vw)}
+#glhud{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);display:none;padding:2px 10px;background:#000a;
+  font-size:13px;font-variant-numeric:tabular-nums;pointer-events:none;white-space:pre;text-align:center}
+#glhud.on{display:block}
+#insp{position:fixed;left:50%;top:50%;width:62vmin;height:62vmin;transform:translate(-50%,-50%);border:1px solid var(--g);
+  display:none;pointer-events:none;font-size:12px}
+#insp.on{display:block}
+#insp span{position:absolute;left:8px;top:6px}
+#insp i{position:absolute;left:8px;bottom:6px;font-style:normal}
+#xh{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;display:none;line-height:0}
+#xh svg{display:block;shape-rendering:crispEdges}
+#xh.on{display:block}
+body.insp #xh{visibility:hidden}
+body.aiming #xh{display:none!important}
+/* ===== rucksack (inventory) ===== */
+#inv{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;z-index:5;color:var(--g);background:#000c;
+  border:1px solid var(--g);padding:10px 12px 8px;font-size:12px;text-shadow:0 0 3px #000;width:min(282px,92vw)}
 #inv.on{display:block}
 #inv .hd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin-bottom:8px}
 #inv .hd svg{width:20px;height:20px}
 #inv .hd small{font-weight:400;opacity:.7;margin-left:auto}
-#inv .hd button{margin:0 0 0 6px;padding:0 8px;min-height:24px;font:inherit;background:#000;color:var(--g);border:1px solid var(--g);cursor:pointer;text-shadow:none}
+#inv .hd button{margin:0 0 0 6px;padding:0 8px;min-height:24px;font:inherit;background:#000;color:var(--g);
+  border:1px solid var(--g);cursor:pointer;text-shadow:none}
 #invG{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#invG div{aspect-ratio:1;border:1px solid var(--g);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;text-align:center;line-height:1.1;padding:4px}
+#invG div{aspect-ratio:1;border:1px solid var(--g);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;font-size:11px;text-align:center;line-height:1.1;padding:4px}
 #invG div.empty{border-style:dashed;border-color:#5dff8a66;opacity:.6}
-#invG div:not(.empty):hover,#invG div.sel{background:#5dff8a22}
+#invG div:not(.empty):hover{background:#5dff8a22}
 #invG svg{width:30px;height:30px}
-#invD{min-height:2.6em;margin-top:8px;opacity:.9;line-height:1.3}
 #invG div.part{border-style:dashed;opacity:.75}
 #invG div.sel{background:#5dff8a33;box-shadow:inset 0 0 0 1px var(--g)}
 #invG div.eq{box-shadow:inset 0 0 0 2px var(--g)}
 #invG small{font-size:9px;opacity:.85;line-height:1}
+#invD{min-height:2.6em;margin-top:8px;opacity:.9;line-height:1.3}
 #invT{display:none;margin-top:6px;padding-top:5px;border-top:1px solid #5dff8a55;line-height:1.5}
-#invT button{margin:0;padding:0 8px;min-height:22px;font:inherit;font-size:11px;background:#000;color:var(--g);border:1px solid var(--g);cursor:pointer;text-shadow:none}
-#jbox{position:fixed;left:50%;top:50%;transform:translate(calc(-100% - 150px),-50%);display:none;z-index:5;color:var(--g);background:#000c;border:1px solid var(--g);padding:10px 12px;font-size:12px;text-shadow:0 0 3px #000;width:min(250px,40vw);max-height:92vh;overflow-y:auto}
+#invT button{margin:0;padding:0 8px;min-height:22px;font:inherit;font-size:11px;background:#000;color:var(--g);
+  border:1px solid var(--g);cursor:pointer;text-shadow:none}
+/* ===== job box ===== */
+#jbox{position:fixed;left:50%;top:50%;transform:translate(calc(-100% - 150px),-50%);display:none;z-index:5;color:var(--g);
+  background:#000c;border:1px solid var(--g);padding:10px 12px;font-size:12px;text-shadow:0 0 3px #000;width:min(250px,40vw);
+  max-height:92vh;overflow-y:auto}
 #jbox.on{display:block}
 #jbox .hd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin-bottom:8px}
-#jbox .hd svg{width:20px;height:20px}#jbox .hd small{font-weight:400;opacity:.7;margin-left:auto}
-#jbox button{margin:0;padding:0 8px;min-height:24px;font:inherit;background:#000;color:var(--g);border:1px solid var(--g);cursor:pointer;text-shadow:none}
+#jbox .hd svg{width:20px;height:20px}
+#jbox .hd small{font-weight:400;opacity:.7;margin-left:auto}
+#jbox button{margin:0;padding:0 8px;min-height:24px;font:inherit;background:#000;color:var(--g);border:1px solid var(--g);
+  cursor:pointer;text-shadow:none}
 #jbox button:disabled{opacity:.4;cursor:default}
 #jbox .ft{display:flex;justify-content:flex-end}
-.jbRow{display:flex;gap:8px;align-items:center;border:1px solid var(--g);padding:5px 6px;margin-bottom:5px;cursor:pointer;line-height:1.2}
-.jbRow:hover{background:#5dff8a22}.jbRow svg{width:26px;height:26px;flex:none}.jbRow small{opacity:.8;font-size:10px}.jbRow i{font-style:normal;opacity:.7;font-size:10px}
+.jbRow{display:flex;gap:8px;align-items:center;border:1px solid var(--g);padding:5px 6px;margin-bottom:5px;cursor:pointer;
+  line-height:1.2}
+.jbRow:hover{background:#5dff8a22}
+.jbRow svg{width:26px;height:26px;flex:none}
+.jbRow small{opacity:.8;font-size:10px}
+.jbRow i{font-style:normal;opacity:.7;font-size:10px}
 .jbEmpty{opacity:.7;padding:8px 0}
-body.touch #jbox{transform:translate(calc(-100% - 112px),-50%);width:min(212px,36vw);padding:6px 8px;font-size:11px}
-#glhud{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);display:none;padding:2px 10px;background:#000a;font-size:13px;font-variant-numeric:tabular-nums;pointer-events:none;white-space:pre;text-align:center}
-#glhud.on{display:block}
-#insp{position:fixed;left:50%;top:50%;width:62vmin;height:62vmin;transform:translate(-50%,-50%);border:1px solid var(--g);display:none;pointer-events:none;font-size:12px}
-#insp.on{display:block}
-body.insp #prompt{visibility:hidden}
-#insp span{position:absolute;left:8px;top:6px}#insp i{position:absolute;left:8px;bottom:6px;font-style:normal}
-#xh{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;display:none;line-height:0}
-#xh svg{display:block;shape-rendering:crispEdges}
-#wpan input[type=color]{width:46px;height:20px;padding:0;border:1px solid var(--g);background:#000;cursor:pointer}
-#xh.on{display:block}body.insp #xh{visibility:hidden}
-#hud.off{display:none}
-#wpan .fxsec{display:flex;gap:10px;align-items:center}
-#wpan .fxsec label{font-weight:500}
-#wpan .fxsec .pre{margin-left:auto;display:flex;gap:4px}
-#wpan .fxsec .pre button{margin:0;min-height:22px;width:26px;padding:0;font-size:12px;background:transparent;color:var(--g);border:1px dashed #5dff8a88;text-shadow:inherit}
-#wpan .fxsec .pre button.full{background:var(--g);color:#000;border:1px solid var(--g);text-shadow:none}
+/* ===== pause menu, exit screen, toast ===== */
 #esc{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:4}
 #esc.on{display:grid}
-#esc .box{pointer-events:auto;background:#000;border:2px solid var(--a);padding:22px 28px;display:flex;flex-direction:column;gap:10px;min-width:260px;text-align:center}
+#esc .box{pointer-events:auto;background:#000;border:2px solid var(--a);padding:22px 28px;display:flex;flex-direction:column;
+  gap:10px;min-width:260px;text-align:center}
 #esc h2{margin:0 0 6px;font-size:22px}
 #esc button{margin:0;background:#000;color:var(--a);border:1px solid var(--a);padding:10px 18px}
 #esc button:hover,#esc button:focus-visible{background:var(--a);color:#000;outline:none}
@@ -104,9 +158,12 @@ body.insp #prompt{visibility:hidden}
 #exitScr{position:fixed;inset:0;background:#000;display:none;place-items:center;cursor:pointer;z-index:5}
 #exitScr.on{display:grid}
 #exitScr p{font-size:clamp(22px,4vw,34px);font-weight:700;margin:0}
-#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);padding:6px 16px;border:1px solid var(--a);background:#000;color:var(--a);font-weight:700;display:none;z-index:6;pointer-events:none}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);padding:6px 16px;border:1px solid var(--a);background:#000;
+  color:var(--a);font-weight:700;display:none;z-index:6;pointer-events:none}
 #toast.on{display:block}
-#joy{position:fixed;left:24px;bottom:40px;width:120px;height:120px;border:2px solid var(--a);border-radius:50%;display:none;opacity:.6;pointer-events:none}
+/* ===== joystick ===== */
+#joy{position:fixed;left:24px;bottom:40px;width:120px;height:120px;border:2px solid var(--a);border-radius:50%;display:none;
+  opacity:.6;pointer-events:none}
 #joy i{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:var(--a)}
 @media (pointer:coarse){#joy{display:block}#keys{display:none}}
 /* ===== touch controls: ALL their colours are these five ===== */
@@ -122,47 +179,55 @@ body.touch{touch-action:none;overscroll-behavior:none;position:fixed;inset:0}
 body.touch #tc{display:block;position:fixed;inset:0;pointer-events:none;z-index:3;transition:opacity .5s}
 body.touch #tc.idle,body.touch #joy.idle{opacity:.4}
 body.touch #tc.hide{display:none}
-#tc button{pointer-events:auto;margin:0;padding:0;font:700 8px/1 Syne,system-ui,sans-serif;color:var(--tc-text);background:var(--tc-fill);border:1.5px solid var(--tc-line);border-radius:11px;text-shadow:none;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#tc button{pointer-events:auto;margin:0;padding:0;font:700 8px/1 Syne,system-ui,sans-serif;color:var(--tc-text);
+  background:var(--tc-fill);border:1.5px solid var(--tc-line);border-radius:11px;text-shadow:none;touch-action:none;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #tc button.on,#tc button.hit{background:var(--tc-on);color:var(--tc-on-text);border-color:var(--tc-on)}
 #tc button.hit{transition:none}
 #tc button b{display:block;font-size:14px;line-height:1.05;font-weight:700}
-#tcG{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));display:grid;grid-template-columns:repeat(4,40px);grid-auto-rows:38px;gap:6px}
+#tcG{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));display:grid;
+  grid-template-columns:repeat(4,40px);grid-auto-rows:38px;gap:6px}
 #tcG button{border-radius:9px}
-#tcG .dbgOnly{display:none;grid-column:span 2}body.dbg #tcG .dbgOnly{display:block}
-#tcG .rideOnly{display:none}body.riding #tcG .rideOnly{display:block}
-#tcG .heldOnly{display:none;grid-column:span 2}#tcG .heldOnly.one{grid-column:span 1}body.holding #tcG .heldOnly{display:block}
-body.aiming #xh{display:none!important}
-body.touch #inv{width:min(214px,60vw);padding:6px 8px 6px;font-size:11px}body.touch #invG{gap:5px}body.touch #invG svg{width:24px;height:24px}body.touch #invD{margin-top:5px;min-height:2.4em}
+#tcG .dbgOnly{display:none;grid-column:span 2}
+body.dbg #tcG .dbgOnly{display:block}
+#tcG .rideOnly{display:none}
+body.riding #tcG .rideOnly{display:block}
+#tcG .heldOnly{display:none;grid-column:span 2}
+#tcG .heldOnly.one{grid-column:span 1}
+body.holding #tcG .heldOnly{display:block}
 body.touch.nohelp #tkeys{display:none}
-body.touch #joy{left:calc(28px + env(safe-area-inset-left));bottom:calc(36px + env(safe-area-inset-bottom));border:1.5px solid var(--tc-line);background:var(--tc-fill);opacity:1;transition:opacity .5s;z-index:2}
+body.touch #joy{left:calc(28px + env(safe-area-inset-left));bottom:calc(36px + env(safe-area-inset-bottom));
+  border:1.5px solid var(--tc-line);background:var(--tc-fill);opacity:1;transition:opacity .5s;z-index:2}
 body.touch #joy i{background:var(--tc-text);opacity:.85}
 body.touch #joy.live{transition:none}
 body.touch #tkeys{display:inline}
 body.touch.dbg #hud,body.touch.dbg #joy:not(.live){display:none}
 body.touch #hud{max-width:calc(100vw - 120px);bottom:auto;top:calc(8px + env(safe-area-inset-top))}
-body.touch #rot.on{display:block;position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:6;padding:10px 16px;color:var(--tc-text);background:var(--tc-fill);border:1.5px solid var(--tc-line);border-radius:11px;font-size:14px;pointer-events:none;text-align:center}
+body.touch.compass #hud{top:calc(54px + env(safe-area-inset-top))}
+body.touch #rot.on{display:block;position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:6;padding:10px 16px;
+  color:var(--tc-text);background:var(--tc-fill);border:1.5px solid var(--tc-line);border-radius:11px;font-size:14px;
+  pointer-events:none;text-align:center}
+body.touch #chud{top:calc(6px + env(safe-area-inset-top))}
+body.touch #chud canvas{width:min(380px,48vw);height:auto}
+body.touch #inv{width:min(214px,60vw);padding:6px 8px 6px;font-size:11px}
+body.touch #invG{gap:5px}
+body.touch #invG svg{width:24px;height:24px}
+body.touch #invD{margin-top:5px;min-height:2.4em}
+body.touch #jbox{transform:translate(calc(-100% - 112px),-50%);width:min(212px,36vw);padding:6px 8px;font-size:11px}
 /* menus on touch: tap targets, scrolling, no page gestures */
 body.touch #wdbg{left:calc(8px + env(safe-area-inset-left));transform:none;top:6px;max-width:calc(100vw - 210px)}
 body.touch #wdbg canvas{max-width:100%}
-body.touch #wpan{width:auto;max-width:100%;max-height:calc(100vh - 110px);touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;gap:6px 10px}
+body.touch #wpan{width:auto;max-width:100%;max-height:calc(100vh - 110px);touch-action:pan-y;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;gap:6px 10px}
 body.touch #wpan input[type=range]{height:28px}
 body.touch #wpan input[type=checkbox]{width:20px;height:20px}
 body.touch #wpan button{min-height:34px;min-width:38px}
 body.touch #esc .box{max-height:calc(100vh - 24px);overflow-y:auto;touch-action:pan-y}
 body.touch #esc button{padding:12px 18px}
 body.touch #mmap{right:auto;left:calc(8px + env(safe-area-inset-left));top:calc(40px + env(safe-area-inset-top))}
-#fpRow{pointer-events:auto;display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center;width:480px;max-width:90vw;margin:0 auto 6px;padding:5px 8px;background:#000c;border:1px solid var(--g);font-size:12px}
-#fpRow b{margin-right:4px}
-#fpRow button{margin:0;min-height:24px;padding:0 8px;font:inherit;font-size:11px;cursor:pointer;background:transparent;color:var(--g);border:1px dashed #5dff8a88;max-width:84px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-shadow:inherit}
-#fpRow #fpSlots{display:contents}
-#fpRow button.full{background:var(--g);color:#000;border:1px solid var(--g);text-shadow:none;font-weight:700}
-#fpRow #fpExp,#fpRow #fpImp{border-style:solid}
-#fpBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;display:none;flex-direction:column;gap:6px;padding:10px;background:#000e;border:1px solid var(--g);color:var(--g);font-size:12px;width:min(460px,92vw)}
-#fpBox.on{display:flex}#fpBox p{margin:0}
-#fpBox textarea{width:100%;box-sizing:border-box;height:150px;background:#000;color:var(--g);border:1px solid var(--g);font:11px/1.3 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
-#fpBox div{display:flex;gap:6px;justify-content:flex-end}
-#fpBox button{margin:0;min-height:28px;padding:0 12px;font:inherit;background:#000;color:var(--g);border:1px solid var(--g);cursor:pointer}
-body.touch #fpRow{width:auto;max-width:100%;touch-action:manipulation}body.touch #fpRow button{min-height:32px}
+body.touch #fpRow{width:auto;max-width:100%;touch-action:manipulation}
+body.touch #fpRow button{min-height:32px}
+/* ===== slot pop-up ===== */
 #slotPop{position:fixed;z-index:9;background:#000e;border:1px solid var(--g);padding:6px;gap:6px;color:var(--g);font-size:12px}
 #slotPop.on{display:flex}
 #slotPop button{margin:0;min-height:34px;padding:4px 12px;font:inherit;background:#000;color:var(--g);border:1px solid var(--g)}
@@ -259,12 +324,13 @@ body.touch #fpRow{width:auto;max-width:100%;touch-action:manipulation}body.touch
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
+const $=id=>document.getElementById(id);   // the one element lookup
 const AMB=new THREE.Color('#ff961e');
 const TORCH_COL=new THREE.Color('#22e4f0');   // the torches' flame and their light on the sand: jet-engine blue-green
-const cv=document.getElementById('c');
-const R=new THREE.WebGLRenderer({canvas:cv,antialias:false});
-R.setPixelRatio(Math.min(devicePixelRatio,2));
-R.setClearColor(0x000000);
+const cv=$('c');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setClearColor(0x000000);
 const scene=new THREE.Scene();
 const FOV=62;                                  // the view's vertical field of view (degrees) when not aiming
 const DBG_GREEN='#5dff8a';                     // the debug text and canvas green (CSS: --g)
@@ -302,13 +368,13 @@ const FX0={...FX};
 let LH=300,skyDays=0;
 
 /* ---------- terrain height (shared by JS and GLSL) ---------- */
-const S=Math.sin;
+const sin=Math.sin;
 function Hraw(x,z){
-  let h=14*S(x*.011+1.7*S(z*.007));
-  h+=9*S(z*.017+1.3*S(x*.013+1.));
-  h+=3*S((x*.6+z*.8)*.035+S(x*.02));
-  h+=1.2*S((x*-.7+z*.5)*.08);
-  h+=5*S(x*.045+2*S(z*.03))*S(z*.038+1.4*S(x*.026));
+  let h=14*sin(x*.011+1.7*sin(z*.007));
+  h+=9*sin(z*.017+1.3*sin(x*.013+1.));
+  h+=3*sin((x*.6+z*.8)*.035+sin(x*.02));
+  h+=1.2*sin((x*-.7+z*.5)*.08);
+  h+=5*sin(x*.045+2*sin(z*.03))*sin(z*.038+1.4*sin(x*.026));
   return h;
 }
 // the pyramid's site: the dunes ease down to a level pad around it (everything else untouched)
@@ -327,6 +393,10 @@ function Hbase(x,z){            // the dunes as first shaped (the formula), befo
    particles and the heightmap; the terrain shader reads the same numbers from a texture (uD), so what you
    walk on, fly over and see always agree. Only the dune simulation (moving dunes, below) writes it.   */
 const SAND={N:257,res:6,ox:NaN,oz:NaN,d:new Float32Array(257*257)};
+// copy an N×N grid into dst moved by (di,dj) cells, divided by div; what falls off is lost, what comes in is 0
+// (the sand layer when the heightmap moves, and when a saved game puts it back)
+function shiftGrid(dst,src,N,di,dj,div=1){dst.fill(0);
+  for(let j=0;j<N;j++){const sj=j+dj;if(sj<0||sj>=N)continue;for(let i=0;i<N;i++){const si=i+di;if(si>=0&&si<N)dst[j*N+i]=src[sj*N+si]/div}}}
 function sandAt(x,z){
   const N=SAND.N,gx=(x-SAND.ox)/SAND.res,gz=(z-SAND.oz)/SAND.res,i=Math.floor(gx),j=Math.floor(gz);
   if(!(i>=0&&j>=0&&i<N-1&&j<N-1))return 0;
@@ -373,13 +443,16 @@ vec3 g;g.x=a0.x*x0.x+h.x*x0.y;g.yz=a0.yz*x12.xz+h.yz*x12.yw;return 130.*dot(m,g)
 /* dithering, built into each shader. Thresholds come from coordinates fixed to the thing being drawn
    (ground: world metres, sky: direction, sun/moons/stars: their own texture), so nothing crawls as you move. */
 const DU={dPat:{value:FX.pattern},dInt:{value:FX.dither},dDis:{value:FX.dissolve},dOn:{value:1}};
-const glslDither=`uniform float dPat,dInt,dDis,dOn;
+// the two dither patterns (no settings): the world's shaders and the post pass share them
+const glslDitherCore=`
 float bay2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
 float bay8(vec2 a){return (bay2(.25*a)*.25+bay2(.5*a))*.25+bay2(a);}          // ordered 8x8 Bayer
 float dh(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
 // clustered, irregular stipple: 45-degree cells whose dots are nudged and squashed a little per cell
 float clus(vec2 f){vec2 q=vec2(f.x+f.y,f.x-f.y)*.25,ci=floor(q);vec2 h=vec2(dh(ci+.37),dh(ci+17.3));
   vec2 r=fract(q)-.5-(h-.5)*.5;r*=vec2(1.+.4*(h.y-.5),1.-.4*(h.y-.5));return clamp(dot(r,r)*1.9+(h.x-.5)*.3,0.,1.);}
+`;
+const glslDither=glslDitherCore+`uniform float dPat,dInt,dDis,dOn;
 float thrAt(vec2 a){return mix(bay8(a),clus(a),dPat)*.98+.01;}
 // on the ground: cells sized to about one pixel, stepping in powers of two (blended), fixed in world metres
 float thrW(vec2 p,float f){float l=log2(max(f,1e-4)),l0=floor(l),s=exp2(l0);
@@ -681,6 +754,19 @@ const tMat=new THREE.ShaderMaterial({
   }`
 });
 const terrain=new THREE.Mesh(geo,tMat);
+// the sky's light (sun / main moon blend L, small moon L2, fill), as the terrain has it: shared by the lit solids
+const LIGHT={L:tMat.uniforms.L,Li:tMat.uniforms.Li,L2:tMat.uniforms.L2,Li2:tMat.uniforms.Li2,fill:tMat.uniforms.fill};
+const glslLight=`uniform vec3 L,L2;uniform float Li,Li2,fill;
+float skyLit(vec3 N){return fill*.12+.42*max(dot(N,L),0.)*Li+.25*max(dot(N,L2),0.)*Li2;}   // the shelter frame and the gun
+`;
+// a lit solid's pixel (needs glslDither and glslTorch): its light v dithered in world-pattern q (pixel size fp), and the
+// torch (tq0) and fusion torch (fq) shares of it picked out as dithered pixels in their colour codes
+const glslSurf=`vec4 surfTint(float v,float tq0,float fq,vec2 q,float fp){
+  float o=ditherTone(v,thrW(q*3.,fp*2.4)),k0=tq0/max(v,1e-3),k1=fq/max(v,1e-3),tt=thrW(q*3.+vec2(13.7,5.3),fp*2.4);
+  k0=k0<.03?0.:k0;k1=k1<.03?0.:k1;
+  float code=dOn<.5?(k0>.5?0.:k1>.5?.2:1.):(tt<k0?0.:tt<k0+k1?.2:1.);
+  return vec4(o*code,o,o,1.);}
+`;
 terrain.frustumCulled=false;
 scene.add(terrain);
 
@@ -757,13 +843,8 @@ const pMat=new THREE.ShaderMaterial({
     olOn:{value:1},hQ:{value:2},visD:{value:2500},dustK:{value:0},hz:{value:0},hAmp:{value:1.2},hFq:{value:1},hBand:{value:.06},hDist:{value:.6},tm:{value:0},
     pInv:{value:cam.projectionMatrixInverse},cW:{value:cam.matrixWorld}},
   vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm,flK,flR;uniform vec3 bg,ink,tcol,cS,cM,cM2,cF;uniform mat4 pInv,cW;varying vec2 vU;
+  fragmentShader:glslDitherCore+`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm,flK,flR;uniform vec3 bg,ink,tcol,cS,cM,cM2,cF;uniform mat4 pInv,cW;varying vec2 vU;
   vec2 uv;
-  float bayA(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
-  float bayB(vec2 a){return (bayA(.25*a)*.25+bayA(.5*a))*.25+bayA(a);}
-  float dhA(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
-  float clusA(vec2 f){vec2 q=vec2(f.x+f.y,f.x-f.y)*.25,ci=floor(q);vec2 h=vec2(dhA(ci+.37),dhA(ci+17.3));   // clustered stipple, like the world's
-    vec2 r=fract(q)-.5-(h-.5)*.5;r*=vec2(1.+.4*(h.y-.5),1.-.4*(h.y-.5));return clamp(dot(r,r)*1.9+(h.x-.5)*.3,0.,1.);}
   float z(vec2 o){float d=texture2D(tD,uv+o).x;return nr*fr/(fr-d*(fr-nr));}
   float brk(vec2 o,float z0){float a=z(o),b=z(-o);float j=a-z0,pv=max(z0-b,0.);return step(3.*pv+1.,j)*step(z0*.06,j);}
   void main(){
@@ -787,7 +868,7 @@ const pMat=new THREE.ShaderMaterial({
       v=max(v,olOn*e*mix(1.,clamp(exp(-z0/visD)*1.25,0.,1.)*(1.-.4*dustK),dustK));}
     float kq=C.g>.02?C.r/C.g:1.;                       // the colour code (see tintCode): amber, small moon, main moon, sun, torches
     vec3 ic=kq>.9?ink:kq>.7?cM2:kq>.5?cM:kq>.3?cS:kq>.1?cF:tcol;
-    if(flK>.002&&z0>1.&&z0<fr*.95){float dd=clamp(1.-z0/flR,0.,1.),fl=flK*dd*dd,th=mix(clamp(bayB(f),0.,1.),clusA(f),.7)*.98+.01;   // muzzle flash: a dithered burst of amber and white round you
+    if(flK>.002&&z0>1.&&z0<fr*.95){float dd=clamp(1.-z0/flR,0.,1.),fl=flK*dd*dd,th=mix(clamp(bay8(f),0.,1.),clus(f),.7)*.98+.01;   // muzzle flash: a dithered burst of amber and white round you
       if(th<fl){v=1.;ic=th<fl*.45?vec3(1.):ink;}}
     gl_FragColor=vec4(mix(bg,ic,clamp(v,0.,1.)),1.);   // ink amount -> the two colours of this time of day
   }`,
@@ -797,7 +878,7 @@ post.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),pMat));
 
 /* ---------- sky (rides with the camera) ---------- */
 const sky=new THREE.Group();scene.add(sky);
-const D=2400;
+const SKY_DIST=2400;
 function dirAt(az,el){return new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el))}
 
 // stars
@@ -805,7 +886,7 @@ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 // rk: rank for the density slider (the original stars rank below .35) · tw: own twinkle phase and speed
 let seed2=101;const rnd2=()=>(seed2=(seed2*16807)%2147483647)/2147483647;   // separate sequence: the rest of the sky is unchanged
 const sp=[],ss=[],sk=[],stw=[];
-function star(az,el,sz,rank){const v=dirAt(az,el).multiplyScalar(D);sp.push(v.x,v.y,v.z);ss.push(sz);sk.push(rank);stw.push(rnd2()*60,.5+rnd2()*2.6)}
+function star(az,el,sz,rank){const v=dirAt(az,el).multiplyScalar(SKY_DIST);sp.push(v.x,v.y,v.z);ss.push(sz);sk.push(rank);stw.push(rnd2()*60,.5+rnd2()*2.6)}
 for(let i=0;i<420;i++){const el=Math.asin(rnd()*.98)*.95+.02;star(rnd()*Math.PI*2,el,2+rnd()**3*7,rnd2()*.35)}
 for(let c=0;c<6;c++){const az=rnd()*Math.PI*2,el=.15+rnd()*.7;for(let i=0;i<9;i++)star(az+(rnd()-.5)*.12,el+(rnd()-.5)*.08,2.5+rnd()*4,rnd2()*.35)}
 for(let i=0;i<900;i++){const el=Math.asin(rnd2()*.98)*.95+.02;star(rnd2()*Math.PI*2,el,1.5+rnd2()**3*5,.35+rnd2()*.65)}
@@ -847,7 +928,7 @@ const burstTex=tex(1024,1024,(g,w)=>{
 });
 const burst=new THREE.Sprite(new THREE.SpriteMaterial({map:burstTex,alphaTest:.5,depthWrite:false}));
 burst.scale.set(560,560,1);
-burst.position.copy(burstDir).multiplyScalar(D);
+burst.position.copy(burstDir).multiplyScalar(SKY_DIST);
 sky.add(burst);
 const burst2=burst.clone();burst2.material=burst.material.clone();burst2.material.rotation=1.1;burst2.scale.set(420,420,1);sky.add(burst2);
 
@@ -861,7 +942,7 @@ const beamTex=tex(64,2048,(g,w,h)=>{
 });
 const beamH=5200;
 const beam=new THREE.Mesh(new THREE.PlaneGeometry(34,beamH),flat(beamTex));
-beam.position.copy(burstDir).multiplyScalar(D);beam.position.y+=beamH/2-20;
+beam.position.copy(burstDir).multiplyScalar(SKY_DIST);beam.position.y+=beamH/2-20;
 sky.add(beam);
 burst.visible=burst2.visible=beam.visible=SHOW_STAR;
 
@@ -958,6 +1039,12 @@ function pyrCollide(){
 }
 
 
+// small shared helpers: plain [x,y,z] vectors (the dome and the rocks build meshes with them) and a seeded random
+// number generator (mulberry32: the rocks and the maze); each returns the same numbers as the copies it replaced
+const vSub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const vCross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const vLerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const mulberry32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 /* ---------- the shelter: a geodesic glass dome of hexagons (and a few pentagons) over the spawn point ----------
    A subdivided icosahedron turned into its hexagon dual (a Goldberg dome), radius 11 m, cut a little below the sand.
    Amber struts, like the pyramid's edges. The glass is a sparse dither: it dims the view through it a little and
@@ -966,17 +1053,14 @@ function pyrCollide(){
 const SPAWN={x:30,z:120};
 // solid parts of the shelter (frame, torch posts): lit by the sun, both moons and the torches, dithered in world space
 const frameMat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,
-  uniforms:{...DU,...TL,L:tMat.uniforms.L,Li:tMat.uniforms.Li,L2:tMat.uniforms.L2,Li2:tMat.uniforms.Li2,fill:tMat.uniforms.fill},
+  uniforms:{...DU,...TL,...LIGHT},
   vertexShader:`varying vec3 vW,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:glslDither+glslTorch+`uniform vec3 L,L2;uniform float Li,Li2,fill;varying vec3 vW,vN;
+  fragmentShader:glslDither+glslTorch+glslLight+glslSurf+`varying vec3 vW,vN;
   void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
     vec3 a=abs(N);vec2 q=a.x>a.y&&a.x>a.z?vW.zy:a.y>a.z?vW.xz:vW.xy;
     vec2 fw=fwidth(q);float fp=max(fw.x,fw.y);
-    float tq0=.8*torchL(vW,N),fq=fuK>.001?.6*fuL(vW,N):0.,v=clamp(fill*.12+.42*max(dot(N,L),0.)*Li+.25*max(dot(N,L2),0.)*Li2+tq0+fq,0.,1.);
-    float o=ditherTone(v,thrW(q*3.,fp*2.4)),k0=tq0/max(v,1e-3),k1=fq/max(v,1e-3),tt=thrW(q*3.+vec2(13.7,5.3),fp*2.4);
-    k0=k0<.03?0.:k0;k1=k1<.03?0.:k1;
-    float code=dOn<.5?(k0>.5?0.:k1>.5?.2:1.):(tt<k0?0.:tt<k0+k1?.2:1.);
-    gl_FragColor=vec4(o*code,o,o,1.);}`});
+    float tq0=.8*torchL(vW,N),fq=fuK>.001?.6*fuL(vW,N):0.,v=clamp(skyLit(N)+tq0+fq,0.,1.);
+    gl_FragColor=surfTint(v,tq0,fq,q,fp);}`});
 const DOME=(()=>{
   const R=11,F=4,cx=SPAWN.x,cz=SPAWN.z;
   // icosahedron with a vertex straight up (so a pentagon crowns the dome)
@@ -1032,7 +1116,6 @@ const DOME=(()=>{
   const grp=new THREE.Group();scene.add(grp);
   // the skeleton: a beam along every edge (22 cm wide, 32 cm deep, standing proud of the glass) and a hub at every joint
   const bp=[],bn=[];
-  const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const quad=(a,b,c,d,n)=>{for(const v of[a,b,c,a,c,d]){bp.push(cx+v[0],cy+v[1],cz+v[2]);bn.push(...n)}};
   const seg=(a,b)=>ln.push(cx+a[0],cy+a[1],cz+a[2],cx+b[0],cy+b[1],cz+b[2]);
   const box=(o,s,t,n,hs,ht,n0,n1,lines)=>{               // a box around o: ±hs along s, ±ht along t, n0..n1 along n
@@ -1044,13 +1127,13 @@ const DOME=(()=>{
     if(lines)for(let i=0;i<4;i++)seg(A[i],B[i]);
     return{A,B}};
   for(const[a,b]of E){
-    const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],n=nrm(mid),len=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),t=nrm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),sd=cr(t,n);
+    const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],n=nrm(mid),len=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),t=nrm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),sd=vCross(t,n);
     box(mid,sd,t,n,.11,len/2,-.1,.22,false);
     // amber lines down the beam's four long edges: the skeleton reads from far away
     const P=(p,u,k)=>[p[0]+sd[0]*u+n[0]*k,p[1]+sd[1]*u+n[1]*k,p[2]+sd[2]*u+n[2]*k];
     for(const[u,k]of[[-.11,.22],[.11,.22],[-.11,-.1],[.11,-.1]])seg(P(a,u,k),P(b,u,k));
   }
-  for(const v of HV.values()){const n=nrm(v),s1=nrm(cr(n,Math.abs(n[1])<.9?[0,1,0]:[1,0,0])),s2=cr(n,s1);
+  for(const v of HV.values()){const n=nrm(v),s1=nrm(vCross(n,Math.abs(n[1])<.9?[0,1,0]:[1,0,0])),s2=vCross(n,s1);
     const{B}=box(v,s1,s2,n,.17,.17,-.13,.27,false);for(let i=0;i<4;i++)seg(B[i],B[(i+1)%4])}
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(bp,3));bg.setAttribute('normal',new THREE.Float32BufferAttribute(bn,3));
   const frame=new THREE.Mesh(bg,frameMat);frame.frustumCulled=false;grp.add(frame);
@@ -1058,12 +1141,11 @@ const DOME=(()=>{
   const struts=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:AMB}));struts.renderOrder=1;grp.add(struts);
   const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));
   gg.setAttribute('normal',new THREE.Float32BufferAttribute(gn,3));gg.setAttribute('uv',new THREE.Float32BufferAttribute(gu,2));
-  const TU=tMat.uniforms;
   const glassMat=new THREE.ShaderMaterial({
     extensions:{derivatives:true},transparent:true,depthWrite:false,side:THREE.DoubleSide,
-    uniforms:{...DU,L:TU.L,Li:TU.Li,L2:TU.L2,Li2:TU.Li2,fill:TU.fill,gK:{value:1}},
+    uniforms:{...DU,...LIGHT,gK:{value:1}},
     vertexShader:`varying vec3 vW,vN;varying vec2 vU;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normal;vU=uv;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader:glslDither+`uniform vec3 L,L2;uniform float Li,Li2,fill,gK;varying vec3 vW,vN;varying vec2 vU;
+    fragmentShader:glslDither+glslLight+`uniform float gK;varying vec3 vW,vN;varying vec2 vU;
     void main(){
       vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;
       float fr=pow(1.-max(dot(N,V),0.),3.);                         // glass seen edge-on reads denser
@@ -1148,12 +1230,14 @@ const TORCH=(()=>{
    makes the layout the same every time. Only cells near you are generated (and cached), and each kind is
    drawn only out to its own range. Big rocks block you and the moving sand (it piles on their windward side
    and trails off behind them, in their shelter).  */
+// has any of these settings changed since the last call? (remembers them in prev). The rocks and the maze ask every
+// frame, so this compares the values in place instead of joining them into a new string each time.
+function fxChanged(prev,keys){let c=false;
+  for(let i=0;i<keys.length;i++){const v=FX[keys[i]],p=prev[i];if(v!==p&&(v===v||p===p)){prev[i]=v;c=true}}   // NaN counts as unchanged
+  return c}
 const ROCKS=(()=>{
-  const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const hsh=(...n)=>{let h=2166136261;for(const v of n){h=Math.imul(h^(v|0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995)}return h>>>0};
   const nz=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]};
-  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-  const lerp3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
   const TU=tMat.uniforms;
 
   /* ---- shapes (local units: height 0..1, radius about 1) ---- */
@@ -1175,10 +1259,10 @@ const ROCKS=(()=>{
       if(k===L-1)for(const p of T)p[1]+=(rng()-.5)*o.crest*(.3+R)/L;   // jagged crest
       for(const p of[...B,...T]){ax=Math.max(ax,Math.abs(p[0]));az=Math.max(az,Math.abs(p[2]))}
       for(let i=0;i<n;i++){const j=(i+1)%n,a=B[i],b=B[j],c=T[j],d=T[i];
-        let N=nz(cr(sub(b,a),sub(d,a)));if(N[0]*((a[0]+b[0])/2-ox)+N[2]*((a[2]+b[2])/2-oz)<0)N=N.map(x=>-x);
+        let N=nz(vCross(vSub(b,a),vSub(d,a)));if(N[0]*((a[0]+b[0])/2-ox)+N[2]*((a[2]+b[2])/2-oz)<0)N=N.map(x=>-x);
         quad(a,b,c,d,N);
         if(rng()<.3)seg(a,d,0);                                          // a crease here and there
-        for(let t=1;t<=o.stri;t++){const u=t/(o.stri+1)+(rng()-.5)*.08;seg(lerp3(a,d,u),lerp3(b,c,u),1)}   // striations
+        for(let t=1;t<=o.stri;t++){const u=t/(o.stri+1)+(rng()-.5)*.08;seg(vLerp(a,d,u),vLerp(b,c,u),1)}   // striations
         seg(a,b,0);seg(d,c,0)}                                           // the layer's outline: a bedding plane
       if(prev)for(let i=0;i<n;i++){const j=(i+1)%n,a=prev[i],b=prev[j],c=B[j],d=B[i];   // ledge (up) or overhang (down)
         const ra=Math.hypot(a[0]-ox,a[2]-oz)+Math.hypot(b[0]-ox,b[2]-oz),rb=Math.hypot(c[0]-ox,c[2]-oz)+Math.hypot(d[0]-ox,d[2]-oz);
@@ -1186,7 +1270,7 @@ const ROCKS=(()=>{
       prev=T;for(const p of T)top=Math.max(top,p[1]);
     }
     const c=prev.reduce((s,p)=>[s[0]+p[0]/n,s[1]+p[1]/n,s[2]+p[2]/n],[0,0,0]);
-    for(let i=0;i<n;i++){const j=(i+1)%n;let N=nz(cr(sub(prev[j],c),sub(prev[i],c)));if(N[1]<0)N=N.map(x=>-x);tri(c,prev[i],prev[j],N)}
+    for(let i=0;i<n;i++){const j=(i+1)%n;let N=nz(vCross(vSub(prev[j],c),vSub(prev[i],c)));if(N[1]<0)N=N.map(x=>-x);tri(c,prev[i],prev[j],N)}
     return{pos,nrm,ln,lk,lnN,ax,az,top};
   }
   // lumps: a bent, squashed icosahedron; flat faces, edges where faces fold, strata from tilted slices
@@ -1204,8 +1288,8 @@ const ROCKS=(()=>{
     if(o.stri>0){const tn=nz([(rng()-.5)*.5,1,(rng()-.5)*.5]);            // strata: slice along tilted planes
       for(let t=1;t<=o.stri;t++){const c0=-.2+t/(o.stri+1)*.75;
         for(let i=0;i<pos.length;i+=9){const P=[0,1,2].map(j=>[pos[i+j*3],pos[i+j*3+1],pos[i+j*3+2]]),dd=P.map(q=>q[0]*tn[0]+q[1]*tn[1]+q[2]*tn[2]-c0),pts=[];
-          for(let j=0;j<3;j++){const k=(j+1)%3;if((dd[j]>0)!==(dd[k]>0))pts.push(lerp3(P[j],P[k],dd[j]/(dd[j]-dd[k])))}
-          if(pts.length===2){const N=nz(cr(sub(P[1],P[0]),sub(P[2],P[0])));for(const q of pts){ln.push(q[0]+N[0]*.01,q[1]+N[1]*.01,q[2]+N[2]*.01);lk.push(1);lnN.push(...N)}}}}}
+          for(let j=0;j<3;j++){const k=(j+1)%3;if((dd[j]>0)!==(dd[k]>0))pts.push(vLerp(P[j],P[k],dd[j]/(dd[j]-dd[k])))}
+          if(pts.length===2){const N=nz(vCross(vSub(P[1],P[0]),vSub(P[2],P[0])));for(const q of pts){ln.push(q[0]+N[0]*.01,q[1]+N[1]*.01,q[2]+N[2]*.01);lk.push(1);lnN.push(...N)}}}}}
     g.dispose();eg.dispose();
     let ax=0,az=0,top=0,bot=0;for(let i=0;i<pos.length;i+=3){ax=Math.max(ax,Math.abs(pos[i]));az=Math.max(az,Math.abs(pos[i+2]));top=Math.max(top,pos[i+1]);bot=Math.min(bot,pos[i+1])}
     return{pos,nrm,ln,lk,lnN,ax,az,top,bot};
@@ -1228,7 +1312,7 @@ const ROCKS=(()=>{
   }
 
   /* ---- materials: shared with the sand's light, haze and dust; heights above the sand from the same H() ---- */
-  const U={...DU,L:TU.L,Li:TU.Li,L2:TU.L2,Li2:TU.Li2,fill:TU.fill,haze:TU.haze,hOn:TU.hOn,hazeV:TU.hazeV,dustK:TU.dustK,dustV:TU.dustV,dustVis:TU.dustVis,
+  const U={...DU,...LIGHT,haze:TU.haze,hOn:TU.hOn,hazeV:TU.hazeV,dustK:TU.dustK,dustV:TU.dustV,dustVis:TU.dustVis,
     uD:TU.uD,uDg:TU.uDg,uPyr:TU.uPyr,uFl:TU.uFl,fuP:TU.fuP,fuK:TU.fuK,fuR:TU.fuR};
   const inst=`attribute vec3 iP,iS;attribute vec4 iQ;vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}`;
   const fade=`uniform float haze,hOn,hazeV,dustK,dustV,dustVis;
@@ -1237,7 +1321,7 @@ const ROCKS=(()=>{
   const faceMat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,uniforms:U,
     vertexShader:glslH+inst+`varying vec3 vW,vN;varying float vAg;
       void main(){vec3 w=qr(iQ,position*iS)+iP;vW=w;vN=qr(iQ,normal/iS);vAg=w.y-H(w.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-    fragmentShader:glslDither+fade+glslFuse+`uniform vec3 L,L2;uniform float Li,Li2,fill;varying vec3 vW,vN;varying float vAg;
+    fragmentShader:glslDither+fade+glslFuse+glslLight+`varying vec3 vW,vN;varying float vAg;
       void main(){vec3 N=normalize(vN);
         float v=(.03*fill+.32*max(dot(N,L),0.)*Li+.16*max(dot(N,L2),0.)*Li2)*(.3+.7*smoothstep(-.1,1.,vAg));   // black faces, a dithered glow where lit; darker at the sand
         float fu=fuK>.001?.55*fuL(vW,N):0.;v+=fu;float kF=fu/max(v,1e-3);       // the fusion torch's light: dithered blue-green pixels
@@ -1278,7 +1362,7 @@ const ROCKS=(()=>{
     for(const k in shapes)for(const sh of shapes[k]){scene.remove(sh.fm,sh.lm);sh.fg.dispose();sh.lg.dispose()}
     shapes={};let ki=0;
     for(const[kind,K]of Object.entries(KINDS)){shapes[kind]=[];ki++;
-      for(let v=0;v<K.v;v++){const rng=mul(hsh(919,ki,v)),sp=shapeOf(kind,rng),cap=Math.ceil(K.cap/K.v)+20;
+      for(let v=0;v<K.v;v++){const rng=mulberry32(hsh(919,ki,v)),sp=shapeOf(kind,rng),cap=Math.ceil(K.cap/K.v)+20;
         const mk=()=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4);a.setUsage(THREE.DynamicDrawUsage);return a};
         const iP=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3),iS=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3),iQ=mk();
         iP.setUsage(THREE.DynamicDrawUsage);iS.setUsage(THREE.DynamicDrawUsage);
@@ -1308,7 +1392,7 @@ const ROCKS=(()=>{
   const pick=(rng,kind)=>Math.floor(rng()*KINDS[kind].v);
   function cellData(ci,cj){
     const key=ci+','+cj;let d=cache.get(key);if(d)return d;
-    const rng=mul(hsh(ci,cj,4271)),R=FX.rkRand;d={feats:[],kids:null,pebs:null,rocky:0};
+    const rng=mulberry32(hsh(ci,cj,4271)),R=FX.rkRand;d={feats:[],kids:null,pebs:null,rocky:0};
     let best=null;for(let k=0;k<6;k++){const x=(ci+.1+.8*rng())*CELL,z=(cj+.1+.8*rng())*CELL,sc=score(x,z);if(!best||sc>best.sc)best={x,z,sc}}
     d.rocky=best.sc;d.bx=best.x;d.bz=best.z;
     const D=FX.rkCliff,roll=rng();
@@ -1329,7 +1413,7 @@ const ROCKS=(()=>{
   // around a formation's foot (or on rocky ground): boulders and medium rocks, irregularly spaced, some half buried
   function kidsOf(ci,cj,d){
     if(d.kids)return d.kids;
-    const rng=mul(hsh(ci,cj,9311)),R=FX.rkRand,B=FX.rkBury,out=[];
+    const rng=mulberry32(hsh(ci,cj,9311)),R=FX.rkRand,B=FX.rkBury,out=[];
     const big=d.feats.flatMap(f=>f.parts);
     const clear=(x,z,r)=>!excluded(x,z,r)&&big.every(p=>{const dx=x-p.x,dz=z-p.z,lx=dx*p.c-dz*p.s,lz=dx*p.s+dz*p.c;return (lx/(p.ax+r))**2+(lz/(p.az+r))**2>1})&&out.every(o=>Math.hypot(x-o.x,z-o.z)>(o.ax+r)*.9);
     const ring=(p,f0,f1)=>{const a=rng()*6.28,k=f0+rng()*(f1-f0),lx=Math.cos(a)*p.ax*k,lz=Math.sin(a)*p.az*k;return[p.x+p.c*lx+p.s*lz,p.z-p.s*lx+p.c*lz]};
@@ -1349,7 +1433,7 @@ const ROCKS=(()=>{
   // pebbles: small clusters near rocks
   function pebsOf(ci,cj,d){
     if(d.pebs)return d.pebs;
-    const rng=mul(hsh(ci,cj,5153)),out=[],R=FX.rkRand;
+    const rng=mulberry32(hsh(ci,cj,5153)),out=[],R=FX.rkRand;
     if(FX.rkPebOn&&FX.rkPebble>0){
       const anchors=[...d.feats.flatMap(f=>f.parts),...(d.kids||[])].filter(p=>p.kind!=='rock');
       for(const p of anchors){const nc=Math.round((p.solid&&p.kind!=='boulder'?3:1)*(.5+rng()*1.5)*FX.rkPebble);
@@ -1361,7 +1445,7 @@ const ROCKS=(()=>{
   }
 
   /* ---- upload what is in range; keep the solid ones for collisions and the sand, the nearest big ones for shadows ---- */
-  let lastX=1e9,lastZ=1e9,pKey='',solid=[];
+  let lastX=1e9,lastZ=1e9,solid=[];
   function rebuild(){
     lastX=st.x;lastZ=st.z;
     for(const k in shapes)for(const sh of shapes[k])sh.n=0;
@@ -1388,7 +1472,7 @@ const ROCKS=(()=>{
     for(let i=0;i<n;i++){const o=casters[i][1];RKU.rkA.value[i].set(o.x,o.z,o.ax*.9,o.az*.9);RKU.rkB.value[i].set(o.c,o.s,o.top,o.y)}
     RKU.rkN.value=n;index();
   }
-  const keyOf=()=>[FX.rkOn,FX.rkCliffOn,FX.rkCliff,FX.rkH,FX.rkW,FX.rkLayer,FX.rkRockOn,FX.rkBoulder,FX.rkRock,FX.rkPebOn,FX.rkPebble,FX.rkBury,FX.rkRand].join();
+  const RK_KEYS=['rkOn','rkCliffOn','rkCliff','rkH','rkW','rkLayer','rkRockOn','rkBoulder','rkRock','rkPebOn','rkPebble','rkBury','rkRand'],rkPrev=[];
   // the big rock (if any) whose footprint covers x,z: what the moving sand can't flow through
   let grid=new Map();const GC=16,gk=(i,j)=>i*65536+j;
   function index(){grid=new Map();for(const o of solid){const r=Math.max(o.ax,o.az);
@@ -1397,8 +1481,8 @@ const ROCKS=(()=>{
     const dx=x-o.x,dz=z-o.z,lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c;if((lx/(o.ax*.85))**2+(lz/(o.az*.85))**2<1)return o.top}return -Infinity}
   return{get shapes(){return shapes},KINDS,decal,
     get solid(){return solid},
-    update(){const k=keyOf();
-      if(k!==pKey){const sk=FX.rkLayer+','+FX.rkRand;if(sk!==shapeKey){shapeKey=sk;buildShapes()}cache.clear();pKey=k;rebuild();return}
+    update(){
+      if(fxChanged(rkPrev,RK_KEYS)){const sk=FX.rkLayer+','+FX.rkRand;if(sk!==shapeKey){shapeKey=sk;buildShapes()}cache.clear();rebuild();return}
       if(Math.hypot(st.x-lastX,st.z-lastZ)>30)rebuild()},
     blockTop,
     // cliffs and big boulders stop you (from the side; you can glide over them)
@@ -1515,6 +1599,11 @@ const PAL={nBg:new THREE.Color('#000000'),nInk:AMB.clone(),dBg:new THREE.Color('
   tBg:new THREE.Color('#3d0d08'),tInk:new THREE.Color('#e0782a')};
 const skyState={day:0,twi:0,light:'moon',both:false};
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// fixed lists updateSky reads every frame (made once, not each frame)
+const SL_MAIN=['lmBl','lmSc','lmDp','lmBr','lmCl'],
+  SL_REST=['lfBl','lfSc','lfDp','lfBr','lfCl','lcBl','lcSc','lcDp','lcBr','lcCl','lRel','lHi'],SL_Q={low:0,medium:1,high:2};
+const BODY_COL=['fuCol','sunCol','moonCol','moon2Col'],BODY_UNI=['cF','cS','cM','cM2'],bodyCol=['','','',''];
+const SKY_BODIES=[moon,moon2,sunM],SKY_DIRS=[_moon,_moon2,_sun];   // main moon, small moon, sun
 function updateSky(dt,tm){
   if(FX.running){FX.hour+=dt*24/(FX.dayMin*60);if(FX.hour>=24){FX.hour-=24;skyDays++}}
   const T=skyDays*24+FX.hour,th=(FX.hour-6)/24*Math.PI*2,th2=(T-6)/SMALL_ORBIT*Math.PI*2-.94;
@@ -1538,10 +1627,10 @@ function updateSky(dt,tm){
   const day=smooth(-.08,.2,_sun.y),twi=1-smooth(.03,.24,Math.abs(_sun.y+.03));
   U.fill.value=FX.fill*(1+.6*twi*(1-U.Li.value))*(1+.35*wl);          // twilight keeps the stripes readable
   U.shQ.value=FX.shQ;U.bump.value=FX.bump;U.rough.value=FX.rough;U.hi.value=FX.hi;U.pits.value=FX.pits;U.pitD.value=FX.pitDepth;
-  {const on=FX.slOn,Q={low:0,medium:1,high:2};      // Sand layers (section off: the main layer exactly as before)
-   for(const k of ['lmBl','lmSc','lmDp','lmBr','lmCl'])U[k].value=on?FX[k]:1;U.lmOn.value=on?+FX.lmOn:1;U.zebra.value=on?+FX.zebra:1;
-   for(const k of ['lfBl','lfSc','lfDp','lfBr','lfCl','lcBl','lcSc','lcDp','lcBr','lcCl','lRel','lHi'])U[k].value=FX[k];
-   U.lfOn.value=on&&FX.lfOn?1:0;U.lcOn.value=on&&FX.lcOn?1:0;U.lQ.value=Q[FX.lQ];U.lView.value=on?+FX.lView:0;
+  {const on=FX.slOn;      // Sand layers (section off: the main layer exactly as before)
+   for(const k of SL_MAIN)U[k].value=on?FX[k]:1;U.lmOn.value=on?+FX.lmOn:1;U.zebra.value=on?+FX.zebra:1;
+   for(const k of SL_REST)U[k].value=FX[k];
+   U.lfOn.value=on&&FX.lfOn?1:0;U.lcOn.value=on&&FX.lcOn?1:0;U.lQ.value=SL_Q[FX.lQ];U.lView.value=on?+FX.lView:0;
    pMat.uniforms.olOn.value=U.lmOn.value*Math.min(1,U.lmBl.value*U.lmBr.value)}
   U.sOn.value=+FX.sOn;U.lOn.value=+FX.lOn;U.hOn.value=+FX.hOn;U.haze.value=FX.haze;
   DU.dPat.value=FX.pattern;DU.dInt.value=FX.dither;DU.dDis.value=FX.dissolve;DU.dOn.value=+FX.dOn;
@@ -1562,15 +1651,15 @@ function updateSky(dt,tm){
   const PP=pMat.uniforms;PP.visD.value=weather.vis;PP.dustK.value=weather.dustK;
   PP.hz.value=weather.heat;PP.hAmp.value=FX.hhAmp;PP.hFq.value=FX.hhFreq;PP.hBand.value=FX.hhHeight*.02;PP.hDist.value=FX.hhDist;PP.tm.value=reduceMotion?0:tm%1000;
   const ppr=LH/(cam.fov*Math.PI/180);domeMat.uniforms.K.value=ppr;     // sky grid: about one cell per pixel
-  for(const[m,dir,lvl]of[[moon,_moon,1],[moon2,_moon2,Math.min(1,.5+FX.moon2)],[sunM,_sun,1]]){
-    m.position.copy(dir).multiplyScalar(D);m.quaternion.copy(cam.quaternion);
+  for(let b=0;b<3;b++){const m=SKY_BODIES[b],dir=SKY_DIRS[b],lvl=b===1?Math.min(1,.5+FX.moon2):1;
+    m.position.copy(dir).multiplyScalar(SKY_DIST);m.quaternion.copy(cam.quaternion);
     m.visible=FX.bOn&&dir.y>-.15&&dim>.02;                             // severe storm: sun and both moons hidden
-    const u=m.material.uniforms;u.glow.value=FX.lOn?FX.glow*dim:0;u.vis.value=lvl*dim;u.k.value=m.scale.x/D*ppr;
+    const u=m.material.uniforms;u.glow.value=FX.lOn?FX.glow*dim:0;u.vis.value=lvl*dim;u.k.value=m.scale.x/SKY_DIST*ppr;
   }
   starMat.uniforms.tm.value=reduceMotion?0:tm;starMat.uniforms.dens.value=FX.stars;
   starMat.uniforms.vis.value=FX.bOn?(1-smooth(-.14,.02,_sun.y))*Math.max(0,1-weather.dust/2):0;
   const P=pMat.uniforms;
-  P.cF.value.set(FX.fuCol);P.cS.value.set(FX.sunCol);P.cM.value.set(FX.moonCol);P.cM2.value.set(FX.moon2Col);
+  for(let i=0;i<4;i++){const c=FX[BODY_COL[i]];if(c!==bodyCol[i]){bodyCol[i]=c;P[BODY_UNI[i]].value.set(c)}}   // re-read a colour only when it changes
   U.sunK.value=wS/Math.max(1e-6,wS+wM);U.bTint.value=FX.bOn?FX.bTint:0;domeMat.uniforms.bTint.value=FX.bOn?FX.bTint:0;
   P.bg.value.copy(PAL.nBg).lerp(PAL.dBg,day).lerp(PAL.tBg,twi*.7);
   P.ink.value.copy(PAL.nInk).lerp(PAL.dInk,day).lerp(PAL.tInk,twi*.5);
@@ -1666,11 +1755,12 @@ function updateWind(dt){
 
 /* ---------- wind debug (V): compass strip, wind marker, numbers; - and = change the wind's time speed ---------- */
 let wdbgOn=false;const TSTEPS=[1,2,5,10,30,60];
-const wdbgEl=document.getElementById('wdbg'),wtx=document.getElementById('wtx'),wcv=document.getElementById('wcv'),wc=wcv.getContext('2d');
+const wdbgEl=$('wdbg'),wtx=$('wtx'),wcv=$('wcv'),wc=wcv.getContext('2d');
 const COMP=['N','NE','E','SE','S','SW','W','NW'];
+// x on a compass strip W pixels wide that shows 180 degrees centred on where you look, for compass angle a (degrees)
+function stripX(W,a){const view=((-st.yaw*180/Math.PI)%360+360)%360;return W/2+((((a-view)%360)+540)%360-180)/180*W}
 function drawWindDebug(){
-  const W=wcv.width,Hh=wcv.height,view=((-st.yaw*180/Math.PI)%360+360)%360,span=180;   // strip shows 180 degrees
-  const X=a=>W/2+((((a-view)%360)+540)%360-180)/span*W;
+  const W=wcv.width,Hh=wcv.height,X=a=>stripX(W,a);
   wc.clearRect(0,0,W,Hh);wc.fillStyle=wc.strokeStyle=DBG_GREEN;wc.lineWidth=2;wc.font='600 22px Syne,sans-serif';wc.textAlign='center';
   for(let a=0;a<360;a+=15){const x=X(a);if(x<-20||x>W+20)continue;
     const big=a%45===0;wc.beginPath();wc.moveTo(x,Hh);wc.lineTo(x,Hh-(big?18:9));wc.stroke();
@@ -1693,7 +1783,6 @@ function drawWindDebug(){
     `avg elevation ${S.avg.toFixed(1)} m · ${S.peaks.length} peaks, avg ${Number.isFinite(S.avgPeak)?S.avgPeak.toFixed(1):'–'} m · biggest change ${S.maxD.toFixed(2)} m · net sand ${S.net>=0?'+':''}${S.net.toFixed(0)} m³`;
 }
 // sliders: they write ctl / WIND / wind directly, so every system that reads wind.* changes at once
-const $=id=>document.getElementById(id);
 const sDir=$('sDir'),sStr=$('sStr'),sGP=$('sGP'),sGF=$('sGF'),cDir=$('cDir'),cStr=$('cStr'),cOn=$('cOn'),wpan=$('wpan');
 let dragging=null;
 function scheduleGust(){const g=WIND.gustsPerMinute;gNext=g>0?wind.time+60/g*(.2+Math.random()*.6):Infinity}
@@ -1732,7 +1821,7 @@ const PART={offset:.45,       // m above the sand a grain spawns at             
 const PART0={...PART};
 const NDR=5000,NP=1200;               // one pool: slots 0..1199 crest puffs (as before), the rest storm streams
 const dPos=new Float32Array(NDR*6),dCol=new Float32Array(NDR*6);
-const P=new Float32Array(NDR*3),V=new Float32Array(NDR*3),life=new Float32Array(NDR),maxL=new Float32Array(NDR),gF=new Float32Array(NDR);
+const grainP=new Float32Array(NDR*3),grainV=new Float32Array(NDR*3),life=new Float32Array(NDR),maxL=new Float32Array(NDR),gF=new Float32Array(NDR);
 const AG=new Float32Array(NDR),VY=new Float32Array(NDR),ST=new Uint8Array(NDR);   // hop height above the sand · drawn vertical speed (for the streak) · 1 = storm stream grain
 const dGeo=new THREE.BufferGeometry();
 dGeo.setAttribute('position',new THREE.BufferAttribute(dPos,3).setUsage(THREE.DynamicDrawUsage));
@@ -1754,9 +1843,9 @@ function puff(cx,cz,wx,wz){
       const i=dNext;dNext=(dNext+1)%NP;
       const o=(Math.random()-.5)*6,px=x-wz*o,pz=z+wx*o;
       ST[i]=0;AG[i]=Math.max(PART.floor,PART.offset+(Math.random()*2-1)*PART.spread);   // its own height above the sand here
-      P[i*3]=px;P[i*3+1]=gH(px,pz)+AG[i];P[i*3+2]=pz;VY[i]=0;
+      grainP[i*3]=px;grainP[i*3+1]=gH(px,pz)+AG[i];grainP[i*3+2]=pz;VY[i]=0;
       gF[i]=(.8+Math.random()*.4)*FX.uSpeed;const v=wind.speed*gF[i];       // faster in stronger wind
-      V[i*3]=wx*v;V[i*3+1]=.4+Math.random()*1.1;V[i*3+2]=wz*v;
+      grainV[i*3]=wx*v;grainV[i*3+1]=.4+Math.random()*1.1;grainV[i*3+2]=wz*v;
       maxL[i]=life[i]=(.8+Math.random()*1.6)*(.75+.5*wind.level)*FX.uLife;   // and they stay up longer: farther
     }
     return;
@@ -1771,9 +1860,9 @@ function stream(cx,cz,wx,wz){
     const i=sNext;sNext=sNext+1>=NDR?NP:sNext+1;sLive=Math.max(sLive,1);
     const along=j*(.6+Math.random()*.7),side=(Math.random()-.5)*1.2,px=x+wx*along-wz*side,pz=z+wz*along+wx*side;
     ST[i]=1;AG[i]=Math.max(PART.floor,h0+(Math.random()-.5)*.4);
-    P[i*3]=px;P[i*3+1]=gH(px,pz)+AG[i];P[i*3+2]=pz;VY[i]=0;
+    grainP[i*3]=px;grainP[i*3+1]=gH(px,pz)+AG[i];grainP[i*3+2]=pz;VY[i]=0;
     gF[i]=(.85+Math.random()*.35)*FX.uSpeed;const v=wind.speed*gF[i];
-    V[i*3]=wx*v;V[i*3+1]=(Math.random()-.5)*.3;V[i*3+2]=wz*v;
+    grainV[i*3]=wx*v;grainV[i*3+1]=(Math.random()-.5)*.3;grainV[i*3+2]=wz*v;
     maxL[i]=life[i]=(2+Math.random()*2.5)*FX.uLife;
   }
 }
@@ -1791,21 +1880,21 @@ function updateDrift(dt,t,cx,cz){
     if(i>=NP&&life[i]>0)live++;
     if(life[i]<=0){dCol[o]=dCol[o+1]=dCol[o+2]=dCol[o+3]=dCol[o+4]=dCol[o+5]=0;continue}
     life[i]-=dt;
-    if(ST[i])V[i*3+1]=(V[i*3+1]+(Math.random()-.5)*2.4*dt)*Math.exp(-1.2*dt);else V[i*3+1]-=1.1*dt;   // stream grains ride the air
-    V[i*3]+=(wx*wind.speed*gF[i]-V[i*3])*ease;V[i*3+2]+=(wz*wind.speed*gF[i]-V[i*3+2])*ease;   // carried by the wind as it turns
-    const x=P[i*3]+=V[i*3]*dt,z=P[i*3+2]+=V[i*3+2]*dt;
+    if(ST[i])grainV[i*3+1]=(grainV[i*3+1]+(Math.random()-.5)*2.4*dt)*Math.exp(-1.2*dt);else grainV[i*3+1]-=1.1*dt;   // stream grains ride the air
+    grainV[i*3]+=(wx*wind.speed*gF[i]-grainV[i*3])*ease;grainV[i*3+2]+=(wz*wind.speed*gF[i]-grainV[i*3+2])*ease;   // carried by the wind as it turns
+    const x=grainP[i*3]+=grainV[i*3]*dt,z=grainP[i*3+2]+=grainV[i*3+2]*dt;
     // the hop happens in height above the sand; landing on it, the grain skims along
     if(!ST[i]&&DUNE.running&&dune.S.dMax>0){const st2=dune.depositAt(x,z)/dune.S.dMax;          // over settling sand: drop and fade
-      if(st2>.15){V[i*3+1]-=2.5*st2*dt;life[i]-=1.5*st2*dt}}
-    let ag=AG[i]+=V[i*3+1]*dt;if(ag<PART.floor){ag=AG[i]=PART.floor;if(V[i*3+1]<0)V[i*3+1]=0}
-    const gr=gH(x,z),y0=P[i*3+1];
+      if(st2>.15){grainV[i*3+1]-=2.5*st2*dt;life[i]-=1.5*st2*dt}}
+    let ag=AG[i]+=grainV[i*3+1]*dt;if(ag<PART.floor){ag=AG[i]=PART.floor;if(grainV[i*3+1]<0)grainV[i*3+1]=0}
+    const gr=gH(x,z),y0=grainP[i*3+1];
     let y=y0+(gr+ag-y0)*fk;                            // ease toward ground + hop: rides over crests, dips into hollows
     if(y<gr+PART.floor)y=gr+PART.floor;                // but never under the sand
-    P[i*3+1]=y;VY[i]=dt>0?(y-y0)/dt:0;
+    grainP[i*3+1]=y;VY[i]=dt>0?(y-y0)/dt:0;
     if(DOME.inside(x,y,z)){life[i]=0;dCol[o]=dCol[o+1]=dCol[o+2]=dCol[o+3]=dCol[o+4]=dCol[o+5]=0;continue}   // no blowing sand under the dome
     const k=(ST[i]?.16*(1+wind.gust):.28*(1+1.5*wind.gust))*FX.uSize;   // streak length: longer in gusts
     dPos[o]=x;dPos[o+1]=y;dPos[o+2]=z;
-    dPos[o+3]=x-V[i*3]*k;dPos[o+4]=y-VY[i]*k;dPos[o+5]=z-V[i*3+2]*k;
+    dPos[o+3]=x-grainV[i*3]*k;dPos[o+4]=y-VY[i]*k;dPos[o+5]=z-grainV[i*3+2]*k;
     const f=Math.sqrt(Math.sin(Math.PI*Math.max(0,life[i])/maxL[i]))*(ST[i]?.45+.35*g:.55+.45*g);   // fade in/out; storm dust a darker tone
     let r=AMB.r,gg=AMB.g,b=AMB.b;
     if(tint){rampCol((y-gr)/tintTop,_tc);r=_tc[0]/255;gg=_tc[1]/255;b=_tc[2]/255}  // debug: colour = height above the sand
@@ -1845,11 +1934,8 @@ const prMat=new THREE.ShaderMaterial({
 const prints=new THREE.InstancedMesh(prGeo,prMat,NPR);prints.frustumCulled=false;scene.add(prints);
 {const m=new THREE.Matrix4();for(let i=0;i<NPR;i++)prints.setMatrixAt(i,m)}
 // height of the drawn ground mesh itself (6 m triangles), so prints never sink under it
-function meshH(x,z){
-  const u0=Math.floor(x/STEP),v0=Math.floor(z/STEP),x0=u0*STEP,z0=v0*STEP,u=x/STEP-u0,v=z/STEP-v0;
-  const ha=H(x0,z0),hb=H(x0,z0+STEP),hc=H(x0+STEP,z0+STEP),hd=H(x0+STEP,z0);
-  return u+v<=1?ha+u*(hd-ha)+v*(hb-ha):hc+(1-u)*(hb-hc)+(1-v)*(hd-hc);
-}
+const _mhN=new THREE.Vector3();
+function meshH(x,z){return meshHN(x,z,_mhN)}   // the same triangles as meshHN (below), normal not needed
 let prNext=0,prLeft=false;
 const _m=new THREE.Matrix4(),_X=new THREE.Vector3(),_Y=new THREE.Vector3(),_Z=new THREE.Vector3(),_F=new THREE.Vector3();
 function footprint(x,z,yaw,now){
@@ -1925,7 +2011,7 @@ const cubeLine=new THREE.LineBasicMaterial({color:AMB});
 const cubes=[];let held=null,sailA=0;
 const pw={x:0,z:0};     // how fast the wind (or a landing slide) is carrying you (m/s), on top of walking
 const pv={x:0,y:0,z:0}; // your whole velocity this frame (for throws and drops)
-const promptEl=document.getElementById('prompt');let flashMsg='',flashT=0;
+const promptEl=$('prompt');let flashMsg='',flashT=0;
 function flash(m){flashMsg=m;flashT=1.8}
 function spawnCube(dist=2.5){
   if(MAZE.on){flash('No gliders underground');return}
@@ -2216,9 +2302,10 @@ function release(b){b.im=1;b.ii=INV_I;wake(b)}
 function toggleHold(){
   if(held){const b=held;held=null;release(b);return}                  // drop: keeps your speed and its swing
   const b=aimedCube();if(!b)return;
-  held=b;wake(b);b.im=b.ii=0;
-  fly.psi=st.yaw;fly.aoa=GLIDE.trim+clamp(st.pitch,-.75,.8)*GLIDE.aoaGain;fly.theta=fly.aoa;fly.bank=0;
+  grabGlider(b,GLIDE.trim+clamp(st.pitch,-.75,.8)*GLIDE.aoaGain);fly.bank=0;
 }
+// take glider b in hand, facing where you look, wing at angle of attack aoa
+function grabGlider(b,aoa){held=b;wake(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=aoa}
 function throwHeld(){
   if(!held)return;const b=held;held=null;release(b);
   const cp=Math.cos(st.pitch),T=CUBE.throwSpeed;
@@ -2309,22 +2396,23 @@ function headroomBlocked(){                       // a glider resting above you 
   return false}
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;setInsp(false)});
 
-const intro=document.getElementById('intro');
+const intro=$('intro');
 let locked=false,started=false;
+function lockMouse(){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}   // look with the mouse (a refusal is fine)
 function begin(){
   intro.classList.add('off');started=true;startSound();MUSIC.start();
-  if(matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}
+  if(matchMedia('(pointer:fine)').matches){lockMouse()}
 }
 intro.addEventListener('click',begin);
-cv.addEventListener('click',()=>{if(started&&!locked&&!wdbgOn&&!invOn&&matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}});
+cv.addEventListener('click',()=>{if(started&&!locked&&!wdbgOn&&!invOn&&matchMedia('(pointer:fine)').matches){lockMouse()}});
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===cv);
 /* ---------- Esc menu: opens whenever the mouse is released, pauses the game ---------- */
 let paused=false,exited=false;
-const escEl=document.getElementById('esc'),exitEl=document.getElementById('exitScr'),toastEl=document.getElementById('toast');
-function showMenu(on){escEl.classList.toggle('on',on);document.getElementById('mConfirm').hidden=true;if(on)document.getElementById('mResume').focus()}
+const escEl=$('esc'),exitEl=$('exitScr'),toastEl=$('toast');
+function showMenu(on){escEl.classList.toggle('on',on);$('mConfirm').hidden=true;if(on)$('mResume').focus()}
 function setPaused(p){paused=p;for(const k in keys)keys[k]=0;try{ac&&(p?ac.suspend():ac.resume())}catch(e){}}
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove('on'),1600)}
-function relock(){if(matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}else{showMenu(false);setPaused(false)}}
+function relock(){if(matchMedia('(pointer:fine)').matches){lockMouse()}else{showMenu(false);setPaused(false)}}
 /* debug menu: opening it frees the mouse for its controls; while it is open the pause menu never appears */
 let dbgFrom='game';
 function openDbg(from){
@@ -2343,13 +2431,13 @@ addEventListener('keydown',e=>{if(e.code!=='Escape'||exited)return;
   if(invOn){closeInv(false);return}
   if(wdbgOn)closeDbg();
   else if(paused&&!escEl.classList.contains('on'))showMenu(true)});
-document.getElementById('mResume').addEventListener('click',relock);
-document.getElementById('mSave').addEventListener('click',()=>saveGame());
-document.getElementById('mSettings').addEventListener('click',()=>openDbg('pause'));
-document.getElementById('mNew').addEventListener('click',()=>{document.getElementById('mConfirm').hidden=false;document.getElementById('mNo').focus()});
-document.getElementById('mNo').addEventListener('click',()=>{document.getElementById('mConfirm').hidden=true});
-document.getElementById('mYes').addEventListener('click',()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.reload()});
-document.getElementById('mExit').addEventListener('click',()=>{exited=true;setPaused(true);showMenu(false);exitEl.classList.add('on');exitEl.focus()});
+$('mResume').addEventListener('click',relock);
+$('mSave').addEventListener('click',()=>saveGame());
+$('mSettings').addEventListener('click',()=>openDbg('pause'));
+$('mNew').addEventListener('click',()=>{$('mConfirm').hidden=false;$('mNo').focus()});
+$('mNo').addEventListener('click',()=>{$('mConfirm').hidden=true});
+$('mYes').addEventListener('click',()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.reload()});
+$('mExit').addEventListener('click',()=>{exited=true;setPaused(true);showMenu(false);exitEl.classList.add('on');exitEl.focus()});
 function backFromExit(){exited=false;exitEl.classList.remove('on');applySave(readSave());relock()}
 exitEl.addEventListener('click',backFromExit);exitEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')backFromExit()});
 document.addEventListener('mousemove',e=>{if(locked){if(inspOn)orbit(e.movementX,e.movementY);else look(e.movementX,e.movementY,.0022)}});
@@ -2359,7 +2447,7 @@ addEventListener('wheel',e=>{if(!inspOn)return;e.preventDefault();orb.td=clamp(o
 function look(dx,dy,k){st.yaw-=dx*k;st.pitch=Math.max(-1.45,Math.min(1.45,st.pitch-dy*k))}
 
 // drag-look and touch joystick
-const joy=document.getElementById('joy'),knob=joy.firstElementChild;
+const joy=$('joy'),knob=joy.firstElementChild;
 let jx=0,jy=0,joyId=null,lookId=null,lx=0,ly=0,j0x=0,j0y=0;
 cv.addEventListener('pointerdown',e=>{
   if(!started)return;
@@ -2478,8 +2566,7 @@ const dune=(()=>{
     hm.onChange(e=>{
       if(e.reason!=='move')return;
       const N=SAND.N,di=Math.round((hm.originX-SAND.ox)/SAND.res),dj=Math.round((hm.originZ-SAND.oz)/SAND.res);
-      if(di||dj){const o=SAND.d.slice();SAND.d.fill(0);
-        for(let j=0;j<N;j++){const sj=j+dj;if(sj<0||sj>=N)continue;for(let i=0;i<N;i++){const si=i+di;if(si>=0&&si<N)SAND.d[j*N+i]=o[sj*N+si]}}}
+      if(di||dj)shiftGrid(SAND.d,SAND.d.slice(),N,di,dj);
       SAND.ox=hm.originX;SAND.oz=hm.originZ;uploadAll();
     });
   }
@@ -2634,8 +2721,8 @@ const dune=(()=>{
    lowest (deep blue) to highest (pale) sample; thin dark lines every 5 m of height.   */
 const MAP={radius:240,contour:5};               // metres shown each side of you · metres between contour lines
 const RAMP=[[0,20,28,60],[.22,43,90,142],[.42,47,156,132],[.62,207,194,90],[.82,229,121,42],[1,255,243,226]];
-const mmapEl=document.getElementById('mmap'),mcv=document.getElementById('mcv'),mc=mcv.getContext('2d');
-const mlo=document.getElementById('mlo'),mhi=document.getElementById('mhi'),mtx=document.getElementById('mtx');
+const mmapEl=$('mmap'),mcv=$('mcv'),mc=mcv.getContext('2d');
+const mlo=$('mlo'),mhi=$('mhi'),mtx=$('mtx');
 const MC=Math.ceil(MAP.radius/heightmap.resolution)+1,MW=MC*2+1;     // cells each way, image width in cells
 const mimg=document.createElement('canvas');mimg.width=mimg.height=MW;
 const mctx=mimg.getContext('2d'),mpx=mctx.createImageData(MW,MW);
@@ -2750,7 +2837,7 @@ const iPoleGeo=new THREE.BufferGeometry();iPoleGeo.setAttribute('position',new T
 const iPole=new THREE.Line(iPoleGeo,new THREE.LineBasicMaterial({color:GREEN}));iPole.frustumCulled=false;iRoot.add(iPole);   // drop line to the sand
 const orb={yaw:0,pitch:.6,dist:320,ty:0,tp:.6,td:320};
 let inspOn=false,iCI=NaN,iCJ=NaN,iVer=-1,iTxtT=0;
-const inspEl=document.getElementById('insp'),itx=document.getElementById('itx');
+const inspEl=$('insp'),itx=$('itx');
 function setInsp(on){if(on===inspOn)return;inspOn=on;inspEl.classList.toggle('on',on);document.body.classList.toggle('insp',on);
   if(on){orb.yaw=orb.ty=st.yaw;iVer=-1}}                       // start behind you, looking the way you face
 function orbit(dx,dy){orb.ty-=dx*.006;orb.tp=clamp(orb.tp+dy*.006,.05,1.5)}
@@ -2782,13 +2869,13 @@ function renderInsp(dt,t){
   iCam.position.set(Math.sin(orb.yaw)*cp*orb.dist,cy+Math.sin(orb.pitch)*orb.dist,Math.cos(orb.yaw)*cp*orb.dist);
   iCam.lookAt(0,cy,0);
   const S=Math.round(Math.min(innerWidth,innerHeight)*.62),x=Math.round((innerWidth-S)/2),y=Math.round((innerHeight-S)/2);
-  R.setScissorTest(true);R.setScissor(x,y,S,S);R.setViewport(x,y,S,S);R.render(iScene,iCam);
-  R.setScissorTest(false);R.setViewport(0,0,innerWidth,innerHeight);
+  renderer.setScissorTest(true);renderer.setScissor(x,y,S,S);renderer.setViewport(x,y,S,S);renderer.render(iScene,iCam);
+  renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);
   if(t-iTxtT>.2){iTxtT=t;itx.textContent=`height ×${E} · ${(2*INSP.radius)} m across · ${(feet-base).toFixed(1)} m above the sand · heightmap v${hm.version}`}
 }
 
 /* ---------- glider HUD: only while you hold one ---------- */
-const glhud=document.getElementById('glhud');let glT=0;
+const glhud=$('glhud');let glT=0;
 function drawGlideHud(t){
   const on=!!held;glhud.classList.toggle('on',on);if(!on||t-glT<.1)return;glT=t;
   const pct=Math.round(air.ratio*100),deg=(air.aoa*180/Math.PI).toFixed(0);
@@ -2925,16 +3012,8 @@ function applyFX(o){const px=FX.px;Object.assign(FX,o);if(FX.px!==px)resize();sh
       paint();
       const save=()=>{const o={};for(const k of keysOf())o[k]=FX[k];PRE[sec.id][i]=o;savePre();flash(`${sec.title}: saved to slot ${i+1}`);paint()};
       const clear=()=>{if(!PRE[sec.id][i])return;PRE[sec.id][i]=null;savePre();paint();flash(`${sec.title}: slot ${i+1} cleared`)};
-      let lpT=0,lpDone=false,byTouch=false;
-      b.addEventListener('click',e=>{
-        if(lpDone){lpDone=false;return}                                      // the end of a long press: not a tap
-        if(!PRE[sec.id][i]||e.shiftKey)save();
-        else{applyFX(PRE[sec.id][i]);flash(`${sec.title}: slot ${i+1} loaded`);paint()}});
-      b.addEventListener('contextmenu',e=>{e.preventDefault();if(byTouch)return;clear()});
-      // touch: hold a slot for half a second to save over it or clear it (what Shift+click and right-click do)
-      b.addEventListener('pointerdown',e=>{byTouch=e.pointerType==='touch';if(!byTouch)return;lpDone=false;clearTimeout(lpT);
-        lpT=setTimeout(()=>{lpDone=true;if(!PRE[sec.id][i]){save();return}slotMenu(b,`slot ${i+1}`,save,clear)},500)});
-      for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>clearTimeout(lpT));
+      slotInput(b,`slot ${i+1}`,{empty:()=>!PRE[sec.id][i],save,clear,
+        load:()=>{applyFX(PRE[sec.id][i]);flash(`${sec.title}: slot ${i+1} loaded`);paint()}});
     }
     fxpan.append(head);
     for(const row of sec.rows){
@@ -3010,13 +3089,12 @@ addEventListener('keydown',e=>{if(e.repeat)return;
    One system for every item: a kind in ITEM_KINDS (name, one-line description, icon, model), copies in the world,
    and the 3×3 inventory the rucksack unlocks. The rucksack itself is worn, so it takes no slot.  */
 const ICON=p=>`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
-const chudEl=document.getElementById('chud'),ccv=document.getElementById('ccv'),ccx=ccv.getContext('2d');let chudYaw=NaN;
+const chudEl=$('chud'),ccv=$('ccv'),ccx=ccv.getContext('2d');let chudYaw=NaN,chudOn=false;
 function drawCompassHud(){
   const show=started&&!exited&&!wdbgOn&&!inspOn&&INV.has('compass');   // the debug menu has its own strip in the same place
-  chudEl.classList.toggle('on',show);document.body.classList.toggle('compass',show);
+  if(show!==chudOn){chudOn=show;chudEl.classList.toggle('on',show);document.body.classList.toggle('compass',show)}   // only when it changes
   if(!show||st.yaw===chudYaw)return;chudYaw=st.yaw;
-  const W=ccv.width,Hh=ccv.height,view=((-st.yaw*180/Math.PI)%360+360)%360,span=180;
-  const X=a=>W/2+((((a-view)%360)+540)%360-180)/span*W;
+  const W=ccv.width,Hh=ccv.height,X=a=>stripX(W,a);
   ccx.clearRect(0,0,W,Hh);ccx.fillStyle=ccx.strokeStyle=DBG_GREEN;ccx.lineWidth=2;ccx.textAlign='center';
   for(let a=0;a<360;a+=15){const x=X(a);if(x<-30||x>W+30)continue;const big=a%45===0;
     ccx.lineWidth=a===0?4:2;ccx.beginPath();ccx.moveTo(x,Hh);ccx.lineTo(x,Hh-(a===0?26:big?16:8));ccx.stroke();
@@ -3074,7 +3152,6 @@ const ITEM_KINDS={
    state: a cell's charge, the torch's slotted cell and whether it is equipped and lit. A second-slot marker is {part: slot}. ---------- */
 const INV={unlocked:false,slots:Array(9).fill(null)};
 let invOn=false,boxOn=false,invVis=false,invSel=-1;      // invOn: any panel open (the mouse is free) · invSel: the microcell or macrocell you clicked
-const $i=id=>document.getElementById(id);
 const mkItem=k=>k==='microcell'||k==='macrocell'?{k,ch:100}:k==='ftorch'?{k,eq:false,on:false,cell:null}:k==='revolver'?{k,eq:false}:{k};
 const normItem=o=>{if(typeof o==='string')o={k:o};if(!o||!ITEM_KINDS[o.k]||ITEM_KINDS[o.k].fixed)return null;
   const it=Object.assign(mkItem(o.k),o);if(it.ch!==undefined)it.ch=Math.max(0,Math.min(100,+it.ch||0));
@@ -3098,11 +3175,11 @@ INV.set=arr=>{const out=Array(9).fill(null);
 const BOX={items:[]};                                                     // the job box's contents (what is left in it)
 const boxDefaults=()=>[mkItem('ftorch'),mkItem('microcell'),mkItem('microcell'),mkItem('macrocell'),mkItem('revolver')];
 BOX.items=boxDefaults();
-const invEl=$i('inv'),invG=$i('invG'),invD=$i('invD'),invT=$i('invT'),pickEl=$i('pick'),jbEl=$i('jbox'),jbL=$i('jbL');
-$i('invI').innerHTML=ITEM_KINDS.rucksack.icon;$i('jbI').innerHTML=ITEM_KINDS.jobbox.icon;
+const invEl=$('inv'),invG=$('invG'),invD=$('invD'),invT=$('invT'),pickEl=$('pick'),jbEl=$('jbox'),jbL=$('jbL');
+$('invI').innerHTML=ITEM_KINDS.rucksack.icon;$('jbI').innerHTML=ITEM_KINDS.jobbox.icon;
 const pctOf=it=>Math.round(it.ch)+'%';
 function paintInv(){
-  invG.innerHTML='';const n=INV.slots.filter(Boolean).length;$i('invN').textContent=`${n} / 9`;
+  invG.innerHTML='';const n=INV.slots.filter(Boolean).length;$('invN').textContent=`${n} / 9`;
   if(invSel>=0&&!(INV.slots[invSel]&&INV.slots[invSel].k))invSel=-1;
   const sel=invSel>=0?INV.slots[invSel]:null;
   invD.textContent=sel?(sel.k==='microcell'?'Microcell selected: now click the torch to slot it in. Click it again to cancel.':'Macrocell selected. It cannot be slotted into anything yet.')
@@ -3122,7 +3199,7 @@ function paintTorch(){                                                    // the
   const t=INV.torch();invT.style.display=t?'block':'none';if(!t)return;const c=t.cell;
   invT.innerHTML=`<b>Fusion torch</b> · ${t.eq?'equipped':'not equipped'}${t.eq&&c?' · light '+(t.on?'on':'off'):''}<br>microcell: `+
     (c?`<button type="button" id="invCell">${pctOf(c)} · take back</button>`:'none · click a microcell, then the torch');
-  const b=$i('invCell');if(b)b.addEventListener('click',()=>{if(INV.free()<1){toast('Inventory full');return}
+  const b=$('invCell');if(b)b.addEventListener('click',()=>{if(INV.free()<1){toast('Inventory full');return}
     INV.add(t.cell);t.cell=null;t.on=false;toast('Microcell taken back');paintInv()})}
 function tileClick(i){
   const it=INV.slots[i],K=ITEM_KINDS[it.k],sel=invSel>=0?INV.slots[invSel]:null;
@@ -3138,12 +3215,12 @@ function tileClick(i){
   if(it.k==='microcell'||it.k==='macrocell'){invSel=invSel===i?-1:i;paintInv();return}
   invSel=-1;paintInv();invD.textContent=`${K.name}: ${K.desc}`}
 function paintBox(){
-  jbL.innerHTML='';$i('jbN').textContent=BOX.items.length?`${BOX.items.length} item${BOX.items.length>1?'s':''}`:'empty';
+  jbL.innerHTML='';$('jbN').textContent=BOX.items.length?`${BOX.items.length} item${BOX.items.length>1?'s':''}`:'empty';
   if(!BOX.items.length){const e=document.createElement('div');e.className='jbEmpty';e.textContent='Empty.';jbL.append(e)}
   BOX.items.forEach((it,i)=>{const K=ITEM_KINDS[it.k],d=document.createElement('div');d.className='jbRow';
     d.innerHTML=K.icon+`<span><b>${K.name}</b>${sizeOf(it)>1?` <i>${sizeOf(it)} slots</i>`:''}<br><small>${K.desc}</small></span>`;
     d.addEventListener('click',()=>takeFromBox(i));jbL.append(d)});
-  $i('jbAll').disabled=!BOX.items.length}
+  $('jbAll').disabled=!BOX.items.length}
 function takeFromBox(i){const it=BOX.items[i];if(!it)return;
   if(!INV.unlocked){toast('You have nothing to carry it in: find the rucksack');return}
   if(!INV.add(it)){toast(sizeOf(it)>1&&INV.free()>0?`Inventory full: it needs ${sizeOf(it)} free slots`:'Inventory full');return}   // it stays in the box
@@ -3152,7 +3229,7 @@ function takeAllBox(){
   if(!INV.unlocked){toast('You have nothing to carry it in: find the rucksack');return}
   let n=0;for(let i=0;i<BOX.items.length;){if(INV.add(BOX.items[i])){BOX.items.splice(i,1);n++}else i++}
   toast(!BOX.items.length?`Took everything (${n})`:n?`Took ${n}: the rest does not fit`:'Inventory full');paintBox();paintInv()}
-$i('jbAll').addEventListener('click',takeAllBox);
+$('jbAll').addEventListener('click',takeAllBox);
 function freeMouse(){if(wdbgOn)closeDbg();if(document.pointerLockElement)document.exitPointerLock()}   // like the debug menu
 function openInv(){
   if(!INV.unlocked){toast('Find a rucksack first');return}
@@ -3162,10 +3239,10 @@ function openBox(){                                                        // th
   if(INV.unlocked){invVis=true;invEl.classList.add('on');paintInv()}}
 function closeInv(relockNow){
   invOn=invVis=boxOn=false;invSel=-1;invEl.classList.remove('on');jbEl.classList.remove('on');
-  if(relockNow&&!TOUCH&&started&&!paused){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}   // else: click the scene to look again
+  if(relockNow&&!TOUCH&&started&&!paused){lockMouse()}   // else: click the scene to look again
 }
 function toggleInv(){if(invOn)closeInv(true);else openInv()}
-$i('invX').addEventListener('click',()=>closeInv(false));$i('jbX').addEventListener('click',()=>closeInv(false));
+$('invX').addEventListener('click',()=>closeInv(false));$('jbX').addEventListener('click',()=>closeInv(false));
 // places round the shelter, and the way that faces its doorway (the hatch, the furniture and the items use them)
 const HOMEPOS=(f,s)=>({x:SPAWN.x+DOME.dn[0]*f+DOME.du[0]*s,z:SPAWN.z+DOME.dn[2]*f+DOME.du[2]*s});   // f: toward the door · s: to its right
 const FACE=Math.atan2(DOME.dn[0],DOME.dn[2]);                       // turned to face the doorway
@@ -3239,8 +3316,8 @@ const MAZE=(()=>{
     mg.setAttribute('position',new THREE.Float32BufferAttribute([0,1,2,0,2,3].flatMap(i=>c[i]),3))}
   const mask=new THREE.Mesh(mg,new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide}));mask.renderOrder=-4;mask.frustumCulled=false;scene.add(mask);
 
-  let G=null,GA=0,GB=0,tB=0,hOf=[0,TH,3,6],mz=null,key='',info={};
-  function rng(seed){let a=(seed>>>0)||1;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+  let G=null,GA=0,GB=0,tB=0,hOf=[0,TH,3,6],mz=null,info={};const MZ_KEYS=['mzSeed','mzSize','mzCw','mzWh'],mzPrev=[];
+  const rng=seed=>mulberry32((seed>>>0)||1);   // the maze's seeds: 0 counts as 1
   function gen(){
     const n=Math.max(3,Math.round(FX.mzSize)),cw=Math.max(4,Math.round(FX.mzCw/VS)),wh=FX.mzWh,p=2+cw,M=n*p+2,R=rng(Math.round(FX.mzSeed)*7919+13);
     hOf=[0,TH,wh,Math.min(16,wh*2)];
@@ -3330,14 +3407,14 @@ const MAZE=(()=>{
         const pf=s+R_,pb=HD+R_-s,ps=HW+.3+R_-Math.abs(t),m=Math.min(pf,pb,ps);
         if(m===pf)s=-R_;else if(m===pb)s=HD+R_;else t=Math.sign(t||1)*(HW+.3+R_);place(s,t)}}
     ls=s;lt=t}
-  key=[FX.mzSeed,FX.mzSize,FX.mzCw,FX.mzWh].join();gen();
+  fxChanged(mzPrev,MZ_KEYS);gen();
   return{get on(){return on},ug,y0,y1,O,toST,P,block,ground,ceil,collide,get info(){return info},hatch,
     get depth(){return on?Math.max(0,y0-feet):0},
     get quiet(){return on?Math.max(0,1-Math.max(0,y0-feet)/3):1},          // the world's sounds fade out over the first 3 m down
     // the door, from the stairs: worth drawing the world behind it?
     lookOut(){const[s]=toST(st.x,st.z);return on&&s<14},
-    update(){const k=[FX.mzSeed,FX.mzSize,FX.mzCw,FX.mzWh].join();
-      if(k!==key){key=k;gen();if(on){const[s,t]=toST(st.x,st.z);if(s>=SB&&!clear(s,t)){place(SB-1,0);feet=gS(SB-1)}}}
+    update(){
+      if(fxChanged(mzPrev,MZ_KEYS)){gen();if(on){const[s,t]=toST(st.x,st.z);if(s>=SB&&!clear(s,t)){place(SB-1,0);feet=gS(SB-1)}}}
       keepClear();MU.full.value=FX.mzFull?1:0;
       if(on){const c=ceil();if(feet+2.15>c){feet=c-2.15;if(vy>0)vy=0}}},
     // a saved game: back down where you were (or at the foot of the stairs, if the maze has changed since)
@@ -3477,8 +3554,10 @@ const ITEMS=(()=>{
   const JP=HOMEPOS(-3.4,3.4),jb=add('jobbox',JP.x,JP.z,FACE-.45,'jobbox');jb.g.scale.setScalar(3);   // the job box: behind you to the right, front toward you, three times its first size
   PROPS.adopt(jb.g,JP.x,JP.z,FACE-.45,.44*3,.24*3,.55*3,'jobbox');
   // what is under a screen point (0,0 = the crosshair), within reach
+  const meshes=[],addMesh=o=>{if(o.isMesh)meshes.push(o)};
+  const PICK_UP='Pick up'+(TOUCH?' · tap it':' · click'),PICK_OPEN='Open'+(TOUCH?' · tap it':' · click');let pickOn=false;
   function at(nx,ny){if(!list.length)return null;v2.set(nx,ny);ray.setFromCamera(v2,cam);ray.far=REACH+.6;
-    const meshes=[];for(const it of list)it.g.traverse(o=>{if(o.isMesh)meshes.push(o)});
+    meshes.length=0;for(const it of list)it.g.traverse(addMesh);   // one reused list, not a new one every frame
     const h=ray.intersectObjects(meshes,false)[0];
     return h&&h.distance<=REACH+.4&&Math.hypot(h.point.x-st.x,h.point.z-st.z)<=REACH?h.object.userData.item:null}
   function take(it){
@@ -3506,8 +3585,8 @@ const ITEMS=(()=>{
       for(const it of list)it.g.position.y=H(it.x,it.z)+(it.lift||0);   // stays on the sand (or its table) as the sand moves
       updateFuse();
       aim=started&&!paused&&!invOn&&!inspOn&&!held&&!MAZE.on?at(0,0):null;
-      pickEl.textContent=(aim&&ITEM_KINDS[aim.kind].fixed?'Open':'Pick up')+(TOUCH?' · tap it':' · click');
-      pickEl.classList.toggle('on',!!aim)},
+      const pt=aim&&ITEM_KINDS[aim.kind].fixed?PICK_OPEN:PICK_UP;if(pickEl.textContent!==pt)pickEl.textContent=pt;   // only touch the page when it changes
+      if(!!aim!==pickOn){pickOn=!!aim;pickEl.classList.toggle('on',pickOn)}},
     pickAimed(){if(aim)return take(aim);return false},
     // touch: a quick tap on an item picks it up
     pickAtScreen(x,y){if(paused||invOn||inspOn||MAZE.on)return false;const it=at(x/innerWidth*2-1,-(y/innerHeight)*2+1);return it?take(it):false},
@@ -3532,20 +3611,17 @@ const ITEMS=(()=>{
    size and dithering. Lit by the sun, moons and your torch; underground only by the torch. ---------- */
 const HELD=(()=>{
   const scene=new THREE.Scene(),gcam=new THREE.PerspectiveCamera(46,1,.1,12000);scene.add(gcam);
-  const TU=tMat.uniforms,UG={value:0};
+  const UG={value:0};
   const SQ='gl_Position.z=gl_Position.w*(-1.+(gl_Position.z/gl_Position.w+1.)*.004);';   // the gun always sits in front, yet the world's depth stays for the outlines and haze
   const mat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,
-    uniforms:{...DU,...TL,L:TU.L,Li:TU.Li,L2:TU.L2,Li2:TU.Li2,fill:TU.fill,ug:UG},
+    uniforms:{...DU,...TL,...LIGHT,ug:UG},
     vertexShader:`varying vec3 vW,vN,vL,vK;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;vL=position;vK=normal;gl_Position=projectionMatrix*viewMatrix*w;`+SQ+`}`,
-    fragmentShader:glslDither+glslTorch+`uniform vec3 L,L2;uniform float Li,Li2,fill,ug;varying vec3 vW,vN,vL,vK;
+    fragmentShader:glslDither+glslTorch+glslLight+glslSurf+`uniform float ug;varying vec3 vW,vN,vL,vK;
     void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
       vec3 a=abs(vK);vec2 q=a.x>a.y&&a.x>a.z?vL.zy:a.y>a.z?vL.xz:vL.xy;     // the pattern sticks to the gun, so it does not swim as you move
       vec2 fw=fwidth(q);float fp=max(fw.x,fw.y),sk=1.-ug;
-      float tq0=.8*torchL(vW,N),fq=fuK>.001?.6*fuL(vW,N):0.,v=clamp(sk*(fill*.12+.42*max(dot(N,L),0.)*Li+.25*max(dot(N,L2),0.)*Li2)+tq0+fq,0.,1.);
-      float o=ditherTone(v,thrW(q*3.,fp*2.4)),k0=tq0/max(v,1e-3),k1=fq/max(v,1e-3),tt=thrW(q*3.+vec2(13.7,5.3),fp*2.4);
-      k0=k0<.03?0.:k0;k1=k1<.03?0.:k1;
-      float code=dOn<.5?(k0>.5?0.:k1>.5?.2:1.):(tt<k0?0.:tt<k0+k1?.2:1.);
-      gl_FragColor=vec4(o*code,o,o,1.);}`});
+      float tq0=.8*torchL(vW,N),fq=fuK>.001?.6*fuL(vW,N):0.,v=clamp(sk*skyLit(N)+tq0+fq,0.,1.);
+      gl_FragColor=surfTint(v,tq0,fq,q,fp);}`});
   const lineMat=new THREE.ShaderMaterial({uniforms:{...DU,...TL,ug:UG},
     vertexShader:`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;`+SQ+`}`,
     fragmentShader:glslDither+glslFuse+`uniform float ug;varying vec3 vW;       // amber edges; underground only where the torch reaches
@@ -3610,7 +3686,7 @@ const HELD=(()=>{
    const fm=new THREE.Mesh(fg,mat),lm=new THREE.LineSegments(lg,lineMat);fm.frustumCulled=lm.frustumCulled=false;gun.add(fm,lm)}
   // ---- animation
   let raise=0,low=0,spdK=0,lagX=0,lagY=0,pYaw=NaN,pPitch=NaN,fire=-1,cylA=0,ch=0,up=true,hamA=.18,trigA=0;
-  let aimHold=false,aimTog=false,aimK=0,kick=0,kickV=0,flT=9,lastShot=-9,banged=false;
+  let aimHold=false,aimTog=false,aimCls=false,aimK=0,kick=0,kickV=0,flT=9,lastShot=-9,banged=false;
   const REST=.18,COCK=.78,ease=x=>x*x*(3-2*x),FOV0=FOV,PU=pMat.uniforms;
   function snd(freq,vol,len,bright){if(!ac||muted||!sfxBus)return;const t=ac.currentTime,s=ac.createBufferSource();s.buffer=noiseBuf;
     const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=bright;const g=ac.createGain();
@@ -3669,7 +3745,7 @@ const HELD=(()=>{
       raise+=(want-raise)*(1-Math.exp(-6.5*dt));if(Math.abs(want-raise)<.002)raise=want;
       const wantAim=(aimHold||aimTog)&&want&&raise>.85&&!invOn&&!sprint?1:0;
       aimK+=(wantAim-aimK)*(1-Math.exp(-11*dt));if(Math.abs(wantAim-aimK)<.002)aimK=wantAim;
-      document.body.classList.toggle('aiming',aimK>.3);                    // hides the crosshair
+      if((aimK>.3)!==aimCls){aimCls=aimK>.3;document.body.classList.toggle('aiming',aimCls)}   // hides the crosshair
       const z=1+(FX.hdZoom-1)*ease(aimK),fov=2*Math.atan(Math.tan(FOV0*Math.PI/360)/z)*180/Math.PI;   // zoom in a little while aiming
       if(Math.abs(cam.fov-fov)>.005){cam.fov=fov;cam.updateProjectionMatrix()}
       const lw=(sprint&&spd>3.5?.7:0)+crouchK*.45;low+=(Math.min(1,lw)-low)*(1-Math.exp(-5*dt));
@@ -3698,7 +3774,7 @@ const HELD=(()=>{
       gcam.position.copy(cam.position);gcam.quaternion.copy(cam.quaternion);
       if(gcam.aspect!==cam.aspect){gcam.aspect=cam.aspect;gcam.updateProjectionMatrix()}
       UG.value=MAZE.on?1:0;
-      const ab=R.autoClear;R.autoClear=false;R.render(scene,gcam);R.autoClear=ab}};
+      const ab=renderer.autoClear;renderer.autoClear=false;renderer.render(scene,gcam);renderer.autoClear=ab}};
 })();
 /* ---------- the ornithopter: a flapping machine you ride, parked on the sand outside the shelter ----------
    Two pairs of long dragonfly wings on a spine over an open seat. A gearbox in front of you turns a crank
@@ -3717,12 +3793,11 @@ const ORNI=(()=>{
     riding:false,grounded:true,placed:false,agl:0,near:false};
   const IN={turn:0,fwd:0,climb:0,desc:0};
   const line=new THREE.LineBasicMaterial({color:AMB});
-  const TU=tMat.uniforms;
   // the wings' skin: a gauzy dithered membrane in the wing's own metres (most of it dark, some of it see-through)
   const memMat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,
-    uniforms:{...DU,L:TU.L,Li:TU.Li,L2:TU.L2,Li2:TU.Li2,fill:TU.fill},
+    uniforms:{...DU,...LIGHT},
     vertexShader:`varying vec3 vW,vN;varying vec2 vU;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;vU=uv;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader:glslDither+`uniform vec3 L,L2;uniform float Li,Li2,fill;varying vec3 vW,vN;varying vec2 vU;
+    fragmentShader:glslDither+glslLight+`varying vec3 vW,vN;varying vec2 vU;
     void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;
       vec2 fw=fwidth(vU);float fp=max(fw.x,fw.y);
       vec3 Rf=reflect(-V,N);float s1=max(dot(Rf,L),0.),s2=max(dot(Rf,L2),0.);
@@ -3983,12 +4058,27 @@ const ORNI=(()=>{
 })();
 /* ---------- touch: on-screen buttons (phones and tablets only; nothing here runs on a desktop) ----------
    Each button does exactly what its key does. Colours: the --tc-* variables at the top of the style.   */
-const slotPop=document.getElementById('slotPop');
-function slotMenu(b,name,save,clear){
+const slotPop=$('slotPop');
+function slotMenu(b,name,save,clear,rename){
   slotPop.innerHTML='';const r=b.getBoundingClientRect();
   const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.addEventListener('click',e=>{e.stopPropagation();slotPop.classList.remove('on');f&&f()});slotPop.append(x)};
-  mk(`save over ${name}`,save);mk(`clear ${name}`,clear);if(arguments[4])mk(`rename ${name}`,arguments[4]);mk('cancel');
+  mk(`save over ${name}`,save);mk(`clear ${name}`,clear);if(rename)mk(`rename ${name}`,rename);mk('cancel');
   slotPop.classList.add('on');slotPop.style.left=Math.max(4,Math.min(innerWidth-slotPop.offsetWidth-4,r.right-slotPop.offsetWidth))+'px';slotPop.style.top=Math.min(innerHeight-slotPop.offsetHeight-4,r.bottom+4)+'px';
+}
+// what a preset slot button does: click an empty slot saves, a full one loads (after a moment if a double-click
+// renames instead), Shift+click saves over it, right-click clears; on touch, a half-second hold does those
+function slotInput(b,name,o){   // o: empty(), save, clear, load, rename (optional)
+  let clickT=0,lpT=0,lpDone=false,byTouch=false;
+  b.addEventListener('click',e=>{
+    if(lpDone){lpDone=false;return}                                      // the end of a long press: not a tap
+    if(o.empty()||e.shiftKey){o.save();return}
+    if(!o.rename){o.load();return}
+    clearTimeout(clickT);clickT=setTimeout(o.load,230)});
+  if(o.rename)b.addEventListener('dblclick',e=>{clearTimeout(clickT);o.rename()});
+  b.addEventListener('contextmenu',e=>{e.preventDefault();if(!byTouch)o.clear()});
+  b.addEventListener('pointerdown',e=>{byTouch=e.pointerType==='touch';if(!byTouch)return;lpDone=false;clearTimeout(lpT);
+    lpT=setTimeout(()=>{lpDone=true;if(o.empty()){o.save();return}slotMenu(b,name,o.save,o.clear,o.rename)},500)});
+  for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>clearTimeout(lpT));
 }
 document.addEventListener('pointerdown',e=>{if(slotPop.classList.contains('on')&&!slotPop.contains(e.target))slotPop.classList.remove('on')},true);
 /* ---------- full-settings presets: six slots at the top of the debug menu, each holding EVERY debug setting
@@ -3996,7 +4086,7 @@ document.addEventListener('pointerdown',e=>{if(slotPop.classList.contains('on')&
    save, a filled one to load; Shift+click overwrites, right-click clears, double-click renames (touch: hold).
    Kept in this browser; Export / Import move them as text.  */
 const FULL=(()=>{
-  const KEY='amberDunes.fullPresets',N=6,row=document.getElementById('fpSlots'),box=document.getElementById('fpBox'),txt=document.getElementById('fpTxt'),msg=document.getElementById('fpMsg');
+  const KEY='amberDunes.fullPresets',N=6,row=$('fpSlots'),box=$('fpBox'),txt=$('fpTxt'),msg=$('fpMsg');
   let slots=Array(N).fill(null);
   try{const v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v))slots=Array.from({length:N},(_,i)=>v[i]||null)}catch(e){}
   const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(slots))}catch(e){toast('Could not store the presets')}};
@@ -4018,39 +4108,30 @@ const FULL=(()=>{
     const clear=()=>{if(!slots[i])return;slots[i]=null;store();paint();flash(`Slot ${i+1} cleared`)};
     const rename=()=>{if(!slots[i])return;const n=prompt(`Name for slot ${i+1}`,slots[i].name||'');if(n===null)return;slots[i].name=n.trim().slice(0,24);store();paint()};
     const load=()=>{apply(slots[i].data);flash(`Loaded “${slots[i].name||'slot '+(i+1)}”`)};
-    let clickT=0,lpT=0,lpDone=false,byTouch=false;
-    b.addEventListener('click',e=>{
-      if(lpDone){lpDone=false;return}
-      if(!slots[i]||e.shiftKey){save();return}
-      clearTimeout(clickT);clickT=setTimeout(load,230)});          // waits a moment: a double-click renames instead
-    b.addEventListener('dblclick',e=>{clearTimeout(clickT);rename()});
-    b.addEventListener('contextmenu',e=>{e.preventDefault();if(!byTouch)clear()});
-    b.addEventListener('pointerdown',e=>{byTouch=e.pointerType==='touch';if(!byTouch)return;lpDone=false;clearTimeout(lpT);
-      lpT=setTimeout(()=>{lpDone=true;if(!slots[i]){save();return}slotMenu(b,`slot ${i+1}`,save,clear,rename)},500)});
-    for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>clearTimeout(lpT));
+    slotInput(b,`slot ${i+1}`,{empty:()=>!slots[i],save,clear,load,rename});
   }
   paint();
-  const open=(m,v,canLoad)=>{msg.textContent=m;txt.value=v;box.classList.add('on');document.getElementById('fpLoad').hidden=!canLoad;document.getElementById('fpCopy').hidden=canLoad;txt.focus();txt.select()};
-  document.getElementById('fpExp').addEventListener('click',()=>{
+  const open=(m,v,canLoad)=>{msg.textContent=m;txt.value=v;box.classList.add('on');$('fpLoad').hidden=!canLoad;$('fpCopy').hidden=canLoad;txt.focus();txt.select()};
+  $('fpExp').addEventListener('click',()=>{
     const t=JSON.stringify({amberDunesPresets:1,slots});open('Your six presets as text. Copy and keep it, or send it to someone.',t,false);
     try{navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>flash('Presets copied'),()=>{})}catch(e){}});
-  document.getElementById('fpCopy').addEventListener('click',()=>{txt.select();try{navigator.clipboard.writeText(txt.value).then(()=>flash('Presets copied'),()=>document.execCommand('copy'))}catch(e){document.execCommand('copy')}});
-  document.getElementById('fpImp').addEventListener('click',()=>open('Paste exported presets here. They replace all six slots.','',true));
-  document.getElementById('fpLoad').addEventListener('click',()=>{
+  $('fpCopy').addEventListener('click',()=>{txt.select();try{navigator.clipboard.writeText(txt.value).then(()=>flash('Presets copied'),()=>document.execCommand('copy'))}catch(e){document.execCommand('copy')}});
+  $('fpImp').addEventListener('click',()=>open('Paste exported presets here. They replace all six slots.','',true));
+  $('fpLoad').addEventListener('click',()=>{
     try{const v=JSON.parse(txt.value);if(!v||!Array.isArray(v.slots))throw 0;
       slots=Array.from({length:N},(_,i)=>{const s=v.slots[i];return s&&s.data&&typeof s.data==='object'?{name:String(s.name||'').slice(0,24),at:s.at||0,data:s.data}:null});
       store();paint();box.classList.remove('on');flash('Presets imported')}
     catch(e){msg.textContent='That text is not a set of exported presets.'}});
-  document.getElementById('fpClose').addEventListener('click',()=>box.classList.remove('on'));
+  $('fpClose').addEventListener('click',()=>box.classList.remove('on'));
   txt.addEventListener('keydown',e=>e.stopPropagation());          // typing here never moves you or toggles anything
   return{get slots(){return slots},apply,snap};
 })();
 const TC=(()=>{
   if(!TOUCH)return null;
   document.body.classList.add('touch');
-  const tc=document.getElementById('tc'),rot=document.getElementById('rot');
+  const tc=$('tc'),rot=$('rot');
   document.querySelector('#insp span').textContent='3D height map · drag with your right thumb to orbit';
-  document.getElementById('how').textContent='Left thumb walks (push all the way to run), right thumb looks around. The buttons on the right do everything the keys do.';
+  $('how').textContent='Left thumb walks (push all the way to run), right thumb looks around. The buttons on the right do everything the keys do.';
   // no page zoom, scrolling, pull-to-refresh or long-press menus while playing
   for(const ev of['gesturestart','gesturechange','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
   document.addEventListener('touchmove',e=>{if(!e.target.closest('#wpan,#esc .box'))e.preventDefault()},{passive:false});
@@ -4061,8 +4142,8 @@ const TC=(()=>{
   const orient=()=>{rot.classList.toggle('on',started&&innerHeight>innerWidth);resize()};
   addEventListener('orientationchange',()=>setTimeout(orient,250));addEventListener('resize',orient);
   // fade to 40% after a few seconds without touches; any touch brings them back
-  let idleT=0;const wake=()=>{tc.classList.remove('idle');joy.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{tc.classList.add('idle');joy.classList.add('idle')},4000)};
-  document.addEventListener('pointerdown',wake,true);wake();
+  let idleT=0;const wakeTouch=()=>{tc.classList.remove('idle');joy.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{tc.classList.add('idle');joy.classList.add('idle')},4000)};
+  document.addEventListener('pointerdown',wakeTouch,true);wakeTouch();
   const esc=()=>{if(exited)return;if(wdbgOn){closeDbg();return}           // Esc: close the debug menu, or pause / resume
     if(escEl.classList.contains('on')){relock();return}
     setPaused(true);showMenu(true)};
@@ -4082,11 +4163,10 @@ const TC=(()=>{
     slow:()=>{if(!wdbgOn)return;const i=TSTEPS.indexOf(wind.timeScale)-1;wind.timeScale=TSTEPS[Math.max(0,i)]},                  // −
     fast:()=>{if(!wdbgOn)return;const i=TSTEPS.indexOf(wind.timeScale)+1;wind.timeScale=TSTEPS[Math.min(TSTEPS.length-1,i)]},   // +
     // Glider: holding one puts it down (E); otherwise picks up the one you're aiming at (E), or makes one and takes it (B, then E)
-    glider:()=>{if(paused)return;if(held||aimedCube()){toggleHold();return}const n=cubes.length;spawnCube();if(cubes.length>n){toggleHold();if(!held){held=cubes[cubes.length-1];wake2(held)}}},
+    glider:()=>{if(paused)return;if(held||aimedCube()){toggleHold();return}const n=cubes.length;spawnCube();if(cubes.length>n){toggleHold();if(!held){grabGlider(cubes[cubes.length-1],GLIDE.trim);fly.bank=0}}},
     throw:()=>{if(!paused&&held&&!inspOn)throwHeld()},                                        // left click
     ride:()=>{if(!paused&&!exited&&!ORNI.use())flash('walk up to the ornithopter to ride it')},   // E by the ornithopter
   };
-  const wake2=b=>{wake_(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=GLIDE.trim;fly.bank=0};
   const hold={jump:'Space',down:'TouchDown'};                                                // held buttons: Space, and Shift while riding
   for(const b of tc.querySelectorAll('button')){const a=b.dataset.a;
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
@@ -4109,12 +4189,11 @@ const TC=(()=>{
     document.body.classList.toggle('dbg',wdbgOn);document.body.classList.toggle('holding',HELD.equipped);document.body.classList.toggle('riding',ORNI.riding);tc.classList.toggle('hide',!started||exited);rot.classList.toggle('on',started&&innerHeight>innerWidth)},150);
   return{btn,tap};
 })();
-const wake_=b=>wake(b);
 
 /* ---------- for other scripts and the console: window.amberDunes ---------- */
 window.amberDunes={heightmap,get player(){return{x:st.x,z:st.z,yaw:st.yaw,feet,onGround,flying:fly.on,holding:!!held}},
-  debug:{ORNI,HELD,MAZE,DOME,TORCH,ROCKS,RKU,TC,ITEMS,INV,BOX,TL,PROPS,MUSIC,FULL,cam,get invOn(){return invOn},get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P,AG,life,NDR},setInsp(v){setInsp(v)},
-    grab(){if(held)return true;spawnCube(2);const b=cubes[cubes.length-1];if(!b)return false;held=b;wake(b);b.im=b.ii=0;fly.psi=st.yaw;fly.aoa=fly.theta=GLIDE.trim;return true}}};
+  debug:{ORNI,HELD,MAZE,DOME,TORCH,ROCKS,RKU,TC,ITEMS,INV,BOX,TL,PROPS,MUSIC,FULL,cam,get invOn(){return invOn},get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P:grainP,AG,life,NDR},setInsp(v){setInsp(v)},
+    grab(){if(held)return true;spawnCube(2);const b=cubes[cubes.length-1];if(!b)return false;grabGlider(b,GLIDE.trim);return true}}};
 
 /* ---------- save game: position, facing, time, weather, every debug setting, and the dune shapes ---------- */
 const SAVE_KEY='amberDunes.save',DBG={WIND,ctl,GLIDE,DUNE,PART,VOL};
@@ -4145,8 +4224,7 @@ function applySave(sv){
   const sd=sv.sand;
   if(sd&&sd.N===SAND.N&&sd.res===SAND.res&&Number.isFinite(SAND.ox)){
     const q=new Int16Array(fromB64(sd.b64)),N=SAND.N,di=Math.round((SAND.ox-sd.ox)/SAND.res),dj=Math.round((SAND.oz-sd.oz)/SAND.res);
-    SAND.d.fill(0);
-    for(let j=0;j<N;j++){const sj=j+dj;if(sj<0||sj>=N)continue;for(let i=0;i<N;i++){const si=i+di;if(si>=0&&si<N)SAND.d[j*N+i]=q[sj*N+si]/100}}
+    shiftGrid(SAND.d,q,N,di,dj,100);                    // stored in centimetres
     MAZE.clearSand();                                   // nothing ever sits on the hatch or its apron
     sandTex.needsUpdate=true;heightmap.invalidate();
   }
@@ -4167,7 +4245,7 @@ function start(d){
   resize();requestAnimationFrame(loop);
 }
 
-function resize(){const w=innerWidth,h=innerHeight,r=R.getPixelRatio(),P=FX.px;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+function resize(){const w=innerWidth,h=innerHeight,r=renderer.getPixelRatio(),P=FX.px;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
   const lw=Math.ceil(w/P),lh=Math.ceil(h/P);rt.setSize(lw,lh);LH=lh;                 // the low internal resolution
   pMat.uniforms.px.value.set(1/lw,1/lh);pMat.uniforms.rs.value.set(lw,lh);pMat.uniforms.pd.value=P*r;
   const rpp=FOV*Math.PI/180/lh;tMat.uniforms.dN.value=Math.round(2*Math.PI/(rpp*6));tMat.uniforms.dpr.value=1;tMat.uniforms.lpx.value=P*r;
@@ -4179,16 +4257,16 @@ document.addEventListener('contextmenu',e=>{if(started&&e.target===cv)e.preventD
 // the world, or underground the stairwell and maze alone (no sky, sun, moons, weather or sand); near the top of the stairs
 // the world is drawn first, so the doorway shows outside
 function drawWorld(){
-  R.setRenderTarget(rt);
-  if(!MAZE.on)R.render(scene,cam);
+  renderer.setRenderTarget(rt);
+  if(!MAZE.on)renderer.render(scene,cam);
   else{MAZE.postIn();
-    if(MAZE.lookOut()){R.render(scene,cam);R.clearDepth();R.autoClear=false;R.render(MAZE.ug,cam);R.autoClear=true}
-    else R.render(MAZE.ug,cam)}
+    if(MAZE.lookOut()){renderer.render(scene,cam);renderer.clearDepth();renderer.autoClear=false;renderer.render(MAZE.ug,cam);renderer.autoClear=true}
+    else renderer.render(MAZE.ug,cam)}
   if(HELD.show)HELD.draw();                              // the hand and gun, on top of everything
-  R.setRenderTarget(null);R.render(post,ocam);
+  renderer.setRenderTarget(null);renderer.render(post,ocam);
   if(MAZE.on)MAZE.postOut()}
 let last=performance.now(),lastStep=0,t=0,fN=0,fT=0;
-const fpsEl=document.getElementById('fps');
+const fpsEl=$('fps');
 const reduce=reduceMotion;
 function loop(now){
   if(paused){                                          // menu open: the world stands still, but settings still show
