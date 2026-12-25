@@ -12,3 +12,7 @@ node_modules/
 Thumbs.db
 secrets*
 credentials*
+
+# your own music files (not published), except the short web copy of the speakers' song
+**/music/*
+!/desert-sands-dither-test/music/song-web.mp3
