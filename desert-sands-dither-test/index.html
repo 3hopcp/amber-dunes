@@ -174,7 +174,7 @@ const FX={
   cOn:true,cCover:1,cDen:.6,cSpeed:1,shOn:true,shDen:.5,shInt:1,shScat:.7,   // Clouds & light shafts (cCover: × the weather's cloud cover)
   quality:'medium',
   // Sand layers: main (stripes, crest outlines, grain and pits) · fine sand · coarse sand
-  slOn:true,lmOn:true,lmBl:1,lmSc:1,lmDp:1,lmBr:1,lmCl:1,
+  slOn:true,lmOn:true,lsOn:false,olOn:true,lmBl:1,lmSc:1,lmDp:1,lmBr:1,lmCl:1,
   lfOn:false,lfBl:1,lfSc:1,lfDp:1,lfBr:1,lfCl:1,
   lcOn:false,lcBl:1,lcSc:1,lcDp:1,lcBr:1,lcCl:1,
   lRel:1,lHi:.6,lQ:'medium',lView:'0',
@@ -300,7 +300,7 @@ float torchL(vec3 w,vec3 n){vec3 d0=tP0-w,d1=tP1-w;float r0=length(d0),r1=length
   return tK.x*clamp(dot(n,d0/r0)*.7+.3,0.,1.)/(1.+r0*r0*.45)+tK.y*clamp(dot(n,d1/r1)*.7+.3,0.,1.)/(1.+r1*r1*.45);}`;
 const tMat=new THREE.ShaderMaterial({
   extensions:{derivatives:true},
-  uniforms:{...DU,...CU,...TL,lmOn:{value:1},lmBl:{value:1},lmSc:{value:1},lmDp:{value:1},lmBr:{value:1},lmCl:{value:1},lfOn:{value:0},lfBl:{value:1},lfSc:{value:1},lfDp:{value:1},lfBr:{value:1},lfCl:{value:1},lcOn:{value:0},lcBl:{value:1},lcSc:{value:1},lcDp:{value:1},lcBr:{value:1},lcCl:{value:1},lRel:{value:1},lHi:{value:1},lQ:{value:1},lView:{value:0},cTerr:{value:1},soft:{value:1},dustV:{value:.15},dustK:{value:0},dustVis:{value:2500},Li:{value:1},L2:{value:new THREE.Vector3(0,1,0)},Li2:{value:0},fill:{value:.5},shQ:{value:22},shD:{value:300},bump:{value:1},rough:{value:.75},hi:{value:.25},pits:{value:.45},pitD:{value:1},sOn:{value:1},lOn:{value:1},hOn:{value:1},haze:{value:900},hazeV:{value:.05},lpx:{value:3},
+  uniforms:{...DU,...CU,...TL,lmOn:{value:1},lsOn:{value:0},lmBl:{value:1},lmSc:{value:1},lmDp:{value:1},lmBr:{value:1},lmCl:{value:1},lfOn:{value:0},lfBl:{value:1},lfSc:{value:1},lfDp:{value:1},lfBr:{value:1},lfCl:{value:1},lcOn:{value:0},lcBl:{value:1},lcSc:{value:1},lcDp:{value:1},lcBr:{value:1},lcCl:{value:1},lRel:{value:1},lHi:{value:1},lQ:{value:1},lView:{value:0},cTerr:{value:1},soft:{value:1},dustV:{value:.15},dustK:{value:0},dustVis:{value:2500},Li:{value:1},L2:{value:new THREE.Vector3(0,1,0)},Li2:{value:0},fill:{value:.5},shQ:{value:22},shD:{value:300},bump:{value:1},rough:{value:.75},hi:{value:.25},pits:{value:.45},pitD:{value:1},sOn:{value:1},lOn:{value:1},hOn:{value:1},haze:{value:900},hazeV:{value:.05},lpx:{value:3},
     col:{value:AMB},L:{value:burstDir.clone()},t:{value:0},dN:{value:600},dpr:{value:1},uPyr:{value:new THREE.Vector4(PX,PZ,flatY,ROT)},uFl:{value:new THREE.Vector2(FL_IN,FL_OUT)},uD:{value:sandTex},uDg:{value:new THREE.Vector4(0,0,0,6)}},
   vertexShader:glslH+`
   varying vec3 vW;varying vec3 vN;
@@ -314,7 +314,7 @@ const tMat=new THREE.ShaderMaterial({
   }`,
   fragmentShader:noise+glslH+glslDither+glslCloud+glslTorch+`
   uniform vec3 col;uniform vec3 L;uniform float t;uniform float dN,dpr;
-  uniform float lmOn,lmBl,lmSc,lmDp,lmBr,lmCl,lfOn,lfBl,lfSc,lfDp,lfBr,lfCl,lcOn,lcBl,lcSc,lcDp,lcBr,lcCl,lRel,lHi,lQ,lView;
+  uniform float lmOn,lsOn,lmBl,lmSc,lmDp,lmBr,lmCl,lfOn,lfBl,lfSc,lfDp,lfBr,lfCl,lcOn,lcBl,lcSc,lcDp,lcBr,lcCl,lRel,lHi,lQ,lView;
   uniform float cTerr,soft,dustV,dustK,dustVis,Li,Li2,fill,shQ,shD,bump,rough,hi,pits,pitD,sOn,lOn,hOn,haze,hazeV,lpx;uniform vec3 L2;
   varying vec3 vW;varying vec3 vN;
   float hash(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
@@ -461,7 +461,7 @@ const tMat=new THREE.ShaderMaterial({
     float c=lines(x,n0,tt,hw,fx,along,fa,lit,br);
     float cc=contours(length(vW-cameraPosition));   // computed always: it uses fwidth
     c=mix(c,cc,smoothstep(0.,.7,br));             // near and middle (br=0) are untouched
-    c*=lmOn*lmBl*lmBr;                            // main layer: off, blend, brightness
+    c*=lmOn*lsOn*lmBl*lmBr;                       // stripes: main layer off, stripes off, blend, brightness
     float fpx=max(fwp.x,fwp.y);                   // metres of ground per pixel
     // sand: grain + pits of two sizes, faded out before they would alias
     float detail=sOn*(1.-smoothstep(.03,.075,fpx));
@@ -1097,7 +1097,8 @@ function updateSky(dt,tm){
    for(const k of ['lmBl','lmSc','lmDp','lmBr','lmCl'])U[k].value=on?FX[k]:1;U.lmOn.value=on?+FX.lmOn:1;
    for(const k of ['lfBl','lfSc','lfDp','lfBr','lfCl','lcBl','lcSc','lcDp','lcBr','lcCl','lRel','lHi'])U[k].value=FX[k];
    U.lfOn.value=on&&FX.lfOn?1:0;U.lcOn.value=on&&FX.lcOn?1:0;U.lQ.value=Q[FX.lQ];U.lView.value=on?+FX.lView:0;
-   pMat.uniforms.olOn.value=U.lmOn.value*Math.min(1,U.lmBl.value*U.lmBr.value)}
+   U.lsOn.value=+FX.lsOn;             // stripes and outlines have their own boxes, whether or not the section is on
+   pMat.uniforms.olOn.value=+FX.olOn*U.lmOn.value*Math.min(1,U.lmBl.value*U.lmBr.value)}
   U.sOn.value=+FX.sOn;U.lOn.value=+FX.lOn;U.hOn.value=+FX.hOn;U.haze.value=FX.haze;
   DU.dPat.value=FX.pattern;DU.dInt.value=FX.dither;DU.dDis.value=FX.dissolve;DU.dOn.value=+FX.dOn;
   // sky gradient: night is near-black with a faint horizon; day a dim glow; dawn and dusk warmest toward the sun
@@ -2387,7 +2388,7 @@ const FXS=[
   {id:'clouds',title:'Clouds & Light Shafts',tog:'cOn',rows:[['cCover','coverage',0,2,.05,xf],['cDen','density',0,1,.05,pct],['cSpeed','speed',0,4,.05,xf],
     ['shOn','light shafts','bool'],['shDen','shaft density',0,1,.05,pct],['shInt','shaft intensity',0,2,.05,xf],['shScat','scattering',0,1,.05,pct]]},
   {id:'layers',title:'Sand Layers',tog:'slOn',rows:[
-    ['lmOn','main: stripes and outlines','bool'],['lmBl','main · blend',0,1,.05,pct],['lmSc','main · scale',.5,2,.05,xf],['lmDp','main · relief depth',0,3,.05,xf],['lmBr','main · brightness',0,1.5,.05,xf],['lmCl','main · cluster size',.5,2,.05,xf],
+    ['lmOn','main layer','bool'],['lsOn','zebra stripes','bool'],['olOn','crest outlines','bool'],['lmBl','main · blend',0,1,.05,pct],['lmSc','main · scale',.5,2,.05,xf],['lmDp','main · relief depth',0,3,.05,xf],['lmBr','main · brightness',0,1.5,.05,xf],['lmCl','main · cluster size',.5,2,.05,xf],
     ['lfOn','fine sand','bool'],['lfBl','fine · blend',0,1,.05,pct],['lfSc','fine · scale',.5,2,.05,xf],['lfDp','fine · relief depth',0,3,.05,xf],['lfBr','fine · brightness',0,1.5,.05,xf],['lfCl','fine · cluster size',.5,1.6,.05,xf],
     ['lcOn','coarse sand','bool'],['lcBl','coarse · blend',0,1,.05,pct],['lcSc','coarse · scale',.5,2,.05,xf],['lcDp','coarse · relief depth',0,3,.05,xf],['lcBr','coarse · brightness',0,1.5,.05,xf],['lcCl','coarse · cluster size',.5,1.6,.05,xf],
     ['lRel','overall relief',0,3,.05,xf],['lHi','highlights',0,2,.05,xf],
@@ -2530,7 +2531,8 @@ function applySave(sv){
   if(!sv||sv.v!==1)return false;
   Object.assign(st,sv.player);vy=0;onGround=true;
   for(const[k,o]of Object.entries(sv.dbg||{}))if(DBG[k])Object.assign(DBG[k],o);
-  const px=FX.px;Object.assign(FX,sv.FX);if(FX.px!==px)resize();
+  const px=FX.px;Object.assign(FX,{lsOn:true},sv.FX);                  // saves from before the stripes box had stripes on
+  if(FX.px!==px)resize();
   Object.assign(weather,sv.weather);skyDays=sv.days||0;
   if(sv.wind){wind.heading=sv.wind.heading;wind.time=sv.wind.time}
   if(sv.cloud)CU.cOff.value.set(sv.cloud[0],sv.cloud[1]);
