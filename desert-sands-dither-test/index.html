@@ -299,7 +299,7 @@ body.touch #fpRow button{min-height:32px}
   <button data-a="slow" class="dbgOnly"><b>−</b>Time</button><button data-a="fast" class="dbgOnly"><b>+</b>Time</button>
   <button data-a="item" data-t class="heldOnly one"><b>✋</b>Hand</button><button data-a="aim" data-t class="heldOnly one"><b>◎</b>Aim</button><button data-a="fire" class="heldOnly"><b>✸</b>Fire</button>
   <button data-a="menu"><b>☰</b>Menu</button><button data-a="dbg" data-t><b>⚙</b>Debug</button><button data-a="xh" data-t><b>+</b>Cross</button><button data-a="mute" data-t><b>♪</b>Mute</button>
-  <button data-a="sand" data-t><b>≋</b>Sand</button><button data-a="map" data-t><b>▦</b>Map</button><button data-a="map3" data-t><b>◭</b>3D</button><button data-a="inv" data-t><b>▣</b>Bag</button>
+  <button data-a="sand" data-t><b>≋</b>Sand</button><button data-a="map" data-t><b>▦</b>Map</button><button data-a="map3" data-t><b>◭</b>3D</button><button data-a="inv" data-t><b>▣</b>Bag</button><button data-a="view" data-t><b>♟</b>View</button>
   <button data-a="glider" data-t><b>◇</b>Glider</button><button data-a="throw"><b>↗</b>Throw</button><button data-a="torch" data-t><b>☼</b>Torch</button><button data-a="jump" data-h class="jump"><b>⤒</b>Jump</button><button data-a="ride" data-t><b>✥</b>Ride</button><button data-a="down" data-h class="rideOnly"><b>⤓</b>Down</button>
 </div></div>
 <div id="rot">Turn your phone sideways<br>for the best view</div>
@@ -312,7 +312,7 @@ body.touch #fpRow button{min-height:32px}
 </div></div>
 <div id="exitScr" role="button" tabindex="0"><p>Click to play</p></div>
 <div id="toast" role="status"></div>
-<div id="hud"><span id="tkeys">Left thumb: walk (push all the way to run) · right thumb: look · tap an item to pick it up · buttons bottom right</span><span id="keys">WASD move · Shift run · Space jump · Z crouch on/off · hold Ctrl or middle mouse crouch · M sound · G blowing sand · V debug menu (moving dunes too) · K height map · hold TAB 3D map · E pick up / drop glider · E by the ornithopter: climb in / out · riding: Space climb, Shift come down, W/S forward / back, A/D turn · click throw · click pick up item or open the job box · Q inventory · F torch light · H lower / raise the held item · click fire the peacemaker · hold right mouse aim · B glider · N clear gliders · Esc release mouse · [ hide this text · ] crosshair</span></div>
+<div id="hud"><span id="tkeys">Left thumb: walk (push all the way to run) · right thumb: look · tap an item to pick it up · buttons bottom right</span><span id="keys">WASD move · Shift run · Space jump · Z crouch on/off · hold Ctrl or middle mouse crouch · M sound · G blowing sand · V debug menu (moving dunes too) · K height map · hold TAB 3D map · E pick up / drop glider · E by the ornithopter: climb in / out · riding: Space climb, Shift come down, W/S forward / back, A/D turn · click throw · click pick up item or open the job box · Q inventory · F torch light · H lower / raise the held item · C see yourself (third person) · click fire the peacemaker · hold right mouse aim · B glider · N clear gliders · Esc release mouse · [ hide this text · ] crosshair</span></div>
 <div id="intro">
   <div>
     <h1>Amber dunes</h1>
@@ -358,6 +358,7 @@ const FX={
   xOn:true,xSize:15,xShape:'cross',xCol:'#22e4f0',xThick:1,   // Crosshair (] toggles it too)
   fuOn:true,fuK:2.25,fuR:16,fuCol:'#22e4f0',   // Fusion torch: light on/off, brightness, range (m), colour
   hdOn:true,hdX:.17,hdY:-.15,hdZ:.62,hdS:1,hdSway:1,hdBob:1,hdZoom:1.25,hdAimSpd:.5,hdRecoil:1,hdRate:2,hdFlash:1,hdVol:.8,   // Held item: on/off, position (right, height, distance), size, sway, bob
+  avOn:true,av3:false,avDist:4.5,avSide:.5,avCloth:1,   // Avatar: your body, third person (C), camera distance and sideways offset (m), wind on the cloak and scarf
   mzSeed:7,mzSize:9,mzCw:3,mzWh:3.2,mzFull:false,   // Maze: seed, size (cells a side), corridor width (m), wall height (m), fullbright (testing)
   // Rocks: cliffs/pillars/ledges/outcrops, boulders and rocks, pebbles
   rkOn:true,rkCliffOn:true,rkCliff:1,rkH:1,rkW:1,rkLayer:1,rkRockOn:true,rkBoulder:1,rkRock:1,rkPebOn:true,rkPebble:1,rkBury:.35,rkRand:.6};
@@ -2284,8 +2285,8 @@ function poseHeld(dt,t,eyeY){
 }
 function aimedCube(){
   if(MAZE.on)return null;
-  const cp=Math.cos(st.pitch),dx=-Math.sin(st.yaw)*cp,dy=Math.sin(st.pitch),dz=-Math.cos(st.yaw)*cp,o=cam.position;
-  let best=null,bd=CUBE.reach;
+  const cp=Math.cos(st.pitch),dx=-Math.sin(st.yaw)*cp,dy=Math.sin(st.pitch),dz=-Math.cos(st.yaw)*cp,o=AVATAR.third?AVATAR.eye:cam.position;   // third person: from where you are looking
+  let best=null,bd=CUBE.reach+AVATAR.dist;
   for(const b of cubes){
     if(b===held)continue;
     const e=_M.makeRotationFromQuaternion(b.q).elements;let t0=-Infinity,t1=Infinity;
@@ -2376,6 +2377,7 @@ addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'||(e.ctrlKey&&s
   if(e.code==='KeyZ'&&started&&!paused)zCrouch=!zCrouch;
   if(e.code==='KeyQ'&&started&&!paused&&!exited)toggleInv();
   if(e.code==='KeyF'&&started&&!paused&&!exited)ITEMS.toggleTorch();
+  if(e.code==='KeyC'&&!e.ctrlKey&&!e.metaKey&&started&&!paused&&!exited)AVATAR.toggle();
   if(e.code==='KeyH'&&started&&!paused&&!exited&&!invOn)HELD.toggle();
   if(e.code==='KeyE'&&!(started&&!paused&&!exited&&ORNI.use()))toggleHold();if(e.code==='KeyB')spawnCube();if(e.code==='KeyN')clearCubes();if(e.code==='KeyK')toggleMap();
   if(e.code==='KeyV'){if(wdbgOn)closeDbg();else openDbg(paused&&!exited?'pause':'game')}
@@ -2973,6 +2975,8 @@ const FXS=[
     ['hdS','size',.5,2,.05,xf],['hdSway','sway',0,3,.05,xf],['hdBob','bob',0,3,.05,xf],
     ['hdZoom','aiming zoom',1,2,.05,xf],['hdAimSpd','aiming walk speed',.1,1,.05,pct],['hdRecoil','recoil strength',0,3,.05,xf],
     ['hdRate','fire rate',.5,6,.1,v=>v.toFixed(1)+' shots / s'],['hdFlash','muzzle flash brightness',0,2,.05,xf],['hdVol','gunshot volume',0,1,.05,pct]]},
+  {id:'avatar',title:'Avatar',tog:'avOn',rows:[['av3','third person (C)','bool'],['avDist','camera distance',2,10,.25,v=>v.toFixed(2)+' m'],
+    ['avSide','camera to the side',-1.5,1.5,.05,v=>v.toFixed(2)+' m'],['avCloth','wind on the cloak',0,3,.05,xf]]},
   {id:'xhair',title:'Crosshair',tog:'xOn',rows:[['xSize','size',5,61,1,v=>v+' px'],
     ['xShape','shape',[['cross','cross'],['gap','cross with gap'],['dot','dot'],['circle','circle'],['circdot','circle and dot'],['x','diagonal cross'],['chev','chevron'],['bracket','corners']]],
     ['xCol','colour','color',[['#22e4f0','jet-fuel blue-green'],['#ff2d95','hot pink'],['#5dff8a','green'],['#ffffff','white']]],['xThick','thickness',1,8,1,v=>v+' px']]},
@@ -3411,6 +3415,8 @@ const MAZE=(()=>{
   return{get on(){return on},ug,y0,y1,O,toST,P,block,ground,ceil,collide,get info(){return info},hatch,
     get depth(){return on?Math.max(0,y0-feet):0},
     get quiet(){return on?Math.max(0,1-Math.max(0,y0-feet)/3):1},          // the world's sounds fade out over the first 3 m down
+    // room for the third-person camera at a point down here?
+    open(x,y,z){const[s,t]=toST(x,z);return s>.3&&clear(s,t)&&(s<SB?y>gS(s)+.25&&y<cS(s)-.15:y>y1+.2&&y<y1+(hOf[cell(s,t)]||0)-.15)},
     // the door, from the stairs: worth drawing the world behind it?
     lookOut(){const[s]=toST(st.x,st.z);return on&&s<14},
     update(){
@@ -3556,10 +3562,10 @@ const ITEMS=(()=>{
   // what is under a screen point (0,0 = the crosshair), within reach
   const meshes=[],addMesh=o=>{if(o.isMesh)meshes.push(o)};
   const PICK_UP='Pick up'+(TOUCH?' · tap it':' · click'),PICK_OPEN='Open'+(TOUCH?' · tap it':' · click');let pickOn=false;
-  function at(nx,ny){if(!list.length)return null;v2.set(nx,ny);ray.setFromCamera(v2,cam);ray.far=REACH+.6;
+  function at(nx,ny){if(!list.length)return null;v2.set(nx,ny);AVATAR.viewIn();ray.setFromCamera(v2,cam);AVATAR.viewOut();const cd=AVATAR.dist;ray.far=REACH+.6+cd;   // cd: third person looks from further back
     meshes.length=0;for(const it of list)it.g.traverse(addMesh);   // one reused list, not a new one every frame
     const h=ray.intersectObjects(meshes,false)[0];
-    return h&&h.distance<=REACH+.4&&Math.hypot(h.point.x-st.x,h.point.z-st.z)<=REACH?h.object.userData.item:null}
+    return h&&h.distance<=REACH+.4+cd&&Math.hypot(h.point.x-st.x,h.point.z-st.z)<=REACH?h.object.userData.item:null}
   function take(it){
     const K=ITEM_KINDS[it.kind];
     if(K.fixed){openBox();return true}                                 // the job box: opens its panel
@@ -3730,7 +3736,7 @@ const HELD=(()=>{
   const revolver=()=>INV.slots.find(s=>s&&s.k==='revolver')||null;
   const eq=()=>{const r=revolver();return !!(r&&r.eq)};
   return{scene,cam:gcam,get up(){return up},get equipped(){return eq()},get raise(){return raise},get low(){return low},get firing(){return fire>=0},
-    get aimK(){return aimK},get aiming(){return aimK>.3},
+    get aimK(){return aimK},get aiming(){return aimK>.3},get flash(){return muz.visible},
     get show(){return FX.hdOn&&raise>.004},
     toggle(){if(!eq())return false;up=!up;if(!up){aimHold=aimTog=false}return true},
     raiseNow(){up=true},
@@ -4056,6 +4062,229 @@ const ORNI=(()=>{
       Object.assign(O,{x:o.x,z:o.z,psi:o.psi||0,vx:0,vy:0,vz:0,yr:0,placed:true,riding:!!o.r});O.y=groundAt(O.x,O.z);settle();
       if(O.riding){st.x=O.x;st.z=O.z;feet=O.y}}};
 })();
+/* ---------- you: a hooded desert walker ----------
+   Low-poly black shapes with thin amber edges, like everything else. In first person you see your own body when you look
+   down; C (or FX.av3) pulls the camera back behind you. The cloak and the scarf are small cloths that read the shared
+   wind, so they hang still inside the shelter and stream out in a gust; you also lean into a strong wind.
+   The game itself always runs from the first-person eye (cam); only while drawing, and while finding what the crosshair
+   is on, does viewIn()/viewOut() move cam to the third-person spot and back.  */
+const AVATAR=(()=>{
+  const UG={value:0},UP=new THREE.Vector3(0,1,0);                         // UG: 1 underground, where only the fusion torch lights you
+  const frag=q=>glslDither+glslTorch+glslLight+glslSurf+`uniform float ug;varying vec3 vW,vN,vL,vK;varying vec2 vU;
+    void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
+      ${q}                                                               // the pattern sticks to you, so it does not swim as you move
+      vec2 fw=fwidth(q);float fp=max(fw.x,fw.y);
+      float tq0=.6*torchL(vW,N),fq=fuK>.001?.35*fuL(vW,N):0.,v=clamp((1.-ug)*.4*skyLit(N)+tq0+fq,0.,1.);
+      gl_FragColor=surfTint(v,tq0,fq,q,fp);}`;
+  const surf=q=>new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,
+    uniforms:{...DU,...TL,...LIGHT,ug:UG},
+    vertexShader:`varying vec3 vW,vN,vL,vK;varying vec2 vU;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;vL=position;vK=normal;vU=uv;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader:frag(q)});
+  const mat=surf('vec3 a=abs(vK);vec2 q=a.x>a.y&&a.x>a.z?vL.zy:a.y>a.z?vL.xz:vL.xy;'),clothMat=surf('vec2 q=vU;');
+  const lineMat=new THREE.ShaderMaterial({uniforms:{...DU,...TL,ug:UG},
+    vertexShader:`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader:glslDither+glslFuse+`uniform float ug;varying vec3 vW;       // amber edges; underground only where the torch reaches
+    void main(){float v=ug>.5?clamp(fuK*fuA(vW)*1.6,0.,1.):1.;float o=v>.99?1.:ditherTone(v,thrAt(mod(gl_FragCoord.xy,512.)));gl_FragColor=vec4(o,o,o,1.);}`});
+
+  // ---- the body (local: forward is -z, up is y, 0 is the sand under you; about 2.1 m tall, your eye is at 2 m)
+  const HIP=.98,THIGH=.5,SHIN=.5,ARM=.33;
+  const grp=(parent,x=0,y=0,z=0)=>{const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g};
+  const part=(parent,geo,x=0,y=0,z=0,rx=0)=>{if(rx)geo.rotateX(rx);geo.translate(x,y,z);
+    const m=new THREE.Mesh(geo,mat);parent.add(m,new THREE.LineSegments(new THREE.EdgesGeometry(geo,24),lineMat));return m};
+  const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+  const tube=(r0,r1,h,n,sz)=>{const g=new THREE.CylinderGeometry(r0,r1,h,n);g.rotateY(Math.PI/n);g.scale(1,1,sz);return g};   // tapered, flattened front to back
+  const root=new THREE.Group();root.rotation.order='YXZ';root.visible=false;scene.add(root);
+  const tilt=grp(root,0,1.6),body=grp(tilt,0,-1.6);tilt.rotation.order='ZXY';   // leaning and hanging turn about the shoulders
+  const hips=grp(body,0,HIP),torso=grp(hips);
+  part(torso,tube(.25,.2,.5,6,.68),0,.42);                                 // chest
+  part(torso,tube(.2,.29,.34,6,.72),0,0);                                  // the tunic's skirt
+  part(torso,tube(.212,.212,.05,6,.72),0,.17);                             // belt
+  part(torso,box(.09,.1,.05),.13,.13,-.14);                                // a pouch on it
+  const head=grp(torso,0,.76);
+  part(head,tube(.13,.26,.16,6,.8),0,-.06);                                // the wrap round your neck
+  {const h=new THREE.IcosahedronGeometry(.2,0);h.scale(.86,1.05,1);part(head,h,0,.17,0);     // the hood, drawn to a point behind
+   const c=new THREE.ConeGeometry(.15,.3,5);part(head,c,0,.28,.14,.95);
+   part(head,box(.2,.055,.05),0,.17,-.18);                                 // goggles: a dark bar with an amber slit
+   const s=new THREE.BufferGeometry();s.setAttribute('position',new THREE.Float32BufferAttribute([-.075,.17,-.208,.075,.17,-.208],3));head.add(new THREE.LineSegments(s,lineMat))}
+  const legs=[-1,1].map(sx=>{const th=grp(hips,sx*.11,0,0),sh=grp(th,0,-THIGH),ft=grp(sh,0,-SHIN+.04);
+    part(th,tube(.1,.08,THIGH,5,1),0,-THIGH/2);part(sh,tube(.075,.06,SHIN-.06,5,1),0,-SHIN/2+.03);part(ft,box(.12,.1,.28),0,0,-.05);
+    return{sx,th,sh,ft}});
+  const arms=[-1,1].map(sx=>{const up=grp(torso,sx*.27,.6),lo=grp(up,0,-ARM);up.rotation.order='ZXY';
+    part(up,tube(.085,.065,ARM,5,1),0,-ARM/2);part(lo,tube(.065,.055,ARM-.06,5,1),0,-ARM/2+.03);part(lo,box(.075,.11,.09),0,-ARM,0);
+    return{sx,up,lo}});
+  const gun=grp(arms[1].lo,0,-ARM-.02,-.02);                               // the peacemaker in your hand (points down the forearm)
+  part(gun,box(.04,.26,.045),0,-.12,-.035);part(gun,box(.035,.05,.12),0,0,.02);
+  const flash3=part(gun,new THREE.OctahedronGeometry(.09),0,-.33,-.035);
+  // two struts from your hands to the glider, so it does not float over you
+  const strutP=new Float32Array(12),strutG=new THREE.BufferGeometry();strutG.setAttribute('position',new THREE.BufferAttribute(strutP,3));
+  const struts=new THREE.LineSegments(strutG,lineMat);struts.frustumCulled=false;scene.add(struts);
+
+  // ---- cloth: a grid of points (Verlet), its top row pinned to you. pin(i) and the rest shape are in the torso's metres
+  function cloth(nx,ny,rest,catchK,rib){
+    const n=nx*ny,p=new Float64Array(n*3),o=new Float64Array(n*3),R=[],links=[],pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),idx=[],edge=[];
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)R.push(new THREE.Vector3(...rest(i/(nx-1),j/(ny-1))));
+    const link=(a,b,k)=>links.push([a,b,R[a].distanceTo(R[b]),k]);
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*nx+i;
+      uv[a*2]=i?uv[a*2-2]+R[a].distanceTo(R[a-1]):0;uv[a*2+1]=j?uv[(a-nx)*2+1]+R[a].distanceTo(R[a-nx]):0;
+      if(i<nx-1)link(a,a+1,1);if(j<ny-1)link(a,a+nx,1);
+      if(i<nx-1&&j<ny-1){link(a,a+nx+1,.4);link(a+1,a+nx,.4);idx.push(a,a+nx,a+1,a+1,a+nx,a+nx+1)}
+      if(j<ny-2)link(a,a+2*nx,.12);
+      if(i<nx-1&&j===ny-1)edge.push(a,a+1);
+      if(j<ny-1&&(i===0||i===nx-1||(rib&&i%rib===0)))edge.push(a,a+nx)}
+    const g=new THREE.BufferGeometry(),A=(k,a,s)=>g.setAttribute(k,new THREE.BufferAttribute(a,s));A('position',pos,3);A('normal',nor,3);A('uv',uv,2);g.setIndex(idx);
+    const lg=new THREE.BufferGeometry();lg.setAttribute('position',g.attributes.position);lg.setIndex(edge);
+    const obj=new THREE.Group();obj.add(new THREE.Mesh(g,clothMat),new THREE.LineSegments(lg,lineMat));for(const m of obj.children)m.frustumCulled=false;scene.add(obj);
+    const v=new THREE.Vector3();let fresh=true;
+    return{obj,reset(){fresh=true},
+      // w: the wind here (m/s) · cap: your body as a segment a-b with radius r · floor(x,z): the ground
+      step(h,m,w,t,cap,floor){
+        for(let k=0;k<(fresh?n:nx);k++){v.copy(R[k]).applyMatrix4(m);
+          if(!fresh&&k===0&&Math.hypot(v.x-p[0],v.y-p[1],v.z-p[2])>2){fresh=true;k=-1;continue}   // you were moved (a load, the ornithopter): start again
+          p[k*3]=v.x;p[k*3+1]=v.y;p[k*3+2]=v.z;if(fresh){o[k*3]=v.x;o[k*3+1]=v.y;o[k*3+2]=v.z}}
+        fresh=false;
+        const sp=Math.hypot(w.x,w.z),damp=Math.exp(-.6*h),K=Math.min(.9,catchK*h);
+        for(let k=nx;k<n;k++){const a=k*3,j=(k/nx|0)/(ny-1),i=k%nx;
+          const f=reduce?0:sp*.45*j,q=t*(5+sp*.5)-j*5+i*.8;                                       // ripples that run down the cloth, bigger in more wind
+          const wx=w.x-w.z/Math.max(sp,1)*f*Math.sin(q),wy=w.y+f*.6*Math.sin(q*1.3+1),wz=w.z+w.x/Math.max(sp,1)*f*Math.sin(q);
+          let vx=(p[a]-o[a])/h*damp,vy=(p[a+1]-o[a+1])/h*damp-9.8*h,vz=(p[a+2]-o[a+2])/h*damp;
+          vx+=(wx-vx)*K;vy+=(wy-vy)*K;vz+=(wz-vz)*K;
+          o[a]=p[a];o[a+1]=p[a+1];o[a+2]=p[a+2];p[a]+=vx*h;p[a+1]+=vy*h;p[a+2]+=vz*h}
+        const ax=cap.b.x-cap.a.x,ay=cap.b.y-cap.a.y,az=cap.b.z-cap.a.z,al=ax*ax+ay*ay+az*az;
+        for(let it=0;it<5;it++){
+          for(const[a,b,len,k]of links){const A=a*3,B=b*3,dx=p[B]-p[A],dy=p[B+1]-p[A+1],dz=p[B+2]-p[A+2],d=Math.hypot(dx,dy,dz)||1e-6,wa=a<nx?0:1,wb=b<nx?0:1,s=wa+wb;
+            if(!s)continue;const c=(d-len)/d*k/s;p[A]+=dx*c*wa;p[A+1]+=dy*c*wa;p[A+2]+=dz*c*wa;p[B]-=dx*c*wb;p[B+1]-=dy*c*wb;p[B+2]-=dz*c*wb}
+          for(let k=nx;k<n;k++){const a=k*3,u=clamp(((p[a]-cap.a.x)*ax+(p[a+1]-cap.a.y)*ay+(p[a+2]-cap.a.z)*az)/al,0,1);
+            const dx=p[a]-cap.a.x-ax*u,dy=p[a+1]-cap.a.y-ay*u,dz=p[a+2]-cap.a.z-az*u,d=Math.hypot(dx,dy,dz);
+            if(d<cap.r&&d>1e-5){const c=(cap.r-d)/d;p[a]+=dx*c;p[a+1]+=dy*c;p[a+2]+=dz*c}}}
+        for(let k=n-2*nx;k<n;k++){const a=k*3,y=floor(p[a],p[a+2])+.04;if(p[a+1]<y)p[a+1]=y}},
+      draw(b){obj.position.copy(b);                                         // stored round b: small numbers stay exact far from the start
+        for(let k=0;k<n;k++){pos[k*3]=p[k*3]-b.x;pos[k*3+1]=p[k*3+1]-b.y;pos[k*3+2]=p[k*3+2]-b.z}
+        g.attributes.position.needsUpdate=true;g.computeVertexNormals()}}}
+  // the cloak hangs from your shoulders round the back, wider toward the hem; the scarf's tail flies from the back of your neck
+  const cloak=cloth(9,8,(u,v)=>{const a=(u-.5)*3.9,r=1+.45*v;return[Math.sin(a)*.3*r,.68-.05*Math.abs(Math.sin(a))-1.18*v,Math.cos(a)*.21*r+.03+.05*v]},.95,2);
+  const scarf=cloth(3,12,(u,v)=>[-.1+(u-.5)*.17,.76-1.25*v,.2+.05*v],2.6,0);
+
+  // ---- your shadow: a dark dithered strip on the sand, away from the sun or main moon
+  const SN=8,shP=new Float32Array((SN+1)*6),shU=new Float32Array((SN+1)*4),shG=new THREE.BufferGeometry();
+  {const ix=[];for(let i=0;i<=SN;i++){shU.set([-1,i/SN,1,i/SN],i*4);if(i<SN){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}}
+   shG.setAttribute('position',new THREE.BufferAttribute(shP,3));shG.setAttribute('uv',new THREE.BufferAttribute(shU,2));shG.setIndex(ix)}
+  const shMat=new THREE.ShaderMaterial({uniforms:{...DU,k:{value:1}},side:THREE.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,
+    vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:glslDither+`uniform float k;varying vec2 vU;
+    void main(){float w=vU.y<.12?vU.y/.12*.75:vU.y<.72?mix(.75,1.,(vU.y-.12)/.6):vU.y<.8?mix(1.,.42,(vU.y-.72)/.08):.42*sqrt(max(0.,1.-(vU.y-.8)/.2));   // legs, cloak, head
+      if(abs(vU.x)>w||thrAt(mod(gl_FragCoord.xy,512.))>k*(1.-.45*vU.y))discard;gl_FragColor=vec4(0.,0.,0.,1.);}`});
+  const shadow=new THREE.Mesh(shG,shMat);shadow.frustumCulled=false;scene.add(shadow);
+
+  // ---- state
+  let yaw=st.yaw,lead=1,amp=0,air=0,gunK=0,holdK=0,flyK=0,rideK=0,faceT=0,camD=0,full=false,sitting=false,under=false,time=0,acc=0,leanX=0,leanZ=0;
+  const eye=new THREE.Vector3(),pivot=new THREE.Vector3(),back=new THREE.Vector3(),side=new THREE.Vector3(),keep=new THREE.Vector3(),try_=new THREE.Vector3();
+  const w3=new THREE.Vector3(),cap={a:new THREE.Vector3(),b:new THREE.Vector3(),r:.2},_h=new THREE.Vector3(),_q=new THREE.Quaternion(),_e=new THREE.Euler();
+  const ease=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt)),turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+  const floor=(x,z)=>under?feet:meshH(x,z);
+
+  // is there room for the camera here? (sand, rocks, pyramid, furniture; underground, the walls, floor and ceiling)
+  function open(v){
+    if(MAZE.on)return MAZE.open(v.x,v.y,v.z);
+    if(v.y<Math.max(ORNI.groundAt(v.x,v.z),meshH(v.x,v.z))+.3)return false;
+    for(const o of PROPS.list){const dx=v.x-o.x,dz=v.z-o.z;
+      if(Math.abs(dx*o.c-dz*o.s)<o.hw+.15&&Math.abs(dx*o.s+dz*o.c)<o.hd+.15&&v.y<o.g.position.y+o.top+.15)return false}
+    return true}
+  function camera(dt){
+    const want=FX.avOn&&FX.av3?(ORNI.riding?FX.avDist+6:fly.on?FX.avDist+2.5:FX.avDist*(1-.45*HELD.aimK)):0;
+    if(want===0&&camD<.02){camD=0;return}
+    if(ORNI.riding)pivot.copy(cam.position);else pivot.set(st.x,feet+2-.75*crouchK-landDip*.5,st.z);
+    const cp=Math.cos(st.pitch);back.set(Math.sin(st.yaw)*cp,-Math.sin(st.pitch),Math.cos(st.yaw)*cp);side.set(Math.cos(st.yaw),0,-Math.sin(st.yaw));
+    const s=ORNI.riding||fly.on?0:FX.avSide,at=d=>{const k=Math.min(1,d/2);return try_.copy(pivot).addScaledVector(back,d).addScaledVector(side,s*k).addScaledVector(UP,.12*k)};
+    let free=0;while(free<want&&open(at(Math.min(want,free+.25))))free=Math.min(want,free+.25);
+    camD=Math.min(ease(camD,want,7,dt),want>0?Math.max(free,.01):1e9);        // in at once when something is in the way, back out gently
+    eye.copy(at(camD))}
+
+  // two-bone leg: put the ankle at (y,z) from the hip
+  function leg(L,y,z){const f=-z,dn=-y,d=clamp(Math.hypot(f,dn),.25,THIGH+SHIN-.004);
+    L.th.rotation.x=Math.atan2(f,dn)+Math.acos(clamp((THIGH*THIGH+d*d-SHIN*SHIN)/(2*THIGH*d),-1,1));
+    L.sh.rotation.x=Math.acos(clamp((THIGH*THIGH+SHIN*SHIN-d*d)/(2*THIGH*SHIN),-1,1))-Math.PI;
+    L.ft.rotation.x=-L.th.rotation.x-L.sh.rotation.x}
+  const mix=(o,k,v,w)=>{o.rotation[k]+=(v-o.rotation[k])*w};
+
+  function pose(dt){
+    const sp=Math.hypot(pv.x,pv.z),ride=ORNI.riding,walk=onGround&&!fly.on&&!ride;
+    amp=ease(amp,walk?Math.min(1,sp/3.6)*(.24+.02*Math.min(6,sp)):0,10,dt);
+    air=ease(air,onGround||ride?0:1,9,dt);flyK=ease(flyK,fly.on&&held?1:0,4,dt);holdK=ease(holdK,held?1:0,9,dt);rideK=ride?1:0;
+    faceT=HELD.firing?1.2:Math.max(0,faceT-dt);
+    gunK=ease(gunK,HELD.show?HELD.raise*Math.max(HELD.aimK,faceT>0?1:.12):0,12,dt);
+    // which way you face: your look, or in third person the way you walk (stand still and you can look at yourself from any side)
+    const free=full&&!held&&!fly.on&&!ride&&HELD.aimK<.1&&faceT<=0;
+    const to=ride?ORNI.O.psi:fly.on?fly.psi:!free?st.yaw:walk&&sp>.6?Math.atan2(-pv.x,-pv.z):yaw;
+    yaw=full&&!ride?yaw+turn(yaw,to)*(1-Math.exp(-11*dt)):to;
+    const c=Math.cos(yaw),s=Math.sin(yaw),u=bob/Math.PI-Math.floor(bob/Math.PI),cr=crouchK;
+    const gy=under||ride?feet:feet+(meshH(st.x,st.z)-H(st.x,st.z))*clamp(1-(feet-H(st.x,st.z)),0,1);   // on the sand you see (the drawn mesh), not the exact formula
+    const bk=full||ride?0:.2+.2*cr;                                              // first person: stand a little behind your eye, so you look down your front
+    root.position.set(st.x+s*bk,gy,st.z+c*bk);root.rotation.set(0,yaw,0);
+    if(ride){root.quaternion.copy(ORNI.root.quaternion);root.position.copy(_h.set(0,.12,.42).applyMatrix4(ORNI.root.matrixWorld))}
+    // lean: into your run, and into the wind
+    const wf=-(w3.x*s+w3.z*c),wr=w3.x*c-w3.z*s,L=walk?1:0;                    // the wind along your front and your right
+    leanX=ease(leanX,L*(.018*Math.min(9,sp)-clamp(wf,-20,20)*.009),4,dt);leanZ=ease(leanZ,L*clamp(wr,-20,20)*.009,4,dt);
+    tilt.rotation.set(-flyK*(.95-.5*clamp(fly.theta||0,-.4,.8)),0,flyK*fly.bank);
+    torso.rotation.set(-(leanX+(full?.55:.1)*cr)*(1-flyK),0,leanZ);
+    const hy=HIP-.54*cr-Math.abs(Math.sin(u*Math.PI))*amp*.12;hips.position.y=hy;hips.position.z=.16*cr;
+    // legs: the foot that just left a print is flat under you and slides back; the other swings through
+    for(const G of legs){const m=G.sx===lead?1:-1,z=m*Math.sin(u*Math.PI)*amp*1.35,sw=Math.max(0,-m*Math.cos(u*Math.PI));
+      let y=.09+sw*amp*.42;
+      if(walk&&!under){const fx=st.x+G.sx*.11*c+z*s,fz=st.z-G.sx*.11*s+z*c;y+=clamp(meshH(fx,fz)-meshH(st.x,st.z),-.25,.3)}   // each foot on its own bit of slope
+      leg(G,y-hy,z-.16*cr);
+      if(air>.01){const k=air*(1-flyK);mix(G.th,'x',.55+G.sx*.2,k);mix(G.sh,'x',-.9,k)}
+      if(flyK>.01){const f=Math.sin(time*2.1+G.sx)*.06;mix(G.th,'x',-.05+f,flyK);mix(G.sh,'x',-.18-f,flyK)}
+      if(ride){G.th.rotation.x=1.35;G.sh.rotation.x=-1.1;G.ft.rotation.x=0}}
+    if(ride){hips.position.y=1.08;hips.position.z=0;torso.rotation.set(-.08,0,0)}
+    // arms: swing against the legs · up to the glider · the gun hand · on the levers
+    const gp=clamp(st.pitch,-1.2,1.2);
+    for(const A of arms){const m=A.sx===lead?1:-1,sw=m*Math.sin(u*Math.PI)*amp*1.5;
+      A.up.rotation.set(sw+.05+cr*.5,0,A.sx*.13);A.lo.rotation.set(.22+amp*1.3+cr*.4,0,0);
+      if(holdK>.01){mix(A.up,'x',2.35+flyK*.55,holdK);mix(A.up,'z',A.sx*.3,holdK);mix(A.lo,'x',.35,holdK)}
+      if(A.sx>0&&gunK>.01){mix(A.up,'x',1.5+gp-torso.rotation.x,gunK);mix(A.up,'z',-.12,gunK);mix(A.lo,'x',.06,gunK)}
+      if(ride){A.up.rotation.set(.75+ORNI.O.fwd*.15+A.sx*ORNI.O.diff*.15,0,-A.sx*.05);A.lo.rotation.set(.75,0,0)}}
+    head.rotation.set(clamp(st.pitch,-.6,.7)*(free&&sp<.6?.25:.75)-torso.rotation.x*.7-tilt.rotation.x*.7,clamp(turn(yaw,st.yaw),-1.1,1.1)*(free&&Math.abs(turn(yaw,st.yaw))>1.9?0:.8),0);
+    head.visible=full;gun.visible=full&&HELD.show&&HELD.raise>.3;flash3.visible=HELD.flash;flash3.parent.children[flash3.parent.children.indexOf(flash3)+1].visible=HELD.flash;
+    arms[0].up.visible=full||!held;arms[1].up.visible=full||!(held||HELD.show);   // first person: arms raised to a glider would fill the view, and the held item brings its own hand
+    root.updateMatrixWorld(true);
+    // the struts, from your hands to the wing
+    struts.visible=full&&!!held;
+    if(struts.visible)arms.forEach((A,i)=>{_h.set(0,-ARM,0).applyMatrix4(A.lo.matrixWorld);struts.position.copy(root.position);
+      const o=i*6;strutP[o]=_h.x-root.position.x;strutP[o+1]=_h.y-root.position.y;strutP[o+2]=_h.z-root.position.z;
+      _h.set(A.sx*.65,-HY,0).applyQuaternion(held.q).add(held.p);strutP[o+3]=_h.x-root.position.x;strutP[o+4]=_h.y-root.position.y;strutP[o+5]=_h.z-root.position.z;strutG.attributes.position.needsUpdate=true})}
+
+  function cloths(dt){
+    const v=full;cloak.obj.visible=scarf.obj.visible=v;
+    if(!v){cloak.reset();scarf.reset();return}
+    if(sitting!==ORNI.riding){sitting=ORNI.riding;cloak.reset();scarf.reset()}
+    _h.set(0,.62,.02);cap.a.copy(_h.applyMatrix4(torso.matrixWorld));_h.set(0,-.72,.02);cap.b.copy(_h.applyMatrix4(hips.matrixWorld));
+    acc=Math.min(acc+dt,.05);const h=1/90;
+    while(acc>=h){acc-=h;cloak.step(h,torso.matrixWorld,w3,time,cap,floor);scarf.step(h,torso.matrixWorld,w3,time,cap,floor)}
+    cloak.draw(root.position);scarf.draw(root.position)}
+
+  function shade(){
+    const D=LIGHT.L.value,k=LIGHT.Li.value,gy=meshH(st.x,st.z);
+    shadow.visible=!under&&!ORNI.riding&&D.y>.03&&k>.02&&feet-gy<14;if(!shadow.visible)return;
+    const hl=Math.max(1e-3,Math.hypot(D.x,D.z)),dx=-D.x/hl,dz=-D.z/hl,slope=hl/D.y,len=Math.min(6,(2.1-.8*crouchK)*slope)+.25,off=Math.min(20,Math.max(0,feet-gy)*slope)-.12;
+    shMat.uniforms.k.value=Math.min(1,.55+k*.5);shadow.position.set(st.x,gy,st.z);
+    for(let i=0;i<=SN;i++){const d=off+len*i/SN;for(const q of[-1,1]){const o=i*6+(q>0?3:0),x=dx*d-dz*q*.36,z=dz*d+dx*q*.36;
+      shP[o]=x;shP[o+2]=z;shP[o+1]=meshH(st.x+x,st.z+z)-gy+.05}}
+    shG.attributes.position.needsUpdate=true}
+
+  return{root,get third(){return camD>.02},get dist(){return camD},get yaw(){return yaw},eye,cloak,scarf,
+    toggle(){FX.avOn=true;FX.av3=!FX.av3},
+    footfall(s){lead=s||-lead},                                             // which foot just landed (0: the other one)
+    update(dt,t){time=t;
+      if(under!==MAZE.on){under=MAZE.on;UG.value=under?1:0;const S=under?MAZE.ug:scene;S.add(root,cloak.obj,scarf.obj,struts)}
+      camera(dt);full=camD>.75;
+      const show=FX.avOn&&(full||camD<.02);root.visible=show;
+      if(!FX.avOn){cloak.obj.visible=scarf.obj.visible=struts.visible=shadow.visible=false;return}
+      const calm=under||DOME.inside(st.x,feet+1,st.z)?0:FX.avCloth;w3.set(wind.dirX*wind.air*calm,0,wind.dirZ*wind.air*calm);
+      pose(dt);cloths(dt);shade();
+      root.visible=show&&!(ORNI.riding&&!full)},
+    viewIn(){if(camD<=.02)return;keep.copy(cam.position);cam.position.copy(eye);cam.rotation.z*=.3;sky.position.copy(eye);cam.updateMatrixWorld()},
+    viewOut(){if(camD<=.02)return;cam.position.copy(keep);cam.rotation.z=camRoll;cam.updateMatrixWorld()}};
+})();
 /* ---------- touch: on-screen buttons (phones and tablets only; nothing here runs on a desktop) ----------
    Each button does exactly what its key does. Colours: the --tc-* variables at the top of the style.   */
 const slotPop=$('slotPop');
@@ -4156,6 +4385,7 @@ const TC=(()=>{
     map:()=>toggleMap(),                                                                   // K
     map3:()=>setInsp(!inspOn),                                                             // Tab (held on a keyboard; on/off here)
     inv:()=>{if(!paused&&!exited)toggleInv()},                                             // Q
+    view:()=>{if(!paused&&!exited)AVATAR.toggle()},                                        // C
     item:()=>{if(!paused&&!exited)HELD.toggle()},                                          // H
     aim:()=>{if(!paused&&!exited)HELD.toggleAim()},
     fire:()=>{if(!paused&&!exited)HELD.fire()},                                            // left click
@@ -4175,7 +4405,7 @@ const TC=(()=>{
       else if(started&&tap[a])tap[a]()});
     if(hold[a]){const off=()=>{keys[hold[a]]=0};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)}}
   // toggles that are on fill hot pink
-  const on={dbg:()=>wdbgOn,xh:()=>!!FX.xOn,mute:()=>muted,sand:()=>driftOn,map:()=>mapOn,map3:()=>inspOn,glider:()=>!!held,inv:()=>invOn,torch:()=>INV.lit(),item:()=>HELD.up,aim:()=>HELD.aiming,ride:()=>ORNI.riding};
+  const on={dbg:()=>wdbgOn,xh:()=>!!FX.xOn,mute:()=>muted,sand:()=>driftOn,map:()=>mapOn,map3:()=>inspOn,glider:()=>!!held,inv:()=>invOn,view:()=>FX.avOn&&FX.av3,torch:()=>INV.lit(),item:()=>HELD.up,aim:()=>HELD.aiming,ride:()=>ORNI.riding};
   let t0=0;   // the help line goes after 12 s of play (there is no Help button any more)
   // a quick tap (not a drag) on an item picks it up
   const taps=new Map();
@@ -4192,7 +4422,7 @@ const TC=(()=>{
 
 /* ---------- for other scripts and the console: window.amberDunes ---------- */
 window.amberDunes={heightmap,get player(){return{x:st.x,z:st.z,yaw:st.yaw,feet,onGround,flying:fly.on,holding:!!held}},
-  debug:{ORNI,HELD,MAZE,DOME,TORCH,ROCKS,RKU,TC,ITEMS,INV,BOX,TL,PROPS,MUSIC,FULL,cam,get invOn(){return invOn},get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P:grainP,AG,life,NDR},setInsp(v){setInsp(v)},
+  debug:{ORNI,HELD,AVATAR,step:loop,MAZE,DOME,TORCH,ROCKS,RKU,TC,ITEMS,INV,BOX,TL,PROPS,MUSIC,FULL,cam,get invOn(){return invOn},get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P:grainP,AG,life,NDR},setInsp(v){setInsp(v)},
     grab(){if(held)return true;spawnCube(2);const b=cubes[cubes.length-1];if(!b)return false;grabGlider(b,GLIDE.trim);return true}}};
 
 /* ---------- save game: position, facing, time, weather, every debug setting, and the dune shapes ---------- */
@@ -4257,14 +4487,16 @@ document.addEventListener('contextmenu',e=>{if(started&&e.target===cv)e.preventD
 // the world, or underground the stairwell and maze alone (no sky, sun, moons, weather or sand); near the top of the stairs
 // the world is drawn first, so the doorway shows outside
 function drawWorld(){
+  AVATAR.viewIn();                                       // third person: the camera steps back for the drawing only
   renderer.setRenderTarget(rt);
   if(!MAZE.on)renderer.render(scene,cam);
   else{MAZE.postIn();
     if(MAZE.lookOut()){renderer.render(scene,cam);renderer.clearDepth();renderer.autoClear=false;renderer.render(MAZE.ug,cam);renderer.autoClear=true}
     else renderer.render(MAZE.ug,cam)}
-  if(HELD.show)HELD.draw();                              // the hand and gun, on top of everything
+  if(HELD.show&&!AVATAR.third)HELD.draw();                              // the hand and gun, on top of everything
   renderer.setRenderTarget(null);renderer.render(post,ocam);
-  if(MAZE.on)MAZE.postOut()}
+  if(MAZE.on)MAZE.postOut();
+  AVATAR.viewOut()}
 let last=performance.now(),lastStep=0,t=0,fN=0,fT=0;
 const fpsEl=$('fps');
 const reduce=reduceMotion;
@@ -4337,7 +4569,8 @@ function loop(now){
   camRoll+=((reduce?0:ORNI.riding?ORNI.bank*.6:!fly.on||!held?0:fly.bank*.4)-camRoll)*(1-Math.exp(-4*dt));
   if(onGround&&sp>.1&&!ORNI.riding){
     bob+=dt*sp*1.9;
-    const ph=Math.floor(bob/Math.PI);if(ph!==lastStep){lastStep=ph;step(run);if(!MAZE.on)footprint(st.x,st.z,st.yaw,t)}
+    const ph=Math.floor(bob/Math.PI);if(ph!==lastStep){lastStep=ph;step(run);
+      if(MAZE.on)AVATAR.footfall(0);else{footprint(st.x,st.z,AVATAR.third?AVATAR.yaw:st.yaw,t);AVATAR.footfall(prLeft?-1:1)}}
   }
   const by=reduce?0:Math.sin(bob)*.05*Math.min(1,sp/3.6);
   cam.position.set(st.x,feet+2-crouchK+by-landDip,st.z);
@@ -4355,7 +4588,7 @@ function loop(now){
   prMat.uniforms.now.value=t;
   updateSound(t);
   updateFar();
-  updateSky(dt,t);TORCH.update(t);ROCKS.update();PROPS.update();ORNI.update(dt,t);ORNI.hud();MUSIC.update(dt);MAZE.update();ITEMS.update();HELD.update(dt,Math.hypot(pv.x,pv.z),run);drawCompassHud();if(wdbgOn)showFX();
+  updateSky(dt,t);TORCH.update(t);ROCKS.update();PROPS.update();ORNI.update(dt,t);ORNI.hud();MUSIC.update(dt);MAZE.update();ITEMS.update();HELD.update(dt,Math.hypot(pv.x,pv.z),run);AVATAR.update(dt,t);drawCompassHud();if(wdbgOn)showFX();
   beam.rotation.y=Math.atan2(cam.position.x-PX,cam.position.z-PZ)-ROT;   // beam always faces you
   if(!reduce){const p=1+Math.sin(t*2.3)*.025+Math.sin(t*7.1)*.012;burst.scale.set(BS*p,BS*p,1);burst2.material.rotation=1.1+t*.03}
 
