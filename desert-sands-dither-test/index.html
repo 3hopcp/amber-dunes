@@ -347,7 +347,7 @@ const FX={
   lOn:true,fill:.5,shQ:22,glow:.7,                           // Lighting    (shQ: shadow ray steps)
   hOn:true,haze:900,                                         // Distance    (metres to full haze)
   wxLight:1,                                                 // Lighting: how much weather dims and softens the light
-  wOn:true,wMode:'auto',cond:'clear',dust:0,wSpeed:.6,windMul:1,gustMul:1,visMin:40,hwMode:'auto',hwCond:'mist',   // Weather (wSpeed: dust levels per minute)
+  wOn:true,wMode:'auto',cond:'clear',dust:0,wSpeed:.6,windMul:1,gustMul:1,visMin:40,   // Weather (wSpeed: dust levels per minute)
   uOn:true,uDens:1,uSize:1,uSpeed:1,uLife:1,uRate:1,         // Dust particles
   hhOn:true,hhInt:1,hhAmp:1.2,hhFreq:1,hhTemp:46,hhHeight:3,hhDist:.6,   // Heat haze (hhTemp: hottest °C of the day)
   cOn:true,cCover:1,cDen:.6,cSpeed:1,shOn:true,shDen:.5,shInt:1,shScat:.7,   // Clouds & light shafts (cCover: × the weather's cloud cover)
@@ -380,85 +380,16 @@ function Hraw(x,z){
   h+=5*sin(x*.045+2*sin(z*.03))*sin(z*.038+1.4*sin(x*.026));
   return h;
 }
-/* ---------- biomes: two far regions with their own ground, colours, plants and weather ----------
-   East: the Celestial Stone Mountains, grey limestone plateaus and pillars over a sea of cloud.
-   West: the Highlands, heather moor, peat bog and lochs. Each lies about as far from the shelter as the
-   farthest pyramid (~5.7 km). bmA / bmH: how much a place belongs to each, 1 in its heart and easing to 0 over
-   ~1.6 km, so the ground and the colours change gradually. The same formulas are in glslBM (the shaders),
-   so the ground you see is the ground you walk on. Desert ground is untouched: both are exactly 0 there. */
-const BM={ax:5650,az:900,hx:-5650,hz:120,r0:1300,r1:2900,WL:-12,CLOUD:-22,
-  // narrow stone paths over the cloud sea: [x0,z0,x1,z1,y0,y1] between plateau edges
-  BR:[[5617,11,5789,21,42,40],[5945,1636,5981,1488,37,30],[6322,1224,6477,1166,39,45]]};
-const bmS=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k)};
-function bmA(x,z){return 1-bmS(BM.r0,BM.r1,Math.hypot(x-BM.ax,z-BM.az))}
-function bmH(x,z){return 1-bmS(BM.r0,BM.r1,Math.hypot(x-BM.hx,z-BM.hz))}
-function bmW(x,z){return Math.max(bmA(x,z),bmH(x,z))}
-// the stone mountains: plateaus with steep, ledged sides, pillars near their edges, the cloud sea at -55 below
-function asiaH(x,z){
-  const f=.5*sin(x*.0061+1.9*sin(z*.0043))*sin(z*.0057+1.7*sin(x*.0037+1.))
-         +.35*sin(x*.0143+2.1*sin(z*.0109+2.))*sin(z*.0131+1.6*sin(x*.0097))
-         +.18*sin((x*.8-z*.6)*.031+sin(z*.021));
-  const m=bmS(-.04,.05,f);                                              // plateau: steep sides, flat top
-  const top=75+65*sin(x*.0021+1.3*sin(z*.0017))*sin(z*.0024+.8);        // plateau heights vary, 10 to 140 m
-  const tr=m*5,ti=Math.floor(tr),terr=(ti+bmS(.55,1,tr-ti))/5;          // layered ledges up the cliffs
-  const g=sin(x*.047+1.3*sin(z*.033))*sin(z*.051+1.1*sin(x*.029));
-  const pin=bmS(.72,.97,g)*bmS(0,.12,f)*(60+50*sin(x*.013+z*.011));     // stone pillars near the plateau edges
-  const rough=1.6*sin(x*.31+2*sin(z*.23))*sin(z*.27+1.7*sin(x*.19))+.6*sin(x*.9+z*.7);
-  let h=-55+(top+55)*terr+pin+rough*(.4+.6*m);
-  for(const[x0,z0,x1,z1,y0,y1]of BM.BR){                                 // the paths: a 3 m ridge, sheer both sides
-    const dx=x1-x0,dz=z1-z0,t=Math.min(1,Math.max(0,((x-x0)*dx+(z-z0)*dz)/(dx*dx+dz*dz))),d=Math.hypot(x-x0-dx*t,z-z0-dz*t);
-    if(d<4)h=Math.max(h,y0+(y1-y0)*t-bmS(1.6,3.2,d)*300)}
-  return h;
-}
-// the Highlands: rolling moor, ridges, a few big hills; below BM.WL the lochs (you wade, 0.6 m deep)
-function highH(x,z){
-  let h=20*sin(x*.0047+1.5*sin(z*.0035))+15*sin(z*.0061+1.2*sin(x*.0041+2.))
-    +6*sin((x*.6+z*.8)*.013+sin(x*.009))+2.2*sin(x*.041+1.6*sin(z*.037))*sin(z*.045);
-  const r=1-Math.abs(sin(x*.0023+1.1*sin(z*.0019+1.)));h+=24*r*r*r;   // ridges
-  h+=110*bmS(.35,1,sin(x*.0011+.7)*sin(z*.0013+1.9));                 // a few big hills
-  return Math.max(h,BM.WL-.6);
-}
-const glslBM=`
-const vec2 BMA=vec2(${BM.ax.toFixed(1)},${BM.az.toFixed(1)}),BMH=vec2(${BM.hx.toFixed(1)},${BM.hz.toFixed(1)});
-const float BM_WL=${BM.WL.toFixed(1)},BM_CLOUD=${BM.CLOUD.toFixed(1)};
-float bmA(vec2 p){return 1.-smoothstep(${BM.r0.toFixed(1)},${BM.r1.toFixed(1)},length(p-BMA));}
-float bmH(vec2 p){return 1.-smoothstep(${BM.r0.toFixed(1)},${BM.r1.toFixed(1)},length(p-BMH));}
-float bmPath(vec2 p,vec2 a,vec2 b,float y0,float y1,float h){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.),r=length(p-a-d*t);
-  return r<4.?max(h,mix(y0,y1,t)-smoothstep(1.6,3.2,r)*300.):h;}
-float asiaH(vec2 p){float x=p.x,z=p.y;
-  float f=.5*sin(x*.0061+1.9*sin(z*.0043))*sin(z*.0057+1.7*sin(x*.0037+1.))
-         +.35*sin(x*.0143+2.1*sin(z*.0109+2.))*sin(z*.0131+1.6*sin(x*.0097))
-         +.18*sin((x*.8-z*.6)*.031+sin(z*.021));
-  float m=smoothstep(-.04,.05,f);
-  float top=75.+65.*sin(x*.0021+1.3*sin(z*.0017))*sin(z*.0024+.8);
-  float tr=m*5.,ti=floor(tr),terr=(ti+smoothstep(.55,1.,tr-ti))/5.;
-  float g=sin(x*.047+1.3*sin(z*.033))*sin(z*.051+1.1*sin(x*.029));
-  float pin=smoothstep(.72,.97,g)*smoothstep(0.,.12,f)*(60.+50.*sin(x*.013+z*.011));
-  float rough=1.6*sin(x*.31+2.*sin(z*.23))*sin(z*.27+1.7*sin(x*.19))+.6*sin(x*.9+z*.7);
-  float h=-55.+(top+55.)*terr+pin+rough*(.4+.6*m);
-${BM.BR.map(([a,b,c,d,e,f])=>`  h=bmPath(p,vec2(${a}.,${b}.),vec2(${c}.,${d}.),${e}.,${f}.,h);`).join('\n')}
-  return h;}
-float highH(vec2 p){float x=p.x,z=p.y;
-  float h=20.*sin(x*.0047+1.5*sin(z*.0035))+15.*sin(z*.0061+1.2*sin(x*.0041+2.))
-    +6.*sin((x*.6+z*.8)*.013+sin(x*.009))+2.2*sin(x*.041+1.6*sin(z*.037))*sin(z*.045);
-  float r=1.-abs(sin(x*.0023+1.1*sin(z*.0019+1.)));h+=24.*r*r*r;
-  h+=110.*smoothstep(.35,1.,sin(x*.0011+.7)*sin(z*.0013+1.9));
-  return max(h,BM_WL-.6);}
-`;
-// biome uniforms shared by the ground, the sky, the objects and the post pass (set each frame by BIOME.update)
-const BU={bT:{value:0},bFog:{value:0},bVis:{value:2500},bSnow:{value:9999},bWet:{value:0},
-  bPool:{value:Array.from({length:8},()=>new THREE.Vector4(0,0,-1,0))}};
 // the pyramid's site: the dunes ease down to a level pad around it (everything else untouched)
 const PX=0,PZ=-1060,PB=92,PH=80,ROWS=30,ROT=-Math.PI/4,FL_IN=PB+6,FL_OUT=PB+70;
 const PC=Math.cos(ROT),PS=Math.sin(ROT);
 let flatY=0;{let n=0;for(let i=-1;i<=1;i+=.1)for(let j=-1;j<=1;j+=.1){flatY+=Hraw(PX+i*PB,PZ+j*PB);n++}flatY/=n}
 function pyrLocal(x,z){const dx=x-PX,dz=z-PZ;return[dx*PC-dz*PS,dx*PS+dz*PC]}
 function Hbase(x,z){            // the dunes as first shaped (the formula), before the wind moves any sand
-  let h=Hraw(x,z);const[lx,lz]=pyrLocal(x,z),m=Math.max(Math.abs(lx),Math.abs(lz));
-  if(m<FL_OUT){let k=Math.max(0,(m-FL_IN)/(FL_OUT-FL_IN));k=k*k*(3-2*k);h=flatY+(h-flatY)*k}
-  const a=bmA(x,z),b=bmH(x,z);                 // the far regions take over gradually (0 in the desert: unchanged)
-  if(a>0)h+=(asiaH(x,z)-h)*a;else if(b>0)h+=(highH(x,z)-h)*b;
-  return h;
+  const h=Hraw(x,z),[lx,lz]=pyrLocal(x,z),m=Math.max(Math.abs(lx),Math.abs(lz));
+  if(m>=FL_OUT)return h;
+  let k=Math.max(0,(m-FL_IN)/(FL_OUT-FL_IN));k=k*k*(3-2*k);
+  return flatY+(h-flatY)*k;
 }
 /* sand moved by the wind: ONE layer of metres added (+) or removed (−), stored on the heightmap's own grid
    (same 6 m points, same origin, moves with it). Everything reads it through H(): player, gliders, prints,
@@ -476,7 +407,7 @@ function sandAt(x,z){
   return (d[k]*(1-u)+d[k+1]*u)*(1-v)+(d[k+N]*(1-u)+d[k+N+1]*u)*v;
 }
 function H(x,z){return Hbase(x,z)+sandAt(x,z)}
-const glslH=glslBM+`uniform vec4 uPyr;uniform vec2 uFl;uniform sampler2D uD;uniform vec4 uDg;
+const glslH=`uniform vec4 uPyr;uniform vec2 uFl;uniform sampler2D uD;uniform vec4 uDg;
 float Hraw(vec2 p){
   float h=14.*sin(p.x*.011+1.7*sin(p.y*.007));
   h+=9.*sin(p.y*.017+1.3*sin(p.x*.013+1.));
@@ -488,10 +419,7 @@ float Hbase(vec2 p){
   float h=Hraw(p);vec2 d=p-uPyr.xy;float c=cos(uPyr.w),s=sin(uPyr.w);
   float m=max(abs(d.x*c-d.y*s),abs(d.x*s+d.y*c));
   float k=smoothstep(uFl.x,uFl.y,m);
-  h=mix(uPyr.z,h,k);
-  float a=bmA(p),b=bmH(p);
-  if(a>0.)h=mix(h,asiaH(p),a);else if(b>0.)h=mix(h,highH(p),b);
-  return h;}
+  return mix(uPyr.z,h,k);}
 // the moved-sand layer (SAND.d), on the heightmap grid: uDg = origin x, origin z, samples per side, metres apart
 float dT(float i,float j){return texture2D(uD,vec2((i+.5)/uDg.z,(j+.5)/uDg.z)).r;}
 float sandAt(vec2 p){
@@ -580,7 +508,7 @@ float torchL(vec3 w,vec3 n){vec3 d0=tP0-w,d1=tP1-w;float r0=length(d0),r1=length
   return tK.x*clamp(dot(n,d0/r0)*.7+.3,0.,1.)/(1.+r0*r0*.45)+tK.y*clamp(dot(n,d1/r1)*.7+.3,0.,1.)/(1.+r1*r1*.45);}`;
 const tMat=new THREE.ShaderMaterial({
   extensions:{derivatives:true},
-  uniforms:{...DU,...CU,...TL,...RKU,...BU,sunK:{value:1},bTint:{value:.35},lmOn:{value:1},zebra:{value:0},lmBl:{value:1},lmSc:{value:1},lmDp:{value:1},lmBr:{value:1},lmCl:{value:1},lfOn:{value:0},lfBl:{value:1},lfSc:{value:1},lfDp:{value:1},lfBr:{value:1},lfCl:{value:1},lcOn:{value:0},lcBl:{value:1},lcSc:{value:1},lcDp:{value:1},lcBr:{value:1},lcCl:{value:1},lRel:{value:1},lHi:{value:1},lQ:{value:1},lView:{value:0},cTerr:{value:1},soft:{value:1},dustV:{value:.15},dustK:{value:0},dustVis:{value:2500},Li:{value:1},L2:{value:new THREE.Vector3(0,1,0)},Li2:{value:0},fill:{value:.5},shQ:{value:22},shD:{value:300},bump:{value:1},rough:{value:.75},hi:{value:.25},pits:{value:.45},pitD:{value:1},sOn:{value:1},lOn:{value:1},hOn:{value:1},haze:{value:900},hazeV:{value:.05},lpx:{value:3},
+  uniforms:{...DU,...CU,...TL,...RKU,sunK:{value:1},bTint:{value:.35},lmOn:{value:1},zebra:{value:0},lmBl:{value:1},lmSc:{value:1},lmDp:{value:1},lmBr:{value:1},lmCl:{value:1},lfOn:{value:0},lfBl:{value:1},lfSc:{value:1},lfDp:{value:1},lfBr:{value:1},lfCl:{value:1},lcOn:{value:0},lcBl:{value:1},lcSc:{value:1},lcDp:{value:1},lcBr:{value:1},lcCl:{value:1},lRel:{value:1},lHi:{value:1},lQ:{value:1},lView:{value:0},cTerr:{value:1},soft:{value:1},dustV:{value:.15},dustK:{value:0},dustVis:{value:2500},Li:{value:1},L2:{value:new THREE.Vector3(0,1,0)},Li2:{value:0},fill:{value:.5},shQ:{value:22},shD:{value:300},bump:{value:1},rough:{value:.75},hi:{value:.25},pits:{value:.45},pitD:{value:1},sOn:{value:1},lOn:{value:1},hOn:{value:1},haze:{value:900},hazeV:{value:.05},lpx:{value:3},
     col:{value:AMB},L:{value:burstDir.clone()},t:{value:0},dN:{value:600},dpr:{value:1},uPyr:{value:new THREE.Vector4(PX,PZ,flatY,ROT)},uFl:{value:new THREE.Vector2(FL_IN,FL_OUT)},uD:{value:sandTex},uDg:{value:new THREE.Vector4(0,0,0,6)}},
   vertexShader:glslH+`
   varying vec3 vW;varying vec3 vN;
@@ -592,7 +520,7 @@ const tMat=new THREE.ShaderMaterial({
     vW=w.xyz;
     gl_Position=projectionMatrix*viewMatrix*w;
   }`,
-  fragmentShader:noise+glslH+glslDither+glslCloud+glslTorch+`uniform float sunK,bTint,bT,bFog,bVis,bSnow,bWet;uniform vec4 bPool[8];
+  fragmentShader:noise+glslH+glslDither+glslCloud+glslTorch+`uniform float sunK,bTint;
 
   uniform vec3 col;uniform vec3 L;uniform float t;uniform float dN,dpr;
   uniform float lmOn,zebra,lmBl,lmSc,lmDp,lmBr,lmCl,lfOn,lfBl,lfSc,lfDp,lfBr,lfCl,lcOn,lcBl,lcSc,lcDp,lcBr,lcCl,lRel,lHi,lQ,lView;
@@ -762,47 +690,18 @@ const tMat=new THREE.ShaderMaterial({
     c=mix(c,cc,smoothstep(0.,.7,br));             // near and middle (br=0) are untouched
     c*=lmOn*lmBl*lmBr*zebra;                      // main layer: off, blend, brightness; zebra off removes the stripes only
     float fpx=max(fwp.x,fwp.y);                   // metres of ground per pixel
-    // the far regions: their own ground and colour codes (mat, read by the post pass), in dithered pixels where they meet the desert
-    float bA=bmA(p),bHi=bmH(p),bWs=max(bA,bHi),mat=1.,bk=0.;
-    float stp=1.-normalize(vN).y;
-    float sy=vW.y/1.7+sin(p.x*.05)*.6+sin(p.y*.043+1.)*.5,fsy=fwidth(sy);      // stone strata (fwidth before any branch)
-    if(bWs>0.&&thrW(p+vec2(31.7,11.3),fpx*.8)<bWs){bk=1.;
-      float strat=(1.-smoothstep(.07,.07+fsy*1.5,abs(fract(sy)-.5)))*(1.-smoothstep(.3,.6,fsy));
-      float hsh=hash(floor(p*1.3));
-      if(bA>=bHi){                                  // the stone mountains: pale grey stone, ledged cliffs, moss, springs
-        float lich=smoothstep(.35,.8,sn(p*.09)+.5*sn(p*.37));
-        c=.4+.5*strat*smoothstep(.25,.6,stp)-.25*lich*(1.-stp);
-        float moss=smoothstep(.15,.45,sn(p*.031+3.)+.45*sn(p*.13))*smoothstep(.3,.12,stp)*step(-15.,vW.y);
-        if(moss>.5){c=.72+.2*step(.6,hsh);mat=hsh>.985?.55:.85;}                      // moss, with a few white flowers
-        else if(stp>.3&&hsh>.93&&vW.y>-15.)mat=.85;                                   // grass and ferns in the cracks
-        for(int i=0;i<8;i++){vec4 pl=bPool[i];if(pl.z<0.)break;float d=length(p-pl.xy)+sn(p*.15)*1.2;
-          if(d<pl.z){c=.45+.45*step(.7,sin(d*2.1-bT*1.4+sn(p*.2)*2.));mat=.7;}        // springs and pools, rippling
-          else if(d<pl.z+1.6){c=.6;mat=.85;}}                                         // moss round the edge
-      }else{                                        // the Highlands: moor grass, heather, peat bog, lochs, slate outcrops
-        float y=vW.y,wet=smoothstep(BM_WL+3.5,BM_WL+.8,y);
-        c=.38+.28*step(.55,hash(floor(p*2.3)));                                       // grass tufts
-        float heather=smoothstep(.15,.45,sn(p*.035)+.45*sn(p*.13+5.))*smoothstep(.6,.35,stp)*(1.-wet);
-        if(heather>.5){c=.55+.3*step(.5,hash(floor(p*1.7)+3.));mat=.55;}
-        if(wet>.3&&sn(p*.05+9.)>-.2){c=.5;mat=.4;}                                    // exposed peat
-        if(wet>.6&&sn(p*.11+2.)>.35){c=.3+.5*step(.85,sin(length(fract(p*.2)-.5)*30.-bT*2.));mat=.7;}   // bog pools
-        if(wet>.4&&hash(floor(p*1.7)+7.)>.975){c=1.;mat=.25;}                         // bog cotton
-        if(y<BM_WL-.5){c=.35+.45*step(.8,sin(p.x*.7+sin(p.y*.3+bT*.6)*2.+bT*.9));mat=.7;}   // the loch
-        if(stp>.42){c=.42+.45*strat;mat=.1;}                                          // slate outcrops on the steep
-        if(y>bSnow&&stp<.5){c=.85;mat=.25;}                                           // snow on the tops
-      }
-    }
     // sand: grain + pits of two sizes, faded out before they would alias
     float detail=sOn*(1.-smoothstep(.03,.075,fpx));
     vec3 N0=normalize(vN);
     vec2 gs=vec2(0.);
-    if(detail>0.&&lmOn>.5&&bk<.5)gs=(grainG(p)*bump+(pitG(p,.9*lmCl,0.)+pitG(p,.42*lmCl,7.3)*.8)*pitD)*detail*lmDp*lmBl;
+    if(detail>0.&&lmOn>.5)gs=(grainG(p)*bump+(pitG(p,.9*lmCl,0.)+pitG(p,.42*lmCl,7.3)*.8)*pitD)*detail*lmDp*lmBl;
     // sand layers: fine and coarse, each faded out (and skipped) before it would alias
     float dist0=length(vW-cameraPosition);
     float fF=lfOn*(1.-smoothstep(.12,.3,fpx*lfSc/.16));
     float fC=lcOn*(1.-smoothstep(.04,.12,fpx*lcSc*.4));
     float fD=1.-smoothstep(.12,.3,fpx*lcSc/.3);
     float LP=0.,LH=0.,LV=0.;vec3 LB=vec3(0.);
-    if((fF>0.||fC>0.)&&bk<.5){
+    if(fF>0.||fC>0.){
       vec2 q=p;
       if(lQ>1.5&&lcOn>.5&&dist0<9.){                    // high: real parallax depth near the camera
         vec3 V=normalize(cameraPosition-vW);vec2 sh=V.xz/max(V.y,.3)*(1.-smoothstep(5.,9.,dist0));
@@ -850,22 +749,11 @@ const tMat=new THREE.ShaderMaterial({
     if(lView>1.5){gl_FragColor=vec4(vec3(ditherTone(clamp(v,0.,1.),thrW(p,fpx*.8))),1.);return;}   // (no haze, dust or shafts)
     // distance: ripple lines thin out through sparser pixels and settle into the horizon haze
     float dist=dist0;
-    v=mix(v,min(1.,hazeV*1.3+.14),hOn*.6*(1.-bk)*smoothstep(haze*.4,haze,dist));
+    v=mix(v,min(1.,hazeV*1.3+.14),hOn*.6*smoothstep(haze*.4,haze,dist));
     float dd=dist/dustVis;v=mix(v,dustV,dustK*(1.-exp(-1.6*dd*dd)));   // dust: thicker with distance, as sparse dim pixels
     v+=shafts(cameraPosition,(vW-cameraPosition)/max(dist,1e-3),dist)*(1.-v);   // light shafts in the dust in front
-    if(bk>.5){tSun=0.;tMoon=0.;tM2=0.;
-      if(bA>=bHi){                                  // the cloud sea, drifting; far stone fades into the white
-        float cl=smoothstep(BM_CLOUD+4.,BM_CLOUD-12.,vW.y),dr=sn((p+vec2(bT*3.,bT*1.3))*.008)*.5+.5;
-        v=mix(v,.1*dr,cl);if(cl>.5)mat=.25;
-        v*=1.-.85*smoothstep(250.,1500.,dist);
-      }else{                                        // Highland mist: pale pixels, thicker with distance and low over the water
-        v*=1.-.18*bWet;
-        float fa=bFog*(1.-exp(-pow(dist/bVis,2.)))+bFog*.5*smoothstep(BM_WL+8.,BM_WL,vW.y)*smoothstep(20.,120.,dist);
-        if(thrW(p+vec2(5.3,19.1),fpx*.8)<fa){v=.55;mat=.25;}
-      }
-    }
     float o_=ditherTone(clamp(v,0.,1.),thrW(p,fpx*.8));
-    gl_FragColor=vec4(o_*tintCode(thrW(p+vec2(13.7,5.3),fpx*.8)),o_,o_*mat,1.);   // torch / sun / moon light: dithered pixels in their colours
+    gl_FragColor=vec4(o_*tintCode(thrW(p+vec2(13.7,5.3),fpx*.8)),o_,o_,1.);   // torch / sun / moon light: dithered pixels in their colours
   }`
 });
 const terrain=new THREE.Mesh(geo,tMat);
@@ -955,11 +843,10 @@ rt.texture.minFilter=rt.texture.magFilter=THREE.NearestFilter;   // the scene is
 const pMat=new THREE.ShaderMaterial({
   uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},px:{value:new THREE.Vector2()},rs:{value:new THREE.Vector2(1,1)},pd:{value:3},
     nr:{value:cam.near},fr:{value:cam.far},bg:{value:new THREE.Color(0)},ink:{value:AMB.clone()},flK:{value:0},flR:{value:20},tcol:{value:TORCH_COL},cS:{value:new THREE.Color('#8e0b14')},cM:{value:new THREE.Color('#14837d')},cM2:{value:new THREE.Color('#a8285f')},cF:{value:new THREE.Color('#22e4f0')},
-    mV:{value:new THREE.Color()},mW:{value:new THREE.Color()},mH:{value:new THREE.Color()},mP:{value:new THREE.Color()},mS:{value:new THREE.Color()},mR:{value:new THREE.Color()},flash:{value:0},flCol:{value:new THREE.Color('#dfe6ee')},frost:{value:0},
     olOn:{value:1},hQ:{value:2},visD:{value:2500},dustK:{value:0},hz:{value:0},hAmp:{value:1.2},hFq:{value:1},hBand:{value:.06},hDist:{value:.6},tm:{value:0},
     pInv:{value:cam.projectionMatrixInverse},cW:{value:cam.matrixWorld}},
   vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:glslDitherCore+`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm,flK,flR;uniform vec3 bg,ink,tcol,cS,cM,cM2,cF,mV,mW,mH,mP,mS,mR,flCol;uniform float flash;uniform mat4 pInv,cW;varying vec2 vU;
+  fragmentShader:glslDitherCore+`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm,flK,flR;uniform vec3 bg,ink,tcol,cS,cM,cM2,cF;uniform mat4 pInv,cW;varying vec2 vU;
   vec2 uv;
   float z(vec2 o){float d=texture2D(tD,uv+o).x;return nr*fr/(fr-d*(fr-nr));}
   float brk(vec2 o,float z0){float a=z(o),b=z(-o);float j=a-z0,pv=max(z0-b,0.);return step(3.*pv+1.,j)*step(z0*.06,j);}
@@ -984,11 +871,9 @@ const pMat=new THREE.ShaderMaterial({
       v=max(v,olOn*e*mix(1.,clamp(exp(-z0/visD)*1.25,0.,1.)*(1.-.4*dustK),dustK));}
     float kq=C.g>.02?C.r/C.g:1.;                       // the colour code (see tintCode): amber, small moon, main moon, sun, torches
     vec3 ic=kq>.9?ink:kq>.7?cM2:kq>.5?cM:kq>.3?cS:kq>.1?cF:tcol;
-    float mq=C.g>.02?C.b/C.g:1.;                       // the far regions' colour code, in blue (see BIOME)
-    if(mq<.925&&kq>.9&&kq<1.1)ic=mq>.775?mV:mq>.625?mW:mq>.475?mH:mq>.325?mP:mq>.175?mS:mR;
     if(flK>.002&&z0>1.&&z0<fr*.95){float dd=clamp(1.-z0/flR,0.,1.),fl=flK*dd*dd,th=mix(clamp(bay8(f),0.,1.),clus(f),.7)*.98+.01;   // muzzle flash: a dithered burst of amber and white round you
       if(th<fl){v=1.;ic=th<fl*.45?vec3(1.):ink;}}
-    gl_FragColor=vec4(mix(mix(bg,flCol,flash),ic,clamp(v,0.,1.)),1.);   // ink amount -> the two colours of this time of day (lightning lights the paper)
+    gl_FragColor=vec4(mix(bg,ic,clamp(v,0.,1.)),1.);   // ink amount -> the two colours of this time of day
   }`,
   depthTest:false,depthWrite:false
 });
@@ -1494,7 +1379,7 @@ const ROCKS=(()=>{
   /* ---- layout: cells of 160 m, each seeded; big formations on high ground and ridges, small rocks at their feet ---- */
   const CELL=160,cache=new Map();
   const HB=(x,z)=>Math.min(Hbase(x,z),H(x,z));
-  const excluded=(x,z,r)=>bmW(x,z)>.2||Math.hypot(x-SPAWN.x,z-SPAWN.z)<46+r||(()=>{const[lx,lz]=pyrLocal(x,z);return Math.max(Math.abs(lx),Math.abs(lz))<FL_OUT+25+r})();
+  const excluded=(x,z,r)=>Math.hypot(x-SPAWN.x,z-SPAWN.z)<46+r||(()=>{const[lx,lz]=pyrLocal(x,z);return Math.max(Math.abs(lx),Math.abs(lz))<FL_OUT+25+r})();
   function score(x,z){const h=Hbase(x,z);let m=0;for(let k=0;k<8;k++){const a=k*Math.PI/4;m+=Hbase(x+45*Math.cos(a),z+45*Math.sin(a))/8}return h-m+.15*h}
   // one placed copy: sits on the lowest sand under its footprint, sunk by `sink`, never floating
   function put(kind,v,x,z,sx,sy,sz,yaw,tilt,sinkF,solid){
@@ -1679,11 +1564,9 @@ for(const m of BODIES)m.renderOrder=-2;stars.renderOrder=-2;   // drawn before t
 
 // sky: darker overhead, lighter at the horizon, dithered on a grid fixed to the sky itself
 const domeMat=new THREE.ShaderMaterial({
-  uniforms:{...DU,...CU,lS:{value:new THREE.Vector3()},lM:{value:new THREE.Vector3()},lM2:{value:new THREE.Vector3()},iS:{value:0},iM:{value:0},iM2:{value:0},cBase:{value:.03},bTint:{value:.35},dustK:{value:0},dustV:{value:.15},top:{value:0},hor:{value:.04},sunD:{value:new THREE.Vector3(1,0,0)},warm:{value:0},K:{value:500},skyW:{value:0}},
+  uniforms:{...DU,...CU,lS:{value:new THREE.Vector3()},lM:{value:new THREE.Vector3()},lM2:{value:new THREE.Vector3()},iS:{value:0},iM:{value:0},iM2:{value:0},cBase:{value:.03},bTint:{value:.35},dustK:{value:0},dustV:{value:.15},top:{value:0},hor:{value:.04},sunD:{value:new THREE.Vector3(1,0,0)},warm:{value:0},K:{value:500}},
   vertexShader:`varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:noise+glslDither+glslCloud+`uniform vec3 lS,lM,lM2;uniform float iS,iM,iM2,cBase,bTint,dustK,dustV,top,hor,warm,K,skyW;
-uniform vec3 sunD;varying vec3 vD;
-  float bmM(vec2 c){return thrAt(mod(c+vec2(3.,7.),512.))<skyW?.25:1.;}   // the far regions: the sky's ink in their pale code
+  fragmentShader:noise+glslDither+glslCloud+`uniform vec3 lS,lM,lM2;uniform float iS,iM,iM2,cBase,bTint,dustK,dustV,top,hor,warm,K;uniform vec3 sunD;varying vec3 vD;
   void main(){vec3 d=normalize(vD);float el=max(d.y,0.);
     float g=mix(hor,top,smoothstep(0.,.5,el));
     float tow=max(dot(normalize(d.xz+1e-5),normalize(sunD.xz+1e-5)),0.);
@@ -1702,12 +1585,12 @@ uniform vec3 sunD;varying vec3 vD;
         float o=ditherTone(clamp(c+shafts(cameraPosition,d,1400.)*.6,0.,1.),t);
         float sh=bTint*lc/max(c,1e-3)/max(lit,1e-4),tt=thrAt(mod(cell+vec2(9.,4.),512.)),code=1.;   // edges lit by a body take its colour
         if(tt<sh*a1)code=.4;else if(tt<sh*(a1+a2))code=.6;else if(tt<sh*lit)code=.8;
-        gl_FragColor=vec4(o*code,o,o*bmM(cell),1.);return;}
+        gl_FragColor=vec4(o*code,o,o,1.);return;}
     }
     float o=ditherTone(clamp(g,0.,1.),t);
     if(o<.01)discard;                                                    // empty sky: let the stars, sun and moons show
     float code=thrAt(mod(cell+vec2(9.,4.),512.))<bTint*1.6*wg/max(g,1e-3)?.4:1.;   // the glow toward the sun: blood red
-    gl_FragColor=vec4(o*code,o,o*bmM(cell),1.);}`,
+    gl_FragColor=vec4(o*code,o,o,1.);}`,
   side:THREE.BackSide,depthWrite:false});
 const dome=new THREE.Mesh(new THREE.SphereGeometry(3000,48,24),domeMat);dome.renderOrder=-1;dome.frustumCulled=false;sky.add(dome);
 
@@ -1752,15 +1635,15 @@ function skyLight(dt){
   L.normalize();
   // weather through the Lighting section: dust dims the bodies and their light, softens shadows, lifts the fill
   // clouds: drift with the shared wind; cover softens shadows and takes some direct light
-  const Q=QUAL[FX.quality],cov=FX.cOn?Math.min(.97,WX.cloud*FX.cCover):0;
+  const Q=QUAL[FX.quality],cov=FX.cOn?Math.min(.97,weather.cloud*FX.cCover):0;
   CU.cOff.value.x+=wind.dirX*(2+wind.air*1.2)*FX.cSpeed*dt;CU.cOff.value.y+=wind.dirZ*(2+wind.air*1.2)*FX.cSpeed*dt;
   CU.cCov.value=cov;CU.cDen.value=FX.cDen;CU.cQ.value=Q.cQ;CU.shN.value=Q.shN;CU.shDen.value=FX.shDen;CU.shScat.value=FX.shScat;
   tMat.uniforms.cTerr.value=Q.cTerr;pMat.uniforms.hQ.value=Q.heat;
-  const wl=Math.min(1,WX.dust/4*FX.wxLight),dim=Math.pow(Math.max(0,Math.min(1,1-(WX.dust-.5)/3.5)),1.2);
-  U.Li.value=Math.max(wS,wM)*(1-.6*wl)*(1-.35*cov*FX.wxLight)*WX.sun;U.soft.value=(1+3*wl+2.5*cov*FX.wxLight)*WX.soft;
+  const wl=Math.min(1,weather.dust/4*FX.wxLight),dim=Math.pow(Math.max(0,Math.min(1,1-(weather.dust-.5)/3.5)),1.2);
+  U.Li.value=Math.max(wS,wM)*(1-.6*wl)*(1-.35*cov*FX.wxLight);U.soft.value=1+3*wl+2.5*cov*FX.wxLight;
   U.L2.value.copy(_moon2);U.Li2.value=smooth(-.04,.16,_moon2.y)*FX.moon2*.35*dim;
   const day=smooth(-.08,.2,_sun.y),twi=1-smooth(.03,.24,Math.abs(_sun.y+.03));
-  U.fill.value=FX.fill*(1+.6*twi*(1-U.Li.value))*(1+.35*wl)*WX.fill+WX.flash*.9;          // twilight keeps the stripes readable
+  U.fill.value=FX.fill*(1+.6*twi*(1-U.Li.value))*(1+.35*wl);          // twilight keeps the stripes readable
   U.shQ.value=FX.shQ;U.bump.value=FX.bump;U.rough.value=FX.rough;U.hi.value=FX.hi;U.pits.value=FX.pits;U.pitD.value=FX.pitDepth;
   SKYF.cov=cov;SKYF.wl=wl;SKYF.dim=dim;SKYF.day=day;SKYF.twi=twi}
 function sandShading(){
@@ -1777,9 +1660,9 @@ function skyGradient(tm){
   const U=tMat.uniforms,L=U.L.value,cov=SKYF.cov,day=SKYF.day,twi=SKYF.twi;
   // sky gradient: night is near-black with a faint horizon; day a dim glow; dawn and dusk warmest toward the sun
   const G=FX.tOn?FX.skyGrad:0,hor=G*(.06+.22*day+.18*twi);
-  domeMat.uniforms.hor.value=hor;domeMat.uniforms.top.value=G*.03*day;domeMat.uniforms.warm.value=G*.5*twi*BIOME.here.desert;domeMat.uniforms.skyW.value=1-BIOME.here.desert;domeMat.uniforms.sunD.value.copy(_sun);
+  domeMat.uniforms.hor.value=hor;domeMat.uniforms.top.value=G*.03*day;domeMat.uniforms.warm.value=G*.5*twi;domeMat.uniforms.sunD.value.copy(_sun);
   U.hazeV.value=hor;
-  CU.sL.value.copy(L);CU.shK.value=FX.cOn&&FX.shOn?FX.shInt*WX.shaft*(.55+.2*WX.dust)*U.Li.value*1.6:0;   // shafts light the dust
+  CU.sL.value.copy(L);CU.shK.value=FX.cOn&&FX.shOn?FX.shInt*weather.shaft*(.55+.2*weather.dust)*U.Li.value*1.6:0;   // shafts light the dust
   {const D2=domeMat.uniforms;D2.lS.value.copy(_sun);D2.lM.value.copy(_moon);D2.lM2.value.copy(_moon2);
    D2.iS.value=smooth(-.06,.1,_sun.y)*FX.sun;D2.iM.value=smooth(-.06,.1,_moon.y)*FX.moon;D2.iM2.value=smooth(-.06,.1,_moon2.y)*FX.moon2*.6;D2.cBase.value=.025+.08*day}
   const dV=.055+.05*day;                 // dust is a darker tone: fewer, dimmer pixels
@@ -1788,12 +1671,12 @@ function skyGradient(tm){
   // defaults (dustK 0 = no haze); only the sky, the crest outlines and the dust particles react to storms.
   // Everything has been tuned that way, so they stay off. Un-comment to try it:
   // U.dustV.value=dV;U.dustK.value=weather.dustK;U.dustVis.value=weather.vis;
-  domeMat.uniforms.dustK.value=WX.dustK;domeMat.uniforms.dustV.value=dV;
-  const PP=pMat.uniforms;PP.visD.value=WX.vis;PP.dustK.value=WX.dustK;
-  PP.hz.value=WX.heat;PP.hAmp.value=FX.hhAmp;PP.hFq.value=FX.hhFreq;PP.hBand.value=FX.hhHeight*.02;PP.hDist.value=FX.hhDist;PP.tm.value=reduceMotion?0:tm%1000;
+  domeMat.uniforms.dustK.value=weather.dustK;domeMat.uniforms.dustV.value=dV;
+  const PP=pMat.uniforms;PP.visD.value=weather.vis;PP.dustK.value=weather.dustK;
+  PP.hz.value=weather.heat;PP.hAmp.value=FX.hhAmp;PP.hFq.value=FX.hhFreq;PP.hBand.value=FX.hhHeight*.02;PP.hDist.value=FX.hhDist;PP.tm.value=reduceMotion?0:tm%1000;
 }
 function skyBodies(tm){
-  const dim=SKYF.dim*WX.bodies;
+  const dim=SKYF.dim;
   const ppr=LH/(cam.fov*Math.PI/180);domeMat.uniforms.K.value=ppr;     // sky grid: about one cell per pixel
   for(let b=0;b<3;b++){const m=SKY_BODIES[b],dir=SKY_DIRS[b],lvl=b===1?Math.min(1,.5+FX.moon2):1;
     m.position.copy(dir).multiplyScalar(SKY_DIST);m.quaternion.copy(cam.quaternion);
@@ -1801,16 +1684,15 @@ function skyBodies(tm){
     const u=m.material.uniforms;u.glow.value=FX.lOn?FX.glow*dim:0;u.vis.value=lvl*dim;u.k.value=m.scale.x/SKY_DIST*ppr;
   }
   starMat.uniforms.tm.value=reduceMotion?0:tm;starMat.uniforms.dens.value=FX.stars;
-  starMat.uniforms.vis.value=FX.bOn?(1-smooth(-.14,.02,_sun.y))*Math.max(0,1-WX.dust/2)*WX.bodies:0;
+  starMat.uniforms.vis.value=FX.bOn?(1-smooth(-.14,.02,_sun.y))*Math.max(0,1-weather.dust/2):0;
 }
 function skyPalette(){
   const U=tMat.uniforms,wS=SKYF.wS,wM=SKYF.wM,day=SKYF.day,twi=SKYF.twi;
   const P=pMat.uniforms;
   for(let i=0;i<4;i++){const c=FX[BODY_COL[i]];if(c!==bodyCol[i]){bodyCol[i]=c;P[BODY_UNI[i]].value.set(c)}}   // re-read a colour only when it changes
-  U.sunK.value=wS/Math.max(1e-6,wS+wM);U.bTint.value=FX.bOn?FX.bTint*BIOME.here.desert:0;domeMat.uniforms.bTint.value=FX.bOn?FX.bTint*BIOME.here.desert:0;
+  U.sunK.value=wS/Math.max(1e-6,wS+wM);U.bTint.value=FX.bOn?FX.bTint:0;domeMat.uniforms.bTint.value=FX.bOn?FX.bTint:0;
   P.bg.value.copy(PAL.nBg).lerp(PAL.dBg,day).lerp(PAL.tBg,twi*.7);
   P.ink.value.copy(PAL.nInk).lerp(PAL.dInk,day).lerp(PAL.tInk,twi*.5);
-  BIOME.palette(P,day,twi);                          // the far regions' own colours, near and inside them
   skyState.day=day;skyState.twi=twi;skyState.light=wS>wM?'sun':wM>0?'main moon':'none';
   skyState.both=_moon.y>0&&_moon2.y>0;skyState.small=_moon2.y>0;
 }
@@ -1855,15 +1737,6 @@ const COND={
   hot:     {label:'hot, heat haze',     dust:0, wind:.6,  gust:.6,  heat:1,next:['clear','light']}};
 for(const[k,c]of Object.entries({clear:.08,light:.2,windy:.25,moderate:.35,heavy:.4,severe:.4,hot:0}))COND[k].cloud=c;
 for(const c of Object.values(COND))c.shaft=c.shaft||0;
-// the Highlands' own weather (BIOME): mist, rain, snow, storm, frost, sunshine, cloud and wetness of each state, and where it can drift next
-const HWC={
-  mist:   {label:'Highland mist',        fog:.85,vis:150, rain:0,  snow:0,storm:0,frost:0, sun:.3, cloud:.85,wet:.4,next:['drizzle','sun','frost','snow','drizzle']},
-  drizzle:{label:'drizzling rain',       fog:.35,vis:500, rain:.35,snow:0,storm:0,frost:0, sun:.35,cloud:.9, wet:.7,next:['mist','rain','sun']},
-  rain:   {label:'heavy Highland rain',  fog:.5, vis:260, rain:1,  snow:0,storm:0,frost:0, sun:.2, cloud:.97,wet:1, next:['drizzle','thunder','drizzle']},
-  thunder:{label:'Highland thunderstorm',fog:.4, vis:320, rain:1,  snow:0,storm:1,frost:0, sun:.12,cloud:1,  wet:1, next:['rain']},
-  frost:  {label:'cold morning frost',   fog:.3, vis:700, rain:0,  snow:0,storm:0,frost:1, sun:.6, cloud:.4, wet:0, next:['mist','sun','snow']},
-  sun:    {label:'rare clear sunshine',  fog:.04,vis:2500,rain:0,  snow:0,storm:0,frost:0, sun:1,  cloud:.45,wet:.1,next:['mist','drizzle']},
-  snow:   {label:'snow and sleet',       fog:.4, vis:420, rain:.15,snow:1,storm:0,frost:.6,sun:.3, cloud:.92,wet:.3,next:['mist','frost']}};
 const weather={target:'clear',cloud:.08,shaft:0,dust:0,windMul:1,gustMul:1,heatBoost:0,vis:2500,dustK:0,tempC:14,heat:0,duneMul:1,nextChange:120};
 function updateWeather(dt){
   const on=FX.wOn,auto=FX.wMode==='auto';
@@ -2751,8 +2624,8 @@ const dune=(()=>{
     // rocks: blocked points (sand can't erode from, settle on or pass through them); their tops shelter the lee side
     if(rk.length!==WW*WW){rk=new Uint8Array(WW*WW);hr=new Float32Array(WW*WW)}
     let anyRk=false;
-    for(let b=0;b<WW;b++)for(let a=0;a<WW;a++){const k=b*WW+a,X=hm.originX+(ci0+(a-MG)*step)*R,Z=hm.originZ+(cj0+(b-MG)*step)*R,tp=ROCKS.blockTop(X,Z);
-      rk[k]=tp>-1e8||bmW(X,Z)>.3?1:0;if(rk[k])anyRk=true;hr[k]=Math.max(h[k],tp)}   // the far regions count as rock
+    for(let b=0;b<WW;b++)for(let a=0;a<WW;a++){const k=b*WW+a,tp=ROCKS.blockTop(hm.originX+(ci0+(a-MG)*step)*R,hm.originZ+(cj0+(b-MG)*step)*R);
+      rk[k]=tp>-1e8?1:0;if(rk[k])anyRk=true;hr[k]=Math.max(h[k],tp)}
     const wx=wind.dirX,wz=wind.dirZ,q=windQ();S.q=q;
     const hsA=(A,fa,fb)=>{fa=Math.max(0,Math.min(WW-1.001,fa));fb=Math.max(0,Math.min(WW-1.001,fb));      // bilinear, in grid units
       const a=Math.floor(fa),b=Math.floor(fb),u=fa-a,v=fb-b,k=b*WW+a;
@@ -2835,7 +2708,7 @@ const dune=(()=>{
       const src=SAND.d.slice(),d2=SAND.d,k4=sm*.25;  // same strength as before, but the total sand never changes
       const j0=Math.max(0,gj0),j1=Math.min(N-1,gj0+span),i0=Math.max(0,gi0),i1=Math.min(N-1,gi0+span);
       const RW=i1-i0+1,rb=anyRk?new Uint8Array(RW*(j1-j0+1)):null;              // rocks: no smoothing through them either
-      if(rb)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)rb[(j-j0)*RW+i-i0]=ROCKS.blockTop(hm.originX+i*R,hm.originZ+j*R)>-1e8||bmW(hm.originX+i*R,hm.originZ+j*R)>.3?1:0;
+      if(rb)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)rb[(j-j0)*RW+i-i0]=ROCKS.blockTop(hm.originX+i*R,hm.originZ+j*R)>-1e8?1:0;
       const B=(i,j)=>rb&&rb[(j-j0)*RW+i-i0];
       for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*N+i;if(B(i,j))continue;
         if(i<i1&&!B(i+1,j)){const f=(src[k+1]-src[k])*k4;d2[k]+=f;d2[k+1]-=f}
@@ -3107,8 +2980,6 @@ const FXS=[
     ['cond','condition',Object.entries(COND).map(([k,c])=>[k,c.label]),v=>{FX.dust=COND[v].dust;FX.wMode='manual'}],
     ['dust','dust level',0,4,.05,v=>v.toFixed(2),()=>FX.wMode='manual'],['wSpeed','transition speed',.05,20,.05,v=>v.toFixed(2)+' lvl/min'],
     ['windMul','wind',0,2,.05,xf],['gustMul','gusts',0,3,.05,xf],['visMin','visibility (level 4)',15,200,5,v=>v+' m']]},
-  {id:'hweather',title:'Highland weather',rows:[['hwMode','mode',[['auto','auto (drifts)'],['manual','manual']]],
-    ['hwCond','condition',Object.entries(HWC).map(([k,c])=>[k,c.label]),()=>{FX.hwMode='manual'}]]},
   {id:'dustp',title:'Dust',tog:'uOn',rows:[['uDens','density',.2,3,.05,xf],['uSize','size',.3,3,.05,xf],['uSpeed','speed',.3,2.5,.05,xf],
     ['uLife','lifetime',.3,3,.05,xf],['uRate','emission rate',0,3,.05,xf]]},
   {id:'clouds',title:'Clouds & Light Shafts',tog:'cOn',rows:[['cCover','coverage',0,2,.05,xf],['cDen','density',0,1,.05,pct],['cSpeed','speed',0,4,.05,xf],
@@ -4579,330 +4450,9 @@ const TC=(()=>{
   return{btn,tap};
 })();
 
-/* ---------- biomes: what stands in them, their colours, the Highland weather (the ground itself: asiaH, highH) ----------
-   Colour codes, carried in blue (b = ink × code; r = g = ink), read by the post pass:
-     .85 greenery · .7 water · .55 heather (Highlands) / white flowers (mountains) · .4 peat and bark
-     .25 mist, cloud, frost and snow · .1 slate stone (Highlands). 1 = the region's own ink.          */
-const BIOME=(()=>{
-  const T0=performance.now();                 // (stats: how long building them took, and how many triangles)
-  const MV=.85,MW=.7,MH=.55,MP=.4,MS=.25,MR=.1;
-  const rng=mulberry32(90210);
-  const C=h=>new THREE.Color(h);
-  // each region's two print colours (night, day, dawn/dusk) and its coded colours (day; night is darker)
-  const PALS={
-    asia:{nBg:C('#101519'),nInk:C('#9fb0b3'),dBg:C('#e8eae5'),dInk:C('#56636a'),tBg:C('#dcd8d0'),tInk:C('#4c5860'),
-      mat:[C('#5f8a60'),C('#86c9bf'),C('#f6f6ef'),C('#a49f92'),C('#ffffff'),C('#3e474c')]},
-    high:{nBg:C('#0c0f13'),nInk:C('#6d7a5f'),dBg:C('#66707a'),dInk:C('#99a466'),tBg:C('#5a5660'),tInk:C('#a59a68'),
-      mat:[C('#4f6b3a'),C('#2c5358'),C('#8c6a98'),C('#5e3a2a'),C('#d3d9de'),C('#3b4148')]}};
-  const FROST=C('#e3e9ee');
-  const here={a:0,h:0,desert:1};
-  // the weather as the sky and lights use it: the desert's own, blended toward the region's where you are
-  const wxL={cloud:0,dust:0,dustK:0,vis:2500,heat:0,shaft:0,sun:1,fill:1,soft:1,bodies:1,flash:0};
-  // Highland weather: drifts by itself between neighbouring states (or set in the debug menu), blending over ~20 s
-  const hw={fog:.8,vis:160,rain:0,snow:0,storm:0,frost:0,sun:.35,cloud:.8,wet:.3,target:'mist',next:150,bolt:4,flash:0};
-  const HWK=['fog','vis','rain','snow','storm','frost','sun','cloud','wet'];
-
-  /* ---- geometry: positions, normals and a colour code per vertex, gathered in 500 m chunks ---- */
-  const chunks=new Map();
-  function G(x,z){const k=Math.floor(x/500)+','+Math.floor(z/500);let g=chunks.get(k);if(!g){g={p:[],n:[],c:[]};chunks.set(k,g)}return g}
-  const solids=new Map();                     // collisions: circles (x, z, r, top) on a 40 m grid
-  function solid(x,z,r,top){const k=Math.floor(x/40)+','+Math.floor(z/40);let a=solids.get(k);if(!a)solids.set(k,a=[]);a.push([x,z,r,top])}
-  function tri(g,a,b,c,na,nb,nc,code){g.p.push(...a,...b,...c);g.n.push(...na,...nb,...nc);g.c.push(code,code,code)}
-  // a tube along points, with a radius at each: trunks, branches, roots, bamboo
-  function tube(g,pts,rad,code,sides=6){
-    const rings=[];
-    for(let i=0;i<pts.length;i++){
-      const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];let t=vSub(b,a);const tl=Math.hypot(...t)||1;t=t.map(v=>v/tl);
-      let u=Math.abs(t[1])<.9?vCross(t,[0,1,0]):vCross(t,[1,0,0]);const ul=Math.hypot(...u);u=u.map(v=>v/ul);const w=vCross(t,u);
-      const ring=[];for(let s=0;s<sides;s++){const an=s/sides*Math.PI*2,c=Math.cos(an),sn=Math.sin(an),nn=[u[0]*c+w[0]*sn,u[1]*c+w[1]*sn,u[2]*c+w[2]*sn];
-        ring.push([pts[i][0]+nn[0]*rad[i],pts[i][1]+nn[1]*rad[i],pts[i][2]+nn[2]*rad[i]],nn)}
-      rings.push(ring)}
-    for(let i=0;i<rings.length-1;i++)for(let s=0;s<sides;s++){const s2=(s+1)%sides,A=rings[i][s*2],B=rings[i][s2*2],C2=rings[i+1][s*2],D=rings[i+1][s2*2],
-      nA=rings[i][s*2+1],nB=rings[i][s2*2+1],nC=rings[i+1][s*2+1],nD=rings[i+1][s2*2+1];
-      tri(g,A,B,D,nA,nB,nD,code);tri(g,A,D,C2,nA,nD,nC,code)}
-  }
-  // a lumpy ellipsoid: foliage pads, stones, islands. shape(x,y,z) may move each unit-sphere point first
-  const ICO=[0,1,2].map(d=>new THREE.IcosahedronGeometry(1,d).attributes.position.array);   // 20, 80 and 320 triangles
-  function blob(g,cx,cy,cz,rx,ry,rz,code,lvl,shape,codeAt){   // lvl: 0 coarse, 1, 2 fine
-    const src=ICO[lvl],j=rng()*9;
-    for(let i=0;i<src.length;i+=9){const P=[],N=[],K=[];
-      for(let k=0;k<3;k++){let x=src[i+k*3],y=src[i+k*3+1],z=src[i+k*3+2];
-        const bump=1+.13*Math.sin(x*4.1+j)*Math.sin(y*3.7+j*1.3)*Math.sin(z*4.3+j*.7);x*=bump;y*=bump;z*=bump;
-        let q=shape?shape(x,y,z):[x,y,z];
-        P.push([cx+q[0]*rx,cy+q[1]*ry,cz+q[2]*rz]);const nl=Math.hypot(x/rx,y/ry,z/rz);N.push([x/rx/nl,y/ry/nl,z/rz/nl]);K.push(codeAt?codeAt(q[1]):code)}
-      g.p.push(...P[0],...P[1],...P[2]);g.n.push(...N[0],...N[1],...N[2]);g.c.push(...K)}
-  }
-  // a box turned by yaw and tipped by tilt (about its local x): standing stones, walls, planks
-  function box(g,cx,cy,cz,sx,sy,sz,yaw,code,tilt=0){
-    const c=Math.cos(yaw),s=Math.sin(yaw),ct=Math.cos(tilt),st2=Math.sin(tilt);
-    const T=(x,y,z)=>{const y2=y*ct-z*st2,z2=y*st2+z*ct;return[cx+x*c+z2*s,cy+y2,cz-x*s+z2*c]};
-    const R=(x,y,z)=>{const y2=y*ct-z*st2,z2=y*st2+z*ct;return[x*c+z2*s,y2,-x*s+z2*c]};
-    const F=[[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[0,0,1],[1,0,0]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[0,1,0],[1,0,0]]];
-    for(const[n,u,v]of F){const h=[sx/2,sy/2,sz/2],o=n.map((k,i)=>k*h[i]),U=u.map((k,i)=>k*h[i]),V=v.map((k,i)=>k*h[i]);
-      const q=(a,b)=>T(o[0]+U[0]*a+V[0]*b,o[1]+U[1]*a+V[1]*b,o[2]+U[2]*a+V[2]*b),nn=R(...n);
-      tri(g,q(-1,-1),q(1,-1),q(1,1),nn,nn,nn,code);tri(g,q(-1,-1),q(1,1),q(-1,1),nn,nn,nn,code)}
-  }
-  const ground=(x,z)=>Hbase(x,z);
-  const slope=(x,z)=>{const e=2;return Math.hypot(ground(x+e,z)-ground(x-e,z),ground(x,z+e)-ground(x,z-e))/(2*e)};
-
-  /* ---- trees ---- */
-  // foliage pad: a cluster of flattened blobs, the sculpted cloud-like canopy of an old pine or bonsai
-  function pad(g,x,y,z,s,code=MV){const n=3+Math.floor(rng()*3);for(let i=0;i<n;i++){const a=rng()*6.28,r=rng()*s*.75;
-    blob(g,x+Math.cos(a)*r,y+(rng()-.3)*s*.28,z+Math.sin(a)*r,s*(.6+rng()*.45),s*(.28+rng()*.12),s*(.6+rng()*.45),code,s>3.5?1:0)}}
-  // an ancient bonsai-like tree; out: the outward direction if it grows from a cliff edge
-  function bonsai(g,x,y,z,s,out,bark){
-    let yaw=rng()*6.28;const lean=out?0:.35+rng()*.55,N=7,L=(out?5:6.5)*s,pts=[[x,y-.8*s,z]],rad=[.62*s];
-    let px=x,py=y,pz=z;
-    for(let i=1;i<=N;i++){const k=i/N;yaw+=(rng()-.5)*1.3;
-      let d=out?[out[0]*(1-.5*k),.25+.75*k*k,out[1]*(1-.5*k)]:[Math.sin(yaw)*lean*(.4+k),1-.55*k*lean,Math.cos(yaw)*lean*(.4+k)];
-      const dl=Math.hypot(...d);d=d.map(v=>v/dl);const sl=L/N*(1.25-.5*k);px+=d[0]*sl;py+=d[1]*sl;pz+=d[2]*sl;pts.push([px,py,pz]);rad.push(s*(.6-.42*k))}
-    tube(g,pts,rad,bark,7);
-    for(let r=0;r<4;r++){const a=rng()*6.28,l=(1.6+rng()*1.6)*s;   // exposed roots gripping the rock
-      tube(g,[[x,y+.4*s,z],[x+Math.cos(a)*l*.55,y-.15*s,z+Math.sin(a)*l*.55],[x+Math.cos(a)*l,y-1.1*s-rng()*s,z+Math.sin(a)*l]],[.3*s,.17*s,.06*s],bark,5)}
-    pad(g,px,py+.3*s,pz,(2+rng()*.8)*s);
-    for(let i=3;i<=N;i++){if(rng()<.3)continue;const a=rng()*6.28,l=(2.4+rng()*2.6)*s,b=pts[i],dr=.2+rng()*.3;   // long horizontal limbs
-      const m=[b[0]+Math.cos(a)*l*.5,b[1]-dr*s,b[2]+Math.sin(a)*l*.5],e=[b[0]+Math.cos(a)*l,b[1]+(rng()-.2)*s,b[2]+Math.sin(a)*l];
-      tube(g,[b,m,e],[rad[i]*.55,rad[i]*.35,.08*s],bark,5);pad(g,e[0],e[1]+.25*s,e[2],(1.3+rng()*.9)*s)}
-    if(rng()<.4){const b=pts[3];for(let k=0;k<3;k++){const a=rng()*6.28;   // hanging roots and trailing growth
-      tube(g,[[b[0],b[1],b[2]],[b[0]+Math.cos(a)*.6,b[1]-2.5*s,b[2]+Math.sin(a)*.6]],[.06*s,.03*s],MV,3)}}
-    solid(x,z,.62*s,y+L);
-  }
-  // Highland trees, all bent by the prevailing westerly: Scots pine, birch, dead snag
-  function pine(g,x,y,z,s,dead){
-    const pts=[[x,y-.5,z]],rad=[.42*s],H=(10+rng()*5)*s,bend=.15+rng()*.35;let px=x,py=y,pz=z;
-    for(let i=1;i<=6;i++){const k=i/6;px+=bend*k*1.4*s+(rng()-.5)*.4*s;pz+=(rng()-.5)*.6*s;py+=H/6;pts.push([px,py,pz]);rad.push(s*(.42-.32*k))}
-    tube(g,pts,rad,MP,6);
-    for(let i=3;i<=6;i++){const a=(rng()-.5)*2.2,l=(1.5+rng()*2.5)*s*(1.2-i/7),b=pts[i];   // limbs reach downwind
-      const e=[b[0]+Math.cos(a)*l+l*.5,b[1]+(rng()-.4)*s,b[2]+Math.sin(a)*l];tube(g,[b,e],[rad[i]*.5,.06*s],MP,4);
-      if(!dead)pad(g,e[0]+.4*s,e[1]+.2*s,e[2],(1.3+rng()*.8)*s)}
-    if(!dead)pad(g,px+.6*s,py+.3*s,pz,(1.8+rng()*.6)*s);
-    solid(x,z,.45*s,y+H);
-  }
-  function birch(g,x,y,z,s){
-    const pts=[[x,y-.4,z]],rad=[.2*s],H=(7+rng()*3)*s;let px=x,py=y,pz=z;
-    for(let i=1;i<=5;i++){px+=.25*s*i/5+(rng()-.5)*.2*s;pz+=(rng()-.5)*.3*s;py+=H/5;pts.push([px,py,pz]);rad.push(s*(.2-.15*i/5))}
-    tube(g,pts,rad,MS,5);
-    for(let k=0;k<4;k++){const b=pts[3+Math.floor(rng()*3)];blob(g,b[0]+(rng()-.2)*1.6*s,b[1]+rng()*1.2*s,b[2]+(rng()-.5)*1.6*s,1.3*s,1.1*s,1.3*s,MV,0)}
-    solid(x,z,.22*s,y+H);
-  }
-  function bamboo(g,x,y,z,n){for(let i=0;i<n;i++){const a=rng()*6.28,r=rng()*3.5,bx=x+Math.cos(a)*r,bz=z+Math.sin(a)*r,by=ground(bx,bz),h=8+rng()*7,lx=(rng()-.5)*1.4,lz=(rng()-.5)*1.4;
-    tube(G(bx,bz),[[bx,by-.3,bz],[bx+lx*.4,by+h*.5,bz+lz*.4],[bx+lx,by+h,bz+lz]],[.11,.09,.05],MV,4);
-    for(let k=0;k<3;k++){const t=.55+k*.15;blob(G(bx,bz),bx+lx*t+(rng()-.5)*1.2,by+h*t,bz+lz*t+(rng()-.5)*1.2,.9,.35,.9,MV,0)}}}
-
-  /* ---- placing the mountains' features ---- */
-  const A=[BM.ax,BM.az],HL=[BM.hx,BM.hz];
-  const inA=(x,z,k=.75)=>bmA(x,z)>k,inH=(x,z,k=.75)=>bmH(x,z)>k;
-  const disc=(c,R)=>{const a=rng()*6.283,r=Math.sqrt(rng())*R;return[c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r]};
-  // the steepest way down from a point, if the ground falls away sharply within 12 m: [ux, uz, drop]
-  function edgeAt(x,z){const h=ground(x,z);let best=null;for(let k=0;k<12;k++){const a=k/12*Math.PI*2,u=Math.cos(a),v=Math.sin(a),d=h-ground(x+u*12,z+v*12);if(!best||d>best[2])best=[u,v,d]}return best}
-  const pools=[],falls=[];let summit=null,arrive=null;
-  {
-    // the great tree: the highest flat summit near the heart of the mountains
-    for(let n=0;n<2500;n++){const[x,z]=disc(A,900),h=ground(x,z);if(h>40&&slope(x,z)<.12&&(!summit||h>summit[2]))summit=[x,z,h]}
-    // where you arrive (BIOME.go): a broad flat plateau near the heart
-    for(let n=0;n<6000&&!arrive;n++){const[x,z]=disc(A,350+n*.15),h=ground(x,z);if(h>10&&slope(x,z)<.12&&[[20,0],[-20,0],[0,20],[0,-20]].every(([u,v])=>ground(x+u,z+v)>h-3))arrive=[x,z]}
-    // springs and pools on the plateau tops (the ground shader draws the water from bPool)
-    for(let n=0;n<3000&&pools.length<8;n++){const[x,z]=disc(A,1200),h=ground(x,z),r=6+rng()*9;
-      if(h<5||slope(x,z)>.2)continue;let ok=true;for(let k=0;k<8;k++){const a=k*Math.PI/4;if(Math.abs(ground(x+Math.cos(a)*r,z+Math.sin(a)*r)-h)>3)ok=false}
-      if(ok&&pools.every(p=>Math.hypot(p[0]-x,p[1]-z)>200))pools.push([x,z,r,h])}
-    // waterfalls: where a plateau top meets a sheer drop
-    for(let n=0;n<9000&&falls.length<16;n++){const[x,z]=disc(A,1250),h=ground(x,z);if(h<20||slope(x,z)>.15)continue;
-      const e=edgeAt(x,z);if(!e||e[2]<35)continue;
-      let ex=x,ez=z;for(let k=0;k<14;k++){if(ground(ex+e[0],ez+e[1])<h-2.5)break;ex+=e[0];ez+=e[1]}   // walk to the lip
-      const bot=Math.max(BM.CLOUD-30,ground(ex+e[0]*16,ez+e[1]*16));if(h-bot<30)continue;
-      if(falls.every(f=>Math.hypot(f.x-ex,f.z-ez)>(falls.length<5?70:160)))falls.push({x:ex,z:ez,ux:e[0],uz:e[1],top:ground(ex,ez),bot,w:4+rng()*7})}
-  }
-  // trees on the plateau tops, cliff-edge trees growing out over the drop, bamboo in sheltered hollows
-  {let n=0;for(let k=0;k<20000&&n<170;k++){const[x,z]=disc(A,2200);if(!inA(x,z,.6))continue;const h=ground(x,z);if(h<-12)continue;
-      const sl=slope(x,z),e=edgeAt(x,z);
-      if(sl<.35&&e&&e[2]>25&&rng()<.6){bonsai(G(x,z),x+e[0]*1.5,ground(x+e[0]*1.5,z+e[1]*1.5),z+e[1]*1.5,.7+rng()*.6,[e[0],e[1]],rng()<.5?1:MP);n++}
-      else if(sl<.2&&rng()<.35){bonsai(G(x,z),x,h,z,.6+rng()*.9,null,rng()<.5?1:MP);n++}}
-    for(let k=0;k<18;k++){for(let t=0;t<200;t++){const[x,z]=disc(A,1300),h=ground(x,z);if(h>5&&slope(x,z)<.12){bamboo(x,h,z,10+Math.floor(rng()*10));break}}}
-    if(summit)bonsai(G(summit[0],summit[1]),summit[0],summit[2],summit[1],3.4,null,MP);
-    for(const p of pools.slice(0,2))for(let k=0;k<4;k++){const a=k*1.57+rng()*.6,x=p[0]+Math.cos(a)*(p[2]+4),z=p[1]+Math.sin(a)*(p[2]+4);bonsai(G(x,z),x,ground(x,z),z,.6+rng()*.4,null,1)}}
-  // hanging vines down the cliffs beside the falls
-  for(const f of falls)for(let k=0;k<5;k++){const o=(rng()-.5)*30,x=f.x-f.uz*o+f.ux*.6,z=f.z+f.ux*o+f.uz*.6,top=ground(x-f.ux,z-f.uz),l=6+rng()*18;
-    tube(G(x,z),[[x,top,z],[x+f.ux*.8,top-l*.5,z+f.uz*.8],[x+f.ux*.5,top-l,z+f.uz*.5]],[.12,.08,.03],MV,3)}
-  // floating islands over the cloud sea, a few with a tree
-  for(let k=0;k<14;k++){let x,z;for(let t=0;t<200;t++){[x,z]=disc(A,1400);if(ground(x,z)<-40)break}
-    const r=10+rng()*28,y=-5+rng()*90,g=G(x,z);
-    blob(g,x,y,z,r,r*.55,r*(.7+rng()*.5),1,2,(a,b,c)=>b>0?[a,b*.35,c]:[a*(1+b*.55),b*2.4,c*(1+b*.55)],q=>q>.2?MV:1);
-    if(rng()<.7)bonsai(g,x+(rng()-.5)*r*.4,y+r*.55*.3,z+(rng()-.5)*r*.4,.6+r/40,null,rng()<.5?1:MP)}
-  // a natural stone arch over the first waterfall's lip
-  if(falls[0]){const f=falls[0],g=G(f.x,f.z),ar=new THREE.TorusGeometry(f.w*.9+3,2.2,6,14,Math.PI).toNonIndexed(),P=ar.attributes.position.array,N=ar.attributes.normal.array,yaw=Math.atan2(f.ux,f.uz);
-    const c=Math.cos(yaw),s=Math.sin(yaw);for(let i=0;i<P.length;i+=3){const x=P[i],y=P[i+1],z=P[i+2];g.p.push(f.x+x*c+z*s+f.ux*1.5,f.top-1+y,f.z-x*s+z*c+f.uz*1.5);g.n.push(N[i]*c+N[i+2]*s,N[i+1],-N[i]*s+N[i+2]*c);g.c.push(1)}}
-  // distant peaks fading into the white: some carry a lone tree on the summit
-  const peaks=[];
-  for(let k=0;k<16;k++){const a=rng()*6.283,r=1700+rng()*1700,x=A[0]+Math.cos(a)*r,z=A[1]+Math.sin(a)*r;if(!inA(x,z,.02))continue;
-    const R=90+rng()*160,Ht=260+rng()*420,g=G(x,z),geo=new THREE.CylinderGeometry(R*.14,R,Ht,9,5,true).toNonIndexed(),P=geo.attributes.position.array,N=geo.attributes.normal.array,j=rng()*9;
-    for(let i=0;i<P.length;i+=3){const yy=P[i+1]/Ht+.5,w=1+.18*Math.sin(P[i]*.05+j+yy*7)*Math.sin(P[i+2]*.05+j);g.p.push(x+P[i]*w,-70+yy*Ht,z+P[i+2]*w);g.n.push(N[i],N[i+1],N[i+2]);g.c.push(1)}
-    if(rng()<.4)bonsai(g,x,-70+Ht-2,z,4+rng()*2,null,MP);peaks.push([x,z])}
-
-  /* ---- the Highlands' features ---- */
-  {let n=0;for(let k=0;k<20000&&n<140;k++){const[x,z]=disc(HL,2300);if(!inH(x,z,.55))continue;const h=ground(x,z);if(h<BM.WL+1||slope(x,z)>.6)continue;
-      const r=rng();if(r<.55)pine(G(x,z),x,h,z,.8+rng()*.5,rng()<.15);else if(r<.85)birch(G(x,z),x,h,z,.8+rng()*.4);else pine(G(x,z),x,h,z,.7,true);n++}
-    // dense pockets of dark woodland in a few sheltered valleys
-    for(let k=0;k<5;k++){let c=null;for(let t=0;t<400&&!c;t++){const[x,z]=disc(HL,1300),h=ground(x,z);if(h>BM.WL+3&&h<10&&slope(x,z)<.2)c=[x,z]}
-      if(c)for(let i=0;i<22;i++){const x=c[0]+(rng()-.5)*70,z=c[1]+(rng()-.5)*70,h=ground(x,z);if(h>BM.WL+1)pine(G(x,z),x,h,z,.8+rng()*.4,false)}}}
-  // a stone circle on the highest broad hilltop near the heart
-  const hilltop=(()=>{let b=null;for(let n=0;n<3000;n++){const[x,z]=disc(HL,1000),h=ground(x,z);if(slope(x,z)<.1&&(!b||h>b[2]))b=[x,z,h]}return b})();
-  if(hilltop){const[x0,z0]=hilltop;for(let k=0;k<13;k++){const a=k/13*Math.PI*2+rng()*.1,x=x0+Math.cos(a)*11,z=z0+Math.sin(a)*11,h=2.3+rng()*1.6,fall=rng()<.15;
-    box(G(x,z),x,ground(x,z)+(fall?.3:h/2-.5),z,1.1,fall?.6:h,fall?h:.55,a+Math.PI/2+(rng()-.5)*.3,MR,(rng()-.5)*.15);if(!fall)solid(x,z,.8,ground(x,z)+h)}
-    const x=x0+2,z=z0-1;box(G(x,z),x,ground(x,z)+2,z,1.2,5,.7,rng()*3,MR,.08);solid(x,z,.9,ground(x,z)+5)}   // and one tall stone inside it
-  // lone standing stones across the moor
-  for(let k=0;k<26;k++){const[x,z]=disc(HL,1800);if(!inH(x,z,.6)||ground(x,z)<BM.WL+1)continue;const h=1.8+rng()*2.4;box(G(x,z),x,ground(x,z)+h/2-.4,z,1,h,.5,rng()*6.28,MR,(rng()-.5)*.25);solid(x,z,.75,ground(x,z)+h)}
-  // ruins: walls with gaps and broken tops, half reclaimed: cottages, a chapel, a watchtower, dry-stone walls
-  function wall(x0,z0,x1,z1,hgt,th,gapAt){const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/1.2)),yaw=Math.atan2(x1-x0,z1-z0);
-    for(let i=0;i<n;i++){const t=(i+.5)/n;if(gapAt&&Math.abs(t-gapAt)<.12)continue;const x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,h=hgt*(.55+.45*Math.abs(Math.sin(i*1.7+x)))*(rng()<.12?.4:1);
-      box(G(x,z),x,ground(x,z)+h/2-.25,z,th,h,L/n*1.02,yaw,MR);solid(x,z,Math.max(th,.6),ground(x,z)+h)}}
-  function ruin(x,z,w,d,h,yaw,door){const c=Math.cos(yaw),s=Math.sin(yaw),P=(a,b)=>[x+a*c+b*s,z-a*s+b*c],k=[P(-w/2,-d/2),P(w/2,-d/2),P(w/2,d/2),P(-w/2,d/2)];
-    wall(...k[0],...k[1],h,.7,door?.5:0);wall(...k[1],...k[2],h*.8,.7,rng()<.5?.4:0);wall(...k[2],...k[3],h*.6,.7,0);wall(...k[3],...k[0],h,.7,.6)}
-  const flatSpot=(R,lo,hi)=>{for(let t=0;t<600;t++){const[x,z]=disc(HL,R),h=ground(x,z);if(h>lo&&h<hi&&slope(x,z)<.12)return[x,z]}return null};
-  for(let k=0;k<4;k++){const p=flatSpot(1500,BM.WL+3,60);if(p)ruin(p[0],p[1],7,5,2.8,rng()*3,true)}
-  {const p=flatSpot(1200,BM.WL+3,50);if(p)ruin(p[0],p[1],8,14,5,rng()*3,true)}                     // the chapel
-  {const p=flatSpot(1400,20,200);if(p){for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=p[0]+Math.cos(a)*3.2,z=p[1]+Math.sin(a)*3.2,h=k<9?7+rng()*4:1+rng()*2;   // the collapsed tower
-    box(G(x,z),x,ground(x,z)+h/2-.3,z,1.4,h,.9,a,MR);solid(x,z,.8,ground(x,z)+h)}}}
-  for(let k=0;k<6;k++){let p=disc(HL,1600),a=rng()*6.28;for(let i=0;i<60;i++){a+=(rng()-.5)*.25;const q=[p[0]+Math.sin(a)*6,p[1]+Math.cos(a)*6];   // dry-stone walls wandering over the hills
-    if(ground(...q)>BM.WL+.5&&inH(...q,.5))wall(p[0],p[1],q[0],q[1],1,.6,0);p=q}}
-  // wooden walkways across the bog, and a jetty out into a loch
-  const bogWalk=(x0,z0,a,n)=>{let x=x0,z=z0;for(let i=0;i<n;i++){a+=(rng()-.5)*.08;x+=Math.sin(a)*.42;z+=Math.cos(a)*.42;const y=Math.max(ground(x,z),BM.WL-.2)+.25;box(G(x,z),x,y,z,1.6,.08,.3,a,MP);if(i%6===0){box(G(x,z),x-Math.cos(a)*.7,y-.4,z+Math.sin(a)*.7,.14,.9,.14,a,MP);box(G(x,z),x+Math.cos(a)*.7,y-.4,z-Math.sin(a)*.7,.14,.9,.14,a,MP)}}};
-  for(let k=0;k<4;k++){const p=flatSpot(1500,BM.WL-.5,BM.WL+2.5);if(p)bogWalk(p[0],p[1],rng()*6.28,220+Math.floor(rng()*200))}
-  {let shore=null;for(let t=0;t<3000&&!shore;t++){const[x,z]=disc(HL,1300);if(Math.abs(ground(x,z)-(BM.WL+.5))<.6)for(let k=0;k<8;k++){const a=k*Math.PI/4;if(ground(x+Math.sin(a)*14,z+Math.cos(a)*14)<BM.WL-.5){shore=[x,z,a];break}}}
-    if(shore)bogWalk(shore[0],shore[1],shore[2],40)}
-  // far hills in the mist round the Highlands
-  for(let k=0;k<10;k++){const a=rng()*6.283,r=1700+rng()*1600,x=HL[0]+Math.cos(a)*r,z=HL[1]+Math.sin(a)*r;if(!inH(x,z,.02))continue;
-    const g=G(x,z);blob(g,x,-30,z,300+rng()*300,120+rng()*140,250+rng()*250,1,2,(a,b,c)=>[a,Math.max(b,-.2),c],q=>q>.55?MS:1)}
-
-  /* ---- the material: lit like the rocks, dithered, coded; in the mountains it fades to the white with distance and
-     sinks into the cloud sea; in the Highlands the mist takes it ---- */
-  const U={...DU,...LIGHT,...BU};
-  const mat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,uniforms:U,
-    vertexShader:`attribute float code;varying vec3 vW,vN;varying float vC;
-      void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normal;vC=code;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader:glslDither+glslLight+glslBM+`uniform float bT,bFog,bVis,bSnow;varying vec3 vW,vN;varying float vC;
-      float hh(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
-      void main(){vec3 N=normalize(vN);
-        vec3 a=abs(N);vec2 q=a.x>a.y&&a.x>a.z?vW.zy:a.y>a.z?vW.xz:vW.xy;vec2 fw=fwidth(q);float fp=max(fw.x,fw.y)*1.6;
-        float v=fill*.3+.62*max(dot(N,L),0.)*Li+.22*max(dot(N,L2),0.)*Li2+.12*max(N.y,0.)*Li;
-        float code=vC;
-        if(code>.8&&code<.95)v*=.5+.75*step(.45,hh(floor(q*2.2)));                  // foliage: clusters of small leaves
-        else if(code>.35&&code<.45)v*=.75+.4*step(.5,fract(q.x*1.3+sin(q.y*.7)*.4));   // bark: furrows
-        if(code<.3&&code>.2)v=max(v,.5);                                   // pale things (birch bark, snow) stay pale
-        if(vW.y>bSnow&&N.y>.4){code=.25;v=max(v,.8);}                     // snow settles on high tops
-        float dist=length(vW-cameraPosition),aA=bmA(vW.xz),aH=bmH(vW.xz);
-        if(aA>aH){float cl=smoothstep(BM_CLOUD+4.,BM_CLOUD-12.,vW.y);v=mix(v,.05,cl);if(cl>.5)code=.25;
-          v*=1.-.85*smoothstep(250.,1500.,dist)*aA;}
-        float fa=bFog*aH*(1.-exp(-pow(dist/bVis,2.)));
-        float o=ditherTone(clamp(v,0.,1.),thrW(q*2.,fp));
-        if(fa>0.&&thrAt(mod(gl_FragCoord.xy+vec2(7.,3.),512.))<fa){o=ditherTone(.55,thrW(q*2.+9.,fp));code=.25;}
-        if(o<.01&&dOn>.5){gl_FragColor=vec4(0.,0.,0.,1.);return;}
-        gl_FragColor=vec4(o,o,o*code,1.);}`});
-  const meshes=[];
-  for(const[k,g]of chunks){if(!g.p.length)continue;const geo=new THREE.BufferGeometry();
-    geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('code',new THREE.Float32BufferAttribute(g.c,1));
-    geo.computeBoundingSphere();const m=new THREE.Mesh(geo,mat);m.visible=false;scene.add(m);meshes.push(m)}
-  chunks.clear();
-
-  /* ---- waterfalls: falling streaks in water colour with white foam, and the stream feeding each one ---- */
-  const fallMat=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...DU,...BU},
-    vertexShader:`attribute vec3 fd;varying vec2 vU;varying float vY;varying vec3 vF;void main(){vU=uv;vF=fd;vec4 w=modelMatrix*vec4(position,1.);vY=w.y;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader:glslDither+glslBM+`uniform float bT;varying vec2 vU;varying float vY;varying vec3 vF;
-      float hh(float x){return fract(sin(x*127.1)*43758.5453);}
-      void main(){float W=vF.x,Lh=vF.y,kind=vF.z;                          // kind 0: the fall; 1: the stream on top
-        float col=floor(vU.x*W/.45),r=hh(col+kind*31.),y=vU.y*Lh;
-        float sp=kind<.5?7.+3.*r:1.6+r,per=kind<.5?5.+4.*r:2.+r;
-        float s=fract((y-bT*sp)/per+r*7.);
-        float on=step(s,kind<.5?.6:.35)*step(abs(vU.x-.5)*2.,.92+.08*sin(y*.3+r*9.));
-        float foam=kind<.5?smoothstep(.96,1.,vU.y)+.35*step(.9,r)+.5*(1.-smoothstep(0.,.04,vU.y)):.15;
-        if(vY<BM_CLOUD)on*=smoothstep(BM_CLOUD-14.,BM_CLOUD,vY);           // into the cloud below
-        float t=thrAt(mod(gl_FragCoord.xy,512.));if(on<.5||t>.92)discard;
-        float code=thrAt(mod(gl_FragCoord.xy+vec2(3.,11.),512.))<foam?.25:.7;
-        gl_FragColor=vec4(1.,1.,code,1.);}`});
-  let fallMesh=null;
-  {const P=[],UV=[],FD=[];
-    const quad=(a,b,c,d,w,l,kind)=>{P.push(...a,...b,...c,...a,...c,...d);UV.push(0,0,1,0,1,1,0,0,1,1,0,1);for(let i=0;i<6;i++)FD.push(w,l,kind)};
-    for(const f of falls){const sx=-f.uz*f.w/2,sz=f.ux*f.w/2,ox=f.x+f.ux*1.2,oz=f.z+f.uz*1.2,L=f.top-f.bot+8;
-      quad([ox-sx,f.top+.15,oz-sz],[ox+sx,f.top+.15,oz+sz],[ox+sx+f.ux*3,f.bot-8,oz+sz+f.uz*3],[ox-sx+f.ux*3,f.bot-8,oz-sz+f.uz*3],f.w,L,0);
-      // the stream: from 40 m back, following the ground to the lip
-      let px=f.x-f.ux*40,pz=f.z-f.uz*40;const w2=f.w*.55,qx=-f.uz*w2/2,qz=f.ux*w2/2;
-      for(let i=0;i<20;i++){const nx=px+f.ux*2.2,nz=pz+f.uz*2.2,y0=ground(px,pz)+.12,y1=ground(nx,nz)+.12;
-        quad([px-qx,y0,pz-qz],[px+qx,y0,pz+qz],[nx+qx,y1,nz+qz],[nx-qx,y1,nz-qz],w2,44,1);px=nx;pz=nz}}
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));geo.setAttribute('fd',new THREE.Float32BufferAttribute(FD,3));
-    geo.computeBoundingSphere();fallMesh=new THREE.Mesh(geo,fallMat);fallMesh.visible=false;scene.add(fallMesh)}
-  for(let i=0;i<8;i++){const p=pools[i];BU.bPool.value[i].set(p?p[0]:0,p?p[1]:0,p?p[2]:-1,p?p[3]:0)}
-
-  /* ---- rain and snow round the camera: short streaks and flakes in a box that wraps as you move ---- */
-  const NR=2200,box3=36;
-  const mkWx=(points)=>{const sd=new Float32Array(NR*(points?4:8)),e=new Float32Array(NR*(points?1:2));
-    for(let i=0;i<NR;i++){const r=[rng(),rng(),rng(),rng()];if(points){sd.set(r,i*4);e[i]=0}else{sd.set(r,i*8);sd.set(r,i*8+4);e[i*2]=0;e[i*2+1]=1}}
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array((points?NR:NR*2)*3),3));geo.setAttribute('sd',new THREE.BufferAttribute(sd,4));geo.setAttribute('e',new THREE.BufferAttribute(e,1));
-    const m=new THREE.ShaderMaterial({uniforms:{cp:{value:new THREE.Vector3()},tm:{value:0},amt:{value:0},wv:{value:new THREE.Vector2()},spd:{value:points?1.4:16},len:{value:.9},box:{value:box3},ps:{value:1}},
-      vertexShader:`uniform vec3 cp;uniform float tm,amt,spd,len,box,ps;uniform vec2 wv;attribute vec4 sd;attribute float e;
-        void main(){vec3 vel=vec3(wv.x,-spd,wv.y);vec3 o=sd.xyz*box+vel*tm;${points?'o.x+=sin(tm*1.3+sd.w*40.)*.6;o.z+=cos(tm*1.1+sd.w*30.)*.6;':''}
-          vec3 rel=mod(o-cp+box*.5,box)-box*.5,w=cp+rel-normalize(vel)*len*e;
-          gl_Position=sd.w<amt?projectionMatrix*viewMatrix*vec4(w,1.):vec4(2.,2.,2.,1.);gl_PointSize=ps;}`,
-      fragmentShader:`void main(){gl_FragColor=vec4(1.,1.,.25,1.);}`,depthWrite:false});
-    const o=points?new THREE.Points(geo,m):new THREE.LineSegments(geo,m);o.frustumCulled=false;o.visible=false;scene.add(o);return o};
-  const rain=mkWx(false),snow=mkWx(true);
-
-  /* ---- each frame ---- */
-  const lerp3=(a,b,k)=>a+(b-a)*k;
-  let bt=0;
-  function stepWeather(dt){
-    if(FX.hwMode==='auto'){if((hw.next-=dt)<=0){const n=HWC[hw.target].next;hw.target=n[Math.floor(Math.random()*n.length)];FX.hwCond=hw.target;hw.next=90+Math.random()*150}}
-    else hw.target=FX.hwCond in HWC?FX.hwCond:'mist';
-    const T=HWC[hw.target],k=1-Math.exp(-dt/20);for(const key of HWK)hw[key]+=(T[key]-hw[key])*k;
-    if(hw.storm>.4&&here.h>.2){if((hw.bolt-=dt)<=0){hw.flash=1;hw.bolt=4+Math.random()*14;if(Math.random()<.35)hw.bolt=.18}}   // lightning: now and then, sometimes twice
-    hw.flash*=Math.exp(-dt*7);
-  }
-  function update(dt){
-    bt+=dt;BU.bT.value=bt%3600;
-    const x=st.x,z=st.z;here.a=bmA(x,z);here.h=bmH(x,z);here.desert=1-Math.max(here.a,here.h);
-    stepWeather(dt);
-    const a=here.a,h=here.h,b=1-here.desert;
-    // the region's weather where you are: the mountains are always calm, bright and misty; the Highlands follow hw
-    const tc=a>=h?.55:hw.cloud,tdK=a>=h?.45:Math.min(.95,hw.fog*.95),tvis=a>=h?900:hw.vis;
-    wxL.cloud=lerp3(weather.cloud,tc,b);wxL.dust=lerp3(weather.dust,0,b);wxL.dustK=lerp3(weather.dustK,tdK,b);wxL.vis=lerp3(weather.vis,tvis,b);
-    wxL.heat=lerp3(weather.heat,0,b);wxL.shaft=lerp3(weather.shaft,a>=h?.35:hw.sun>.8?.6:0,b);
-    wxL.sun=lerp3(1,a>=h?.6:hw.sun,b);wxL.fill=lerp3(1,a>=h?1.5:1.2+.3*hw.fog,b);wxL.soft=lerp3(1,a>=h?2.2:1+2*hw.fog,b);
-    wxL.bodies=lerp3(1,a>=h?.5:Math.max(0,1-hw.cloud*1.1+hw.sun*.4),b);wxL.flash=hw.flash*h;
-    BU.bFog.value=hw.fog;BU.bVis.value=hw.vis;BU.bWet.value=hw.wet;BU.bSnow.value=hw.snow>.05?lerp3(400,30,hw.snow):9999;
-    pMat.uniforms.flash.value=wxL.flash;pMat.uniforms.frost.value=Math.max(hw.frost,hw.snow*.5)*h;
-    // what is drawn: chunks near you, the falls in the mountains, rain and snow in the Highlands
-    const vis2=2800*2800;for(const m of meshes){const c=m.geometry.boundingSphere.center,dx=c.x-x,dz=c.z-z;m.visible=b>0&&dx*dx+dz*dz<vis2+m.geometry.boundingSphere.radius**2}
-    fallMesh.visible=a>.05;
-    const wv=[wind.dirX*(2+wind.air*2),wind.dirZ*(2+wind.air*2)];
-    for(const[o,amt]of[[rain,hw.rain*h],[snow,hw.snow*h]]){o.visible=amt>.01&&!MAZE.on;const u=o.material.uniforms;u.amt.value=amt;u.tm.value=bt%1000;u.cp.value.copy(cam.position);u.wv.value.set(wv[0],wv[1]);u.ps.value=Math.max(1,Math.round(2/FX.px))}
-  }
-  // the region's palette blended over the desert's, and its coded colours for the post pass
-  const _c=new THREE.Color(),_d=new THREE.Color();
-  function palette(P,day,twi){
-    const a=here.a,h=here.h;if(a<=0&&h<=0)return;
-    const R=a>=h?PALS.asia:PALS.high,k=Math.max(a,h);
-    _c.copy(R.nBg).lerp(R.dBg,day).lerp(R.tBg,twi*.7);P.bg.value.lerp(_c,k);
-    _c.copy(R.nInk).lerp(R.dInk,day).lerp(R.tInk,twi*.5);P.ink.value.lerp(_c,k);
-    const dk=.4+.6*day,fr=P.frost.value;
-    ['mV','mW','mH','mP','mS','mR'].forEach((u,i)=>{_d.copy(R.mat[i]).multiplyScalar(i===4?.55+.45*day:dk);if(fr>0&&(i===0||i===2))_d.lerp(FROST,fr*.8);P[u].value.copy(_d)});
-  }
-  // trees, stones and walls stop you; in the regions, cliffs too steep to step up stop you, and edges let you fall
-  function collide(){if(here.desert>=1)return;const ci=Math.floor(st.x/40),cj=Math.floor(st.z/40);
-    for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const a=solids.get(i+','+j);if(!a)continue;
-      for(const[x,z,r,top]of a){if(feet>top)continue;const dx=st.x-x,dz=st.z-z,d=Math.hypot(dx,dz),R=r+.35;if(d<R&&d>1e-6){st.x=x+dx/d*R;st.z=z+dz/d*R}}}}
-  const near=()=>here.desert<1;
-  function go(which){
-    const p=which==='high'?(hilltop?[hilltop[0]+30,hilltop[1]]:HL):(arrive||A);
-    if(MAZE.on)MAZE.load(0);st.x=p[0];st.z=p[1];heightmap.follow(st.x,st.z);feet=H(st.x,st.z);vy=0;onGround=true;return[st.x,st.z]}
-  const stats={ms:Math.round(performance.now()-T0),tris:meshes.reduce((n,m)=>n+m.geometry.attributes.position.count/3,0)};
-  update(0);
-  // the console: snap the Highland weather to one state at once (no 20 s blend)
-  function snap(k){if(!HWC[k])return false;FX.hwMode='manual';FX.hwCond=hw.target=k;for(const key of HWK)hw[key]=HWC[k][key];return true}
-  return{update,palette,collide,near,go,snap,stats,here,wxL,hw,pools,falls,get summit(){return summit},get arrive(){return arrive},hilltop,MV,MW,MH,MP,MS,MR};
-})();
-const WX=BIOME.wxL;                                     // the weather the sky and lights use where you are
-
 /* ---------- for other scripts and the console: window.amberDunes ---------- */
 window.amberDunes={heightmap,get player(){return{x:st.x,z:st.z,yaw:st.yaw,feet,onGround,flying:fly.on,holding:!!held}},
-  debug:{BIOME,ORNI,HELD,AVATAR,step:loop,MAZE,DOME,TORCH,ROCKS,RKU,TC,ITEMS,INV,BOX,TL,PROPS,MUSIC,FULL,cam,get invOn(){return invOn},get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P:grainP,AG,life,NDR},setInsp(v){setInsp(v)},
+  debug:{ORNI,HELD,AVATAR,step:loop,MAZE,DOME,TORCH,ROCKS,RKU,TC,ITEMS,INV,BOX,TL,PROPS,MUSIC,FULL,cam,get invOn(){return invOn},get domeIn(){return domeIn},get crouchK(){return crouchK},get zCrouch(){return zCrouch},keys,cubes,openDbg,closeDbg,FX,skyState,weather,COND,CU,saveGame,readSave,applySave,get paused(){return paused},resize,applyFX,st,fly,air,GLIDE,wind,ctl,keys,cubes,get held(){return held},set feet(v){feet=v},pickUp(){toggleHold();return!!held},spawn:spawnCube,WIND,throw:throwHeld,glider,gv,draft,gliderWind,PART,H,DUNE,dune,SAND,drift:{P:grainP,AG,life,NDR},setInsp(v){setInsp(v)},
     grab(){if(held)return true;spawnCube(2);const b=cubes[cubes.length-1];if(!b)return false;grabGlider(b,GLIDE.trim);return true}}};
 
 /* ---------- save game: position, facing, time, weather, every debug setting, and the dune shapes ---------- */
@@ -5040,12 +4590,10 @@ function movePlayer(dt){
     st.x+=(wvx+slide.x)*dt;st.z+=(wvz+slide.z)*dt;glider.groundPush(dt);
     const f=Math.exp(-2.2*dt);slide.x*=f;slide.z*=f;   // the landing slide fades; you can steer across it
   }
-  {const ox=st.x,oz=st.z;if(ORNI.riding){pyrCollide();ROCKS.collide();PROPS.collide();BIOME.collide()}else{if(!MAZE.on){pyrCollide();domeCollide();TORCH.collide();ROCKS.collide();PROPS.collide();BIOME.collide()}MAZE.collide()}   // underground: only the stairwell and the maze's walls
+  {const ox=st.x,oz=st.z;if(ORNI.riding){pyrCollide();ROCKS.collide();PROPS.collide()}else{if(!MAZE.on){pyrCollide();domeCollide();TORCH.collide();ROCKS.collide();PROPS.collide()}MAZE.collide()}   // underground: only the stairwell and the maze's walls
     const dx=st.x-ox,dz=st.z-oz,d=Math.hypot(dx,dz);   // the pyramid stops a glide too: lose the speed into it
     if(fly.on&&d>1e-6){const nx=dx/d,nz=dz/d,vn=fly.vx*nx+fly.vz*nz;if(vn<0){fly.vx-=nx*vn;fly.vz-=nz*vn}}
     ORNI.pushed()}
-  if(BIOME.near()&&onGround&&!fly.on&&!ORNI.riding&&!MAZE.on){   // in the far regions: a face too steep to step up stops you
-    const rise=MAZE.ground()-feet,run2=Math.hypot(st.x-FR.px0,st.z-FR.pz0);if(rise>.3&&rise>1.6*run2){st.x=FR.px0;st.z=FR.pz0}}
   const g=MAZE.ground();                              // the sand, the hatch's apron, or the stairs and the maze floor
   if(ORNI.riding){onGround=true;vy=0}
   else if(!fly.on&&!landed){
@@ -5055,7 +4603,6 @@ function movePlayer(dt){
     }
     if(!onGround&&held&&!fly.on){glider.takeoff(gv.x,vy,gv.z,false)}  // grabbed one mid-jump
     else if(!onGround){vy-=GLIDE.gravity*dt;feet+=vy*dt;if(feet<=g){feet=g;onGround=true;vy=0;step(true)}}
-    else if(BIOME.near()&&g<feet-1.5){onGround=false;vy=0}   // in the far regions you can step off an edge and fall
     else feet=g;
   }
   if(landed){                                          // touch down: speed beyond your run becomes a slide that fades
@@ -5091,13 +4638,12 @@ function moveCamera(dt){
 }
 function updateScene(dt){
   const wvx=FR.wvx,wvz=FR.wvz,run=FR.run;
-  BIOME.update(dt);                                    // where you are, the far regions' weather and what of them is drawn
   heightmap.follow(st.x,st.z);
   if(mapOn)drawMinimap(t);
   terrain.position.set(Math.round(st.x/STEP)*STEP,0,Math.round(st.z/STEP)*STEP);
   sky.position.copy(cam.position);
   updateCubes(dt,t,fly.on?fly.vx:wvx,fly.on?fly.vz:wvz);
-  if(driftOn&&!MAZE.on&&BIOME.here.desert>.4)updateDrift(dt,t,st.x,st.z);   // no blowing sand underground or in the far regions
+  if(driftOn&&!MAZE.on)updateDrift(dt,t,st.x,st.z);   // no blowing sand underground
   if(wdbgOn)drawWindDebug();
   prMat.uniforms.now.value=t;
   updateSound(t);
