@@ -1607,13 +1607,28 @@ const SL_MAIN=['lmBl','lmSc','lmDp','lmBr','lmCl'],
   SL_REST=['lfBl','lfSc','lfDp','lfBr','lfCl','lcBl','lcSc','lcDp','lcBr','lcCl','lRel','lHi'],SL_Q={low:0,medium:1,high:2};
 const BODY_COL=['fuCol','sunCol','moonCol','moon2Col'],BODY_UNI=['cF','cS','cM','cM2'],bodyCol=['','','',''];
 const SKY_BODIES=[moon,moon2,sunM],SKY_DIRS=[_moon,_moon2,_sun];   // main moon, small moon, sun
+// this frame's sky values, shared by the steps of updateSky (one object, reused: nothing allocated per frame)
+const SKYF={wS:0,wM:0,cov:0,wl:0,dim:1,day:0,twi:0};
 function updateSky(dt,tm){
+  skyClock(dt);           // the time of day, the sun and both moons
+  skyLight(dt);           // the shadow light, clouds, weather dimming and fill
+  sandShading();          // sand layers, shadows, dither
+  skyGradient(tm);        // the sky's glow, light shafts, storm dust, heat haze
+  skyBodies(tm);          // the sun, moons and stars on the sky
+  skyPalette();           // the two print colours, and what the panels report
+}
+// the clock moves on; the sun rises east, the main moon sits opposite it, the small moon keeps its own orbit
+function skyClock(dt){
   if(FX.running){FX.hour+=dt*24/(FX.dayMin*60);if(FX.hour>=24){FX.hour-=24;skyDays++}}
   const T=skyDays*24+FX.hour,th=(FX.hour-6)/24*Math.PI*2,th2=(T-6)/SMALL_ORBIT*Math.PI*2-.94;
   _sun.set(Math.cos(th),Math.sin(th)*Math.cos(LAT),-Math.sin(th)*Math.sin(LAT));   // rises east, low across the north, sets west
   _moon.copy(_sun).negate();                                                      // main moon: opposite the sun
   _moon2.set(Math.cos(th2),Math.sin(th2)*Math.cos(LAT2),-Math.sin(th2)*Math.sin(LAT2));
   const wS=smooth(-.04,.16,_sun.y)*FX.sun,wM=smooth(-.04,.16,_moon.y)*FX.moon;
+  SKYF.wS=wS;SKYF.wM=wM}
+// one shadow-casting light blended from the sun and the main moon; clouds and dust soften and dim it
+function skyLight(dt){
+  const wS=SKYF.wS,wM=SKYF.wM;
   const U=tMat.uniforms,L=U.L.value;
   L.copy(_sun).multiplyScalar(wS).addScaledVector(_moon,wM);            // one shadow-casting light, blended: no jumps
   if(L.lengthSq()<1e-8)L.copy(_sun.y>0?_sun:_moon);
@@ -1630,6 +1645,9 @@ function updateSky(dt,tm){
   const day=smooth(-.08,.2,_sun.y),twi=1-smooth(.03,.24,Math.abs(_sun.y+.03));
   U.fill.value=FX.fill*(1+.6*twi*(1-U.Li.value))*(1+.35*wl);          // twilight keeps the stripes readable
   U.shQ.value=FX.shQ;U.bump.value=FX.bump;U.rough.value=FX.rough;U.hi.value=FX.hi;U.pits.value=FX.pits;U.pitD.value=FX.pitDepth;
+  SKYF.cov=cov;SKYF.wl=wl;SKYF.dim=dim;SKYF.day=day;SKYF.twi=twi}
+function sandShading(){
+  const U=tMat.uniforms;
   {const on=FX.slOn;      // Sand layers (section off: the main layer exactly as before)
    for(const k of SL_MAIN)U[k].value=on?FX[k]:1;U.lmOn.value=on?+FX.lmOn:1;U.zebra.value=+FX.zebra;
    for(const k of SL_REST)U[k].value=FX[k];
@@ -1637,6 +1655,9 @@ function updateSky(dt,tm){
    pMat.uniforms.olOn.value=+FX.olOn*U.lmOn.value*Math.min(1,U.lmBl.value*U.lmBr.value)}
   U.sOn.value=+FX.sOn;U.lOn.value=+FX.lOn;U.hOn.value=+FX.hOn;U.haze.value=FX.haze;
   DU.dPat.value=FX.pattern;DU.dInt.value=FX.dither;DU.dDis.value=FX.dissolve;DU.dOn.value=+FX.dOn;
+}
+function skyGradient(tm){
+  const U=tMat.uniforms,L=U.L.value,cov=SKYF.cov,day=SKYF.day,twi=SKYF.twi;
   // sky gradient: night is near-black with a faint horizon; day a dim glow; dawn and dusk warmest toward the sun
   const G=FX.tOn?FX.skyGrad:0,hor=G*(.06+.22*day+.18*twi);
   domeMat.uniforms.hor.value=hor;domeMat.uniforms.top.value=G*.03*day;domeMat.uniforms.warm.value=G*.5*twi;domeMat.uniforms.sunD.value.copy(_sun);
@@ -1653,6 +1674,9 @@ function updateSky(dt,tm){
   domeMat.uniforms.dustK.value=weather.dustK;domeMat.uniforms.dustV.value=dV;
   const PP=pMat.uniforms;PP.visD.value=weather.vis;PP.dustK.value=weather.dustK;
   PP.hz.value=weather.heat;PP.hAmp.value=FX.hhAmp;PP.hFq.value=FX.hhFreq;PP.hBand.value=FX.hhHeight*.02;PP.hDist.value=FX.hhDist;PP.tm.value=reduceMotion?0:tm%1000;
+}
+function skyBodies(tm){
+  const dim=SKYF.dim;
   const ppr=LH/(cam.fov*Math.PI/180);domeMat.uniforms.K.value=ppr;     // sky grid: about one cell per pixel
   for(let b=0;b<3;b++){const m=SKY_BODIES[b],dir=SKY_DIRS[b],lvl=b===1?Math.min(1,.5+FX.moon2):1;
     m.position.copy(dir).multiplyScalar(SKY_DIST);m.quaternion.copy(cam.quaternion);
@@ -1661,6 +1685,9 @@ function updateSky(dt,tm){
   }
   starMat.uniforms.tm.value=reduceMotion?0:tm;starMat.uniforms.dens.value=FX.stars;
   starMat.uniforms.vis.value=FX.bOn?(1-smooth(-.14,.02,_sun.y))*Math.max(0,1-weather.dust/2):0;
+}
+function skyPalette(){
+  const U=tMat.uniforms,wS=SKYF.wS,wM=SKYF.wM,day=SKYF.day,twi=SKYF.twi;
   const P=pMat.uniforms;
   for(let i=0;i<4;i++){const c=FX[BODY_COL[i]];if(c!==bodyCol[i]){bodyCol[i]=c;P[BODY_UNI[i]].value.set(c)}}   // re-read a colour only when it changes
   U.sunK.value=wS/Math.max(1e-6,wS+wM);U.bTint.value=FX.bOn?FX.bTint:0;domeMat.uniforms.bTint.value=FX.bOn?FX.bTint:0;
@@ -2988,8 +3015,40 @@ const FXS=[
 const PKEY='amberDunes.ditherPresets';
 let PRE={};try{PRE=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){PRE={}}
 const savePre=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PRE))}catch(e){}};
+// crosshair ( ] ) and the key list ( [ ), remembered between sessions
+let xhDirty=true;                                    // the crosshair needs drawing again
+const xhEl=$('xh'),hudEl=$('hud');
+let keysOn=true;
+const XK=['xSize','xShape','xCol','xThick'];
+try{FX.xOn=localStorage.getItem('amberDunes.crosshair')!=='0';keysOn=localStorage.getItem('amberDunes.keyList')!=='0';
+  const xs=JSON.parse(localStorage.getItem('amberDunes.crosshairStyle')||'{}');for(const k of XK)if(k in xs)FX[k]=xs[k];
+  if(/^#(ff961e|000000)$/i.test(FX.xCol))FX.xCol='#22e4f0'}catch(e){}   // the amber and black options are gone
+let xhKey='';
+function drawCrosshair(){
+  const T=Math.round(FX.xThick),S0=Math.round(FX.xSize),S=S0+((S0-T)%2+2)%2,c=FX.xCol,m=S/2,h=T/2;   // size matched to thickness: crisp, centred
+  const key=[S,T,c,FX.xShape].join();if(key===xhKey)return;xhKey=key;
+  const R=(x,y,w,hh)=>`<rect x="${x}" y="${y}" width="${w}" height="${hh}"/>`,g=Math.max(2,Math.round(S*.22));
+  let body='';
+  switch(FX.xShape){
+    case'gap':body=R(m-h,0,T,m-g)+R(m-h,m+g,T,m-g)+R(0,m-h,m-g,T)+R(m+g,m-h,m-g,T);break;
+    case'dot':body=`<circle cx="${m}" cy="${m}" r="${Math.max(1,T*1.2)}"/>`;break;
+    case'circle':body=`<circle cx="${m}" cy="${m}" r="${m-h}" fill="none" stroke="${c}" stroke-width="${T}"/>`;break;
+    case'circdot':body=`<circle cx="${m}" cy="${m}" r="${m-h}" fill="none" stroke="${c}" stroke-width="${T}"/><circle cx="${m}" cy="${m}" r="${Math.max(1,T)}"/>`;break;
+    case'x':body=`<path d="M${h} ${h}L${S-h} ${S-h}M${S-h} ${h}L${h} ${S-h}" stroke="${c}" stroke-width="${T}" fill="none"/>`;break;
+    case'chev':body=`<path d="M${h} ${S*.8}L${m} ${S*.35}L${S-h} ${S*.8}" stroke="${c}" stroke-width="${T}" fill="none" stroke-linejoin="miter"/>`;break;
+    case'bracket':{const a=Math.max(T+2,Math.round(S*.3));body=R(0,0,a,T)+R(0,0,T,a)+R(S-a,0,a,T)+R(S-T,0,T,a)+R(0,S-T,a,T)+R(0,S-a,T,a)+R(S-a,S-T,a,T)+R(S-T,S-a,T,a);break}
+    default:body=R(m-h,0,T,S)+R(0,m-h,S,T);
+  }
+  xhEl.innerHTML=`<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" fill="${c}" aria-hidden="true">${body}</svg>`;
+}
+function paintUI(){xhDirty=false;drawCrosshair();xhEl.classList.toggle('on',!!FX.xOn);hudEl.classList.toggle('off',!keysOn);
+  try{localStorage.setItem('amberDunes.crosshair',FX.xOn?'1':'0');localStorage.setItem('amberDunes.keyList',keysOn?'1':'0');
+    const xs={};for(const k of XK)xs[k]=FX[k];localStorage.setItem('amberDunes.crosshairStyle',JSON.stringify(xs))}catch(e){}}
+paintUI();
+addEventListener('keydown',e=>{if(e.repeat)return;
+  if(e.code==='BracketRight'){FX.xOn=!FX.xOn;paintUI()}
+  if(e.code==='BracketLeft'){keysOn=!keysOn;paintUI()}});
 const fxCtl=[];
-let xhDirty=true;
 function showFX(){
   for(const c of fxCtl){const v=FX[c.key];if(c.last===v)continue;c.last=v;                  // touch the page only when something changed
     if(c.key[0]==='x'&&c.key[1]<'a')xhDirty=true;
@@ -2999,7 +3058,7 @@ function showFX(){
   const run=FX.running?'pause':'resume';if($('tRun').textContent!==run)$('tRun').textContent=run;
   const st=`${skyState.twi>.5?(FX.hour<12?'dawn':'dusk'):skyState.day>.5?'day':'night'} · lit by ${skyState.light}${skyState.small?' · small moon up':''}`;
   if($('ttx').textContent!==st)$('ttx').textContent=st;
-  if(xhDirty&&uiReady)paintUI();
+  if(xhDirty)paintUI();
 }
 function applyFX(o){const px=FX.px;Object.assign(FX,o);if(FX.px!==px)resize();showFX()}
 {
@@ -3058,38 +3117,6 @@ function applyFX(o){const px=FX.px;Object.assign(FX,o);if(FX.px!==px)resize();sh
   fxpan.append(f);$('fxReset').addEventListener('click',()=>applyFX(FX0));
   showFX();
 }
-// crosshair ( ] ) and the key list ( [ ), remembered between sessions
-const xhEl=$('xh'),hudEl=$('hud');
-var uiReady=false;let keysOn=true;
-const XK=['xSize','xShape','xCol','xThick'];
-try{FX.xOn=localStorage.getItem('amberDunes.crosshair')!=='0';keysOn=localStorage.getItem('amberDunes.keyList')!=='0';
-  const xs=JSON.parse(localStorage.getItem('amberDunes.crosshairStyle')||'{}');for(const k of XK)if(k in xs)FX[k]=xs[k];
-  if(/^#(ff961e|000000)$/i.test(FX.xCol))FX.xCol='#22e4f0'}catch(e){}   // the amber and black options are gone
-let xhKey='';
-function drawCrosshair(){
-  const T=Math.round(FX.xThick),S0=Math.round(FX.xSize),S=S0+((S0-T)%2+2)%2,c=FX.xCol,m=S/2,h=T/2;   // size matched to thickness: crisp, centred
-  const key=[S,T,c,FX.xShape].join();if(key===xhKey)return;xhKey=key;
-  const R=(x,y,w,hh)=>`<rect x="${x}" y="${y}" width="${w}" height="${hh}"/>`,g=Math.max(2,Math.round(S*.22));
-  let body='';
-  switch(FX.xShape){
-    case'gap':body=R(m-h,0,T,m-g)+R(m-h,m+g,T,m-g)+R(0,m-h,m-g,T)+R(m+g,m-h,m-g,T);break;
-    case'dot':body=`<circle cx="${m}" cy="${m}" r="${Math.max(1,T*1.2)}"/>`;break;
-    case'circle':body=`<circle cx="${m}" cy="${m}" r="${m-h}" fill="none" stroke="${c}" stroke-width="${T}"/>`;break;
-    case'circdot':body=`<circle cx="${m}" cy="${m}" r="${m-h}" fill="none" stroke="${c}" stroke-width="${T}"/><circle cx="${m}" cy="${m}" r="${Math.max(1,T)}"/>`;break;
-    case'x':body=`<path d="M${h} ${h}L${S-h} ${S-h}M${S-h} ${h}L${h} ${S-h}" stroke="${c}" stroke-width="${T}" fill="none"/>`;break;
-    case'chev':body=`<path d="M${h} ${S*.8}L${m} ${S*.35}L${S-h} ${S*.8}" stroke="${c}" stroke-width="${T}" fill="none" stroke-linejoin="miter"/>`;break;
-    case'bracket':{const a=Math.max(T+2,Math.round(S*.3));body=R(0,0,a,T)+R(0,0,T,a)+R(S-a,0,a,T)+R(S-T,0,T,a)+R(0,S-T,a,T)+R(0,S-a,T,a)+R(S-a,S-T,a,T)+R(S-T,S-a,T,a);break}
-    default:body=R(m-h,0,T,S)+R(0,m-h,S,T);
-  }
-  xhEl.innerHTML=`<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" fill="${c}" aria-hidden="true">${body}</svg>`;
-}
-function paintUI(){xhDirty=false;drawCrosshair();xhEl.classList.toggle('on',!!FX.xOn);hudEl.classList.toggle('off',!keysOn);
-  try{localStorage.setItem('amberDunes.crosshair',FX.xOn?'1':'0');localStorage.setItem('amberDunes.keyList',keysOn?'1':'0');
-    const xs={};for(const k of XK)xs[k]=FX[k];localStorage.setItem('amberDunes.crosshairStyle',JSON.stringify(xs))}catch(e){}}
-paintUI();uiReady=true;
-addEventListener('keydown',e=>{if(e.repeat)return;
-  if(e.code==='BracketRight'){FX.xOn=!FX.xOn;paintUI()}
-  if(e.code==='BracketLeft'){keysOn=!keysOn;paintUI()}});
 
 /* ---------- items: things lying in the world that you pick up (look at one within reach and click, or tap it) ----------
    One system for every item: a kind in ITEM_KINDS (name, one-line description, icon, model), copies in the world,
@@ -3300,7 +3327,7 @@ const MAZE=(()=>{
   // ---- the stairwell: a short landing inside the doorway, then the stairs, ending where the maze's own grid begins
   const gS=s=>s<LAND?y0:Math.max(y1,y0-(s-LAND)*RI/TR);              // walking height (a smooth ramp over the nosings)
   const cS=s=>s<LAND?y0+TH:Math.max(y1+TH,y0+TH-(s-LAND)*RI/TR);    // its ceiling
-  {const p=[],n=[];
+  function stairwell(){const p=[],n=[];
     quad(p,n,[[0,-TW,y0],[LAND,-TW,y0],[LAND,TW,y0],[0,TW,y0]],[0,0,1]);
     for(let k=1;k<=NS;k++){const s0=LAND+(k-1)*TR,s1=s0+TR,yt=y0-k*RI,yp=yt+RI;
       quad(p,n,[[s0,-TW,yt],[s1,-TW,yt],[s1,TW,yt],[s0,TW,yt]],[0,0,1]);                 // tread
@@ -3311,7 +3338,8 @@ const MAZE=(()=>{
     quad(p,n,[[0,-TW,y0+TH],[LAND,-TW,y0+TH],[LAND,TW,y0+TH],[0,TW,y0+TH]],[0,0,-1]);
     quad(p,n,[[LAND,-TW,y0+TH],[SB,-TW,y1+TH],[SB,TW,y1+TH],[LAND,TW,y0+TH]],[0,0,-1]);
     quad(p,n,[[0,-TW,y0+DH],[0,TW,y0+DH],[0,TW,y0+TH],[0,-TW,y0+TH]],[1,0,0]);          // inside, above the doorway
-    var wellP=p,wellN=n}
+    return[p,n]}
+  const[wellP,wellN]=stairwell();
 
   // ---- the maze: a voxel grid (half-metre cells) holding the bottom landing, the corridors and the chamber
   const ug=new THREE.Scene();
@@ -4503,13 +4531,33 @@ function drawWorld(){
 let last=performance.now(),lastStep=0,t=0,fN=0,fT=0;
 const fpsEl=$('fps');
 const reduce=reduceMotion;
+// one frame's movement, shared by the steps of loop() (one object, reused: nothing allocated per frame)
+const FR={fx:0,fz:0,m:0,run:false,sp:0,wvx:0,wvz:0,px0:0,pz0:0,py0:0};
 function loop(now){
-  if(paused){                                          // menu open: the world stands still, but settings still show
-    last=now;updateSky(0,t);if(wdbgOn){drawWindDebug();showFX()}
-    drawWorld();
-    requestAnimationFrame(loop);return}
+  if(paused){pausedFrame(now);requestAnimationFrame(loop);return}   // menu open: the world stands still, but settings still show
+  const dt=frameClock(now);
+  readMove(dt);          // keys, stick, crouch and run: how fast you want to go
+  updateWeather(dt);
+  updateWind(dt);
+  dune.update(dt);                                     // moving dunes: a few ticks a second, on the region around you
+  movePlayer(dt);        // walk, fly or ride; collisions; jumps and landings
+  measureVelocity(dt);   // what a takeoff carries
+  moveCamera(dt);        // head bob, footsteps, roll
+  updateScene(dt);       // everything else in the world, then the sky
+  drawWorld();
+  if(inspOn)renderInsp(dt,t);
+  drawGlideHud(t);
+  requestAnimationFrame(loop);
+}
+function pausedFrame(now){
+  last=now;updateSky(0,t);if(wdbgOn){drawWindDebug();showFX()}
+  drawWorld();
+}
+function frameClock(now){
   const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;t+=dt;
   fN++;fT+=raw;if(fT>=.5){fpsEl.textContent=Math.round(fN/fT)+' fps · '+(fT/fN*1000).toFixed(1)+' ms';fN=fT=0}
+  return dt}
+function readMove(dt){
   let fx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;
   let fz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+jy;
   const m=Math.hypot(fx,fz);if(m>1){fx/=m;fz/=m}
@@ -4521,16 +4569,17 @@ function loop(now){
   // after a landing, control comes back over ~0.4 s while the slide fades
   if(fly.landT>0)fly.landT-=dt;
   const ctrl=fly.landT>0?1-.7*fly.landT/.4:1;
-  const sp=(run?9+boost:3.6)*Math.min(1,m)*ctrl*(1-.55*crouchK)*(1-(1-FX.hdAimSpd)*HELD.aimK);   // slower while aiming
-  updateWeather(dt);
-  updateWind(dt);
-  dune.update(dt);                                     // moving dunes: a few ticks a second, on the region around you
+  FR.fx=fx;FR.fz=fz;FR.m=m;FR.run=run;
+  FR.sp=(run?9+boost:3.6)*Math.min(1,m)*ctrl*(1-.55*crouchK)*(1-(1-FX.hdAimSpd)*HELD.aimK);   // slower while aiming
+}
+function movePlayer(dt){
+  const fx=FR.fx,fz=FR.fz,m=FR.m,sp=FR.sp;
   let wvx=0,wvz=0;
   if(m>.05){
     const c=Math.cos(st.yaw),s=Math.sin(st.yaw);
     wvx=(fx*c+fz*s)/Math.max(m,1)*sp;wvz=(-fx*s+fz*c)/Math.max(m,1)*sp;
   }
-  const px0=st.x,pz0=st.z,py0=feet;
+  FR.px0=st.x;FR.pz0=st.z;FR.py0=feet;
   let landed=false;
   ORNI.step(dt,t,jx,jy);                               // the ornithopter (riding it, it carries you)
   if(ORNI.riding){                                     // riding: the ornithopter has already moved you
@@ -4561,13 +4610,19 @@ function loop(now){
     slide.x=fly.vx-wvx;slide.z=fly.vz-wvz;
     feet=g2;onGround=true;vy=0;fly.landT=.4;step(true);
   }
+  FR.wvx=wvx;FR.wvz=wvz}
+function measureVelocity(dt){
+  const run=FR.run;
   // your actual velocity this frame (what a takeoff carries), measured from where you really went
   if(fly.on){pv.x=fly.vx;pv.y=fly.vy;pv.z=fly.vz}
-  else if(dt>0){pv.x=(st.x-px0)/dt;pv.z=(st.z-pz0)/dt;pv.y=onGround?(MAZE.ground()-py0)/dt:vy}
+  else if(dt>0){pv.x=(st.x-FR.px0)/dt;pv.z=(st.z-FR.pz0)/dt;pv.y=onGround?(MAZE.ground()-FR.py0)/dt:vy}
   if(onGround){gv.x=pv.x;gv.y=pv.y;gv.z=pv.z}
   if(onGround&&!fly.on)glider.ground(dt,pv.x,pv.z);
   glider.relate(pv.x,pv.z);
   fly.state=glider.state(onGround,run,Math.hypot(pv.x,pv.z));
+}
+function moveCamera(dt){
+  const sp=FR.sp,run=FR.run;
   landDip*=Math.exp(-6*dt);
   camRoll+=((reduce?0:ORNI.riding?ORNI.bank*.6:!fly.on||!held?0:fly.bank*.4)-camRoll)*(1-Math.exp(-4*dt));
   if(onGround&&sp>.1&&!ORNI.riding){
@@ -4580,7 +4635,9 @@ function loop(now){
   if(ORNI.riding)ORNI.seat(cam);                      // riding: your eye is on its seat
   cam.rotation.set(st.pitch,st.yaw,camRoll);
   if(held)poseHeld(dt,t,feet+2-crouchK+by-landDip);
-
+}
+function updateScene(dt){
+  const wvx=FR.wvx,wvz=FR.wvz,run=FR.run;
   heightmap.follow(st.x,st.z);
   if(mapOn)drawMinimap(t);
   terrain.position.set(Math.round(st.x/STEP)*STEP,0,Math.round(st.z/STEP)*STEP);
@@ -4594,11 +4651,6 @@ function loop(now){
   updateSky(dt,t);TORCH.update(t);ROCKS.update();PROPS.update();ORNI.update(dt,t);ORNI.hud();MUSIC.update(dt);MAZE.update();ITEMS.update();HELD.update(dt,Math.hypot(pv.x,pv.z),run);AVATAR.update(dt,t);drawCompassHud();if(wdbgOn)showFX();
   beam.rotation.y=Math.atan2(cam.position.x-PX,cam.position.z-PZ)-ROT;   // beam always faces you
   if(!reduce){const p=1+Math.sin(t*2.3)*.025+Math.sin(t*7.1)*.012;burst.scale.set(BS*p,BS*p,1);burst2.material.rotation=1.1+t*.03}
-
-  drawWorld();
-  if(inspOn)renderInsp(dt,t);
-  drawGlideHud(t);
-  requestAnimationFrame(loop);
 }
 hot&&hot.ready?hot.ready(start):start(hot&&hot.data||{});
 }
