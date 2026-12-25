@@ -9,7 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* ===== page, intro, buttons ===== */
-:root{--a:#ff961e;--k:#000;--g:#5dff8a;color-scheme:dark}
+:root{--a:#ff961e;--k:#000;--g:#5dff8a;color-scheme:dark;
+  --m-line:#1c9dff;       /* pause menu and toast: borders (azure, opposite the amber) */
+  --m-text:#8df4ff}       /* pause menu and toast: text (pale cyan, lighter so it stands out from the borders) */
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#000;color:var(--a);overflow:hidden;font:16px/1.5 Syne,system-ui,sans-serif;
   -webkit-user-select:none;user-select:none}
@@ -149,17 +151,17 @@ body.aiming #xh{display:none!important}
 /* ===== pause menu, exit screen, toast ===== */
 #esc{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:4}
 #esc.on{display:grid}
-#esc .box{pointer-events:auto;background:#000;border:2px solid var(--a);padding:22px 28px;display:flex;flex-direction:column;
+#esc .box{pointer-events:auto;background:#000;color:var(--m-text);border:2px solid var(--m-line);padding:22px 28px;display:flex;flex-direction:column;
   gap:10px;min-width:260px;text-align:center}
 #esc h2{margin:0 0 6px;font-size:22px}
-#esc button{margin:0;background:#000;color:var(--a);border:1px solid var(--a);padding:10px 18px}
-#esc button:hover,#esc button:focus-visible{background:var(--a);color:#000;outline:none}
+#esc button{margin:0;background:#000;color:var(--m-text);border:1px solid var(--m-line);padding:10px 18px}
+#esc button:hover,#esc button:focus-visible{background:var(--m-text);color:#000;outline:none}
 #esc p{margin:2px 0;font-size:13px;opacity:.85}
 #exitScr{position:fixed;inset:0;background:#000;display:none;place-items:center;cursor:pointer;z-index:5}
 #exitScr.on{display:grid}
 #exitScr p{font-size:clamp(22px,4vw,34px);font-weight:700;margin:0}
-#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);padding:6px 16px;border:1px solid var(--a);background:#000;
-  color:var(--a);font-weight:700;display:none;z-index:6;pointer-events:none}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);padding:6px 16px;border:1px solid var(--m-line);background:#000;
+  color:var(--m-text);font-weight:700;display:none;z-index:6;pointer-events:none}
 #toast.on{display:block}
 /* ===== joystick ===== */
 #joy{position:fixed;left:24px;bottom:40px;width:120px;height:120px;border:2px solid var(--a);border-radius:50%;display:none;
