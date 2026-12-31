@@ -12,6 +12,15 @@ All the code is in `index.html`. Search for `EXP-000 · THE ARCHIVE`. The backup
 - **The directory (developer).** **T** opens the Archive directory anywhere, on the surface or below. It lets you jump to any department or experiment, reset an experiment, or turn its fault on and off. **Shift+T** turns developer access off or on; the setting is remembered.
 - From the browser console: `amberDunes.debug.ARCHIVE.teleport('04')`, `.reset('ENG-000')`, `.setFault('ENG-000', true)`.
 
+## Scooters
+
+Four electric kick scooters stand in a painted bay by the ladder in **00 Reception** (west side, under the **SCOOTERS** sign). Backup from just before: `index.v46-before-scooters.html`.
+
+- Look at one and press **E** to step on; **E** again steps off. It stays wherever you leave it, and every time you come down the ladder the ones not in use are back in the bay.
+- **W** speeds up (15 m/s, about 54 km/h), **Shift** flat out (21 m/s, about 76 km/h), **S** brakes and then backs up slowly. The scooter turns toward where you look; **A/D** steer too. **Space** hops.
+- Walls stop you head-on and let you scrape along at an angle; the seam of the Long Gallery works on wheels too. The prompt shows your speed. You lean into turns, and the motor hums higher as you go faster.
+- Code: search `scooters:` inside the Archive (`SCOOT` holds the speeds, `makeScooter` the model). `ARCHIVE.SCOOTERS`, `ARCHIVE.riding`, `ARCHIVE.speed` in the console.
+
 ## How it fits into the game
 
 | Concern | How the Archive handles it |

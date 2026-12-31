@@ -162,7 +162,7 @@ body.aiming #xh{display:none!important}
 #esc{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:4}
 #esc.on{display:grid}
 #esc .box{pointer-events:auto;background:#000;color:var(--m-text);border:2px solid var(--m-line);padding:22px 28px;display:flex;flex-direction:column;
-  gap:10px;min-width:260px;text-align:center}
+  gap:10px;min-width:260px;text-align:center;max-height:calc(100vh - 24px);overflow-y:auto}
 #esc h2{margin:0 0 6px;font-size:22px}
 #esc button{margin:0;background:#000;color:var(--m-text);border:1px solid var(--m-line);padding:10px 18px}
 #esc button:hover,#esc button:focus-visible{background:var(--m-text);color:#000;outline:none}
@@ -174,6 +174,19 @@ body.aiming #xh{display:none!important}
 #mJoinRow{display:flex;gap:6px}
 #mCodeIn{flex:1;min-width:0;background:#000;color:var(--m-text);border:1px solid var(--m-line);padding:8px 10px;font:inherit;font-size:20px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;text-align:center}
 #mCodeIn:focus{outline:1px solid var(--m-text)}
+#ver{position:absolute;top:40px;right:14px;font-weight:700;font-size:15px;letter-spacing:.08em;background:#000;padding:3px 9px;border:1px solid currentColor}
+#mPl{display:flex;flex-direction:column;gap:8px;max-width:300px;margin:4px auto 0;width:100%}#mPl[hidden]{display:none}
+#mPl .pr{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:8px;font-size:13px;text-align:left}
+#plName{min-width:0;background:#000;color:var(--m-text);border:1px solid var(--m-line);padding:6px 8px;font:inherit;font-weight:700}
+#mPl input[type=range]{width:100%;accent-color:var(--m-text)}
+#plSw{height:24px;border:1px solid var(--m-line)}
+#feed{position:fixed;left:14px;top:34px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none;z-index:3;font-size:13px;font-weight:700}
+#feed div{background:#000c;padding:2px 8px;border-left:2px solid currentColor;transition:opacity .8s}
+#tags{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+#tags div{position:absolute;transform:translate(-50%,-100%);font-size:13px;font-weight:700;white-space:nowrap;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}
+#resumeHint{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);padding:6px 14px;border:1px solid var(--m-line);background:#000;color:var(--m-text);font-size:13px;display:none;pointer-events:none;z-index:4}
+#resumeHint.on{display:block}
+#wpan [data-gone]{display:none!important}
 #esc #mNetErr{opacity:1;font-weight:700;border-left:2px solid var(--m-line);padding-left:8px;text-align:left}
 #exitScr{position:fixed;inset:0;background:#000;display:none;place-items:center;cursor:pointer;z-index:5}
 #exitScr.on{display:grid}
@@ -288,20 +301,20 @@ body.touch #fpRow button{min-height:32px}
     <span>updraft</span><input type="range" id="g_updraft" min="0" max="3" step="0.05" aria-label="updraft"><output id="go_updraft"></output><span></span>
     <span>downdraft</span><input type="range" id="g_downdraft" min="0" max="3" step="0.05" aria-label="downdraft"><output id="go_downdraft"></output><span></span>
     <div class="foot"><span id="gtx"></span><button id="gReset">reset glider</button></div>
-    <span class="sec">moving dunes</span>
-    <span>erosion</span><input type="range" id="d_erosion" min="0" max="3" step=".05" aria-label="erosion strength"><output id="do_erosion"></output><span></span>
-    <span>deposition</span><input type="range" id="d_deposition" min=".02" max="1" step=".01" aria-label="deposition strength"><output id="do_deposition"></output><span></span>
-    <span>carry distance</span><input type="range" id="d_distance" min="3" max="60" step="1" aria-label="sand transport distance per hop"><output id="do_distance"></output><span></span>
-    <span>slide rate</span><input type="range" id="d_slide" min="0" max="1" step=".05" aria-label="sand redistribution rate"><output id="do_slide"></output><span></span>
-    <span>max change</span><input type="range" id="d_maxDisp" min="1" max="30" step="1" aria-label="maximum terrain displacement"><output id="do_maxDisp"></output><span></span>
-    <span>smoothing</span><input type="range" id="d_smooth" min="0" max="1" step=".05" aria-label="terrain smoothing"><output id="do_smooth"></output><span></span>
-    <span>migration speed</span><input type="range" id="d_speed" min="0" max="30" step=".5" aria-label="dune migration speed"><output id="do_speed"></output><span></span>
-    <span>gust influence</span><input type="range" id="d_gust" min="0" max="3" step=".05" aria-label="gust influence on sand"><output id="do_gust"></output><span></span>
-    <span>update rate</span><input type="range" id="d_hz" min="1" max="30" step="1" aria-label="simulation update frequency"><output id="do_hz"></output><span></span>
-    <span>resolution</span><input type="range" id="d_res" min="6" max="24" step="6" aria-label="heightmap sampling resolution"><output id="do_res"></output><span></span>
-    <span>minimap (K)</span><select id="dView" aria-label="minimap view"><option value="elevation">elevation</option><option value="change">elevation change</option><option value="activity">erosion / deposition</option><option value="updraft">glider updrafts (10 m up)</option></select><span></span><span></span>
-    <div class="foot"><button id="dRun" style="margin:0">pause</button><button id="dStep" style="margin:0">step</button><button id="dReset" style="margin:0">reset dunes</button><button id="dDefaults">defaults</button></div>
-    <small id="dtx"></small>
+    <span data-gone class="sec">moving dunes</span>
+    <span data-gone>erosion</span><input data-gone type="range" id="d_erosion" min="0" max="3" step=".05" aria-label="erosion strength"><output data-gone id="do_erosion"></output><span data-gone></span>
+    <span data-gone>deposition</span><input data-gone type="range" id="d_deposition" min=".02" max="1" step=".01" aria-label="deposition strength"><output data-gone id="do_deposition"></output><span data-gone></span>
+    <span data-gone>carry distance</span><input data-gone type="range" id="d_distance" min="3" max="60" step="1" aria-label="sand transport distance per hop"><output data-gone id="do_distance"></output><span data-gone></span>
+    <span data-gone>slide rate</span><input data-gone type="range" id="d_slide" min="0" max="1" step=".05" aria-label="sand redistribution rate"><output data-gone id="do_slide"></output><span data-gone></span>
+    <span data-gone>max change</span><input data-gone type="range" id="d_maxDisp" min="1" max="30" step="1" aria-label="maximum terrain displacement"><output data-gone id="do_maxDisp"></output><span data-gone></span>
+    <span data-gone>smoothing</span><input data-gone type="range" id="d_smooth" min="0" max="1" step=".05" aria-label="terrain smoothing"><output data-gone id="do_smooth"></output><span data-gone></span>
+    <span data-gone>migration speed</span><input data-gone type="range" id="d_speed" min="0" max="30" step=".5" aria-label="dune migration speed"><output data-gone id="do_speed"></output><span data-gone></span>
+    <span data-gone>gust influence</span><input data-gone type="range" id="d_gust" min="0" max="3" step=".05" aria-label="gust influence on sand"><output data-gone id="do_gust"></output><span data-gone></span>
+    <span data-gone>update rate</span><input data-gone type="range" id="d_hz" min="1" max="30" step="1" aria-label="simulation update frequency"><output data-gone id="do_hz"></output><span data-gone></span>
+    <span data-gone>resolution</span><input data-gone type="range" id="d_res" min="6" max="24" step="6" aria-label="heightmap sampling resolution"><output data-gone id="do_res"></output><span data-gone></span>
+    <span data-gone>minimap (K)</span><select data-gone id="dView" aria-label="minimap view"><option value="elevation">elevation</option><option value="change">elevation change</option><option value="activity">erosion / deposition</option><option value="updraft">glider updrafts (10 m up)</option></select><span data-gone></span><span data-gone></span>
+    <div data-gone class="foot"><button id="dRun" style="margin:0">pause</button><button id="dStep" style="margin:0">step</button><button id="dReset" style="margin:0">reset dunes</button><button id="dDefaults">defaults</button></div>
+    <small data-gone id="dtx"></small>
     <span class="sec">blowing sand</span>
     <span>spawn offset</span><input type="range" id="p_offset" min="0" max="3" step=".05" aria-label="particle spawn offset"><output id="po_offset"></output><span></span>
     <span>height spread</span><input type="range" id="p_spread" min="0" max="2" step=".05" aria-label="particle height spread"><output id="po_spread"></output><span></span>
@@ -335,16 +348,21 @@ body.touch #fpRow button{min-height:32px}
 <div id="fpBox" role="dialog" aria-label="Presets as text"><p id="fpMsg"></p><textarea id="fpTxt" spellcheck="false"></textarea><div><button id="fpCopy" type="button">Copy</button><button id="fpLoad" type="button">Load these presets</button><button id="fpClose" type="button">Close</button></div></div>
 <div id="esc" role="dialog" aria-label="Game menu"><div class="box">
   <h2>Paused</h2>
-  <button id="mResume">Resume</button><button id="mSave">Save Game</button><button id="mSettings">Settings</button><button id="mHost">Host Game</button><button id="mJoin">Join Game</button><button id="mNew">New Game</button><button id="mExit">Exit Game</button>
+  <button id="mResume">Resume</button><button id="mSave">Save Game</button><button id="mSettings">Settings</button><button id="mPlayer">Player</button><button id="mHost">Host Game</button><button id="mJoin">Join Game</button><button id="mSpawn">Back to Spawn</button><button id="mNew">New Game</button><button id="mExit">Exit Game</button>
   <div id="mConfirm" hidden><p>Start a new game? Your save will be deleted.</p><button id="mYes" style="width:100%;margin-top:6px">Yes, start fresh</button><button id="mNo" style="width:100%;margin-top:6px">No</button></div>
+  <div id="mPl" hidden><label class="pr"><span>Name</span><input id="plName" maxlength="16" autocomplete="off" spellcheck="false"></label>
+    <label class="pr"><span>Hue</span><input type="range" id="plHue" min="0" max="360" step="1"></label>
+    <label class="pr"><span>Saturation</span><input type="range" id="plSat" min="0" max="100" step="1"></label>
+    <label class="pr"><span>Brightness</span><input type="range" id="plLit" min="25" max="90" step="1"></label>
+    <div id="plSw" aria-hidden="true"></div><button id="plDone">Done</button></div>
   <div id="mNet" hidden><p id="mNetMsg"></p><div id="mCodeBig" hidden></div>
     <div id="mJoinRow" hidden><input id="mCodeIn" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code"><button id="mJoinGo">Join</button></div>
     <p id="mNetErr" role="alert" hidden></p><button id="mNetBtn">Cancel</button></div>
 </div></div>
 <div id="exitScr" role="button" tabindex="0"><p>Click to play</p></div>
-<div id="toast" role="status"></div><div id="hp" aria-label="health"></div><div id="hurt"></div>
-<div id="hud"><span id="tkeys">Left thumb: walk (push all the way to run) · right thumb: look · tap an item to pick it up · buttons bottom right</span><span id="keys">WASD move · Shift run · Space jump · Z crouch on/off · hold Ctrl or middle mouse crouch · M sound · G blowing sand · V debug menu (moving dunes too) · K height map · hold TAB 3D map · E pick up / drop glider · E by the ornithopter: climb in / out · the Kestrel (the moored airship): look at a thing aboard + E to use it, walk into a ladder + W to climb · riding: Space climb, Shift come down, W/S forward / back, A/D turn · click throw · click pick up item or open the job box · Q inventory · F torch light · H lower / raise the held item · R reload the gun · C see yourself (third person) · click fire the gun · hold right mouse aim · B glider · N clear gliders · Esc release mouse · [ hide this text · ] crosshair</span></div>
-<div id="intro">
+<div id="toast" role="status"></div><div id="feed" aria-live="polite"></div><div id="tags"></div><div id="resumeHint">Paused · click to play · Esc for the menu</div><div id="hp" aria-label="health"></div><div id="hurt"></div>
+<div id="hud"><span id="tkeys">Left thumb: walk (push all the way to run) · right thumb: look · tap an item to pick it up · buttons bottom right</span><span id="keys">WASD move · Shift run · Space jump · Z crouch on/off · hold Ctrl or middle mouse crouch · M sound · G blowing sand · V settings · K height map · hold TAB 3D map · E pick up / drop glider · E by the ornithopter: climb in / out · the Kestrel (the moored airship): look at a thing aboard + E to use it, walk into a ladder + W to climb · riding: Space climb, Shift come down, W/S forward / back, A/D turn · click throw · click pick up item or open the job box · Q inventory · F torch light · H lower / raise the held item · R reload the gun · C see yourself (third person) · click fire the gun · hold right mouse aim · B glider · N clear gliders · Esc release mouse · [ hide this text · ] crosshair</span></div>
+<div id="intro"><div id="ver" aria-label="version 0.2.1">V 0.2.1</div>
   <div>
     <h1>Amber dunes</h1>
     <p>Walk an endless desert of black sand and burning ripples, under a star that will not stop falling.</p>
@@ -875,11 +893,11 @@ rt.texture.minFilter=rt.texture.magFilter=THREE.NearestFilter;   // the scene is
 const pMat=new THREE.ShaderMaterial({
   uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},px:{value:new THREE.Vector2()},rs:{value:new THREE.Vector2(1,1)},pd:{value:3},
     nr:{value:cam.near},fr:{value:cam.far},bg:{value:new THREE.Color(0)},ink:{value:AMB.clone()},flK:{value:0},flR:{value:20},tcol:{value:TORCH_COL},cS:{value:new THREE.Color('#8e0b14')},cM:{value:new THREE.Color('#14837d')},cM2:{value:new THREE.Color('#a8285f')},cF:{value:new THREE.Color('#22e4f0')},
-    cGr:{value:new THREE.Color('#3a7d44')},cBr:{value:new THREE.Color('#946640')},cGy:{value:new THREE.Color('#5a5a62')},cPk:{value:new THREE.Color('#ff6fb8')},cWh:{value:new THREE.Color('#fff2f7')},
+    cGr:{value:new THREE.Color('#3a7d44')},cBr:{value:new THREE.Color('#946640')},cGy:{value:new THREE.Color('#5a5a62')},cPk:{value:new THREE.Color('#ff6fb8')},cWh:{value:new THREE.Color('#fff2f7')},cP0:{value:new THREE.Color('#ff961e')},cP1:{value:new THREE.Color('#ff961e')},cP2:{value:new THREE.Color('#ff961e')},cP3:{value:new THREE.Color('#ff961e')},
     olOn:{value:1},hQ:{value:2},visD:{value:2500},dustK:{value:0},hz:{value:0},hAmp:{value:1.2},hFq:{value:1},hBand:{value:.06},hDist:{value:.6},tm:{value:0},
     pInv:{value:cam.projectionMatrixInverse},cW:{value:cam.matrixWorld}},
   vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:glslDitherCore+`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm,flK,flR;uniform vec3 bg,ink,tcol,cS,cM,cM2,cF,cGr,cPk,cWh,cBr,cGy;uniform mat4 pInv,cW;varying vec2 vU;
+  fragmentShader:glslDitherCore+`uniform sampler2D tC,tD;uniform vec2 px,rs;uniform float olOn,hQ,pd,nr,fr,visD,dustK,hz,hAmp,hFq,hBand,hDist,tm,flK,flR;uniform vec3 bg,ink,tcol,cS,cM,cM2,cF,cGr,cPk,cWh,cBr,cGy,cP0,cP1,cP2,cP3;uniform mat4 pInv,cW;varying vec2 vU;
   vec2 uv;
   float z(vec2 o){float d=texture2D(tD,uv+o).x;return nr*fr/(fr-d*(fr-nr));}
   float brk(vec2 o,float z0){float a=z(o),b=z(-o);float j=a-z0,pv=max(z0-b,0.);return step(3.*pv+1.,j)*step(z0*.06,j);}
@@ -904,7 +922,7 @@ const pMat=new THREE.ShaderMaterial({
       v=max(v,olOn*e*mix(1.,clamp(exp(-z0/visD)*1.25,0.,1.)*(1.-.4*dustK),dustK));}
     float kq=C.g>.02?C.r/C.g:1.;                       // the colour code (see tintCode): amber, small moon, main moon, sun, torches
     float kb=C.g>.02?C.b/C.g:1.;                       // blue over green: 2 green · 1.33 pink · 3.3 white (the cacti, lights) · 1.6 brown (the Kestrel) · .6 dark grey (the tower; plain amber is .2)
-    vec3 ic=kb>1.15?(kb>2.6?cWh:kb>1.8?cGr:kb>1.47?cBr:cPk):kb>.4&&kb<.8?cGy:kq>.9?ink:kq>.7?cM2:kq>.5?cM:kq>.3?cS:kq>.1?cF:tcol;
+    vec3 ic=kb>4.2?(kb>9.8?cP3:kb>7.5?cP2:kb>5.8?cP1:cP0):kb>1.15?(kb>2.6?cWh:kb>1.8?cGr:kb>1.47?cBr:cPk):kb>.4&&kb<.8?cGy:kq>.9?ink:kq>.7?cM2:kq>.5?cM:kq>.3?cS:kq>.1?cF:tcol;
     if(flK>.002&&z0>1.&&z0<fr*.95){float dd=clamp(1.-z0/flR,0.,1.),fl=flK*dd*dd,th=mix(clamp(bay8(f),0.,1.),clus(f),.7)*.98+.01;   // muzzle flash: a dithered burst of amber and white round you
       if(th<fl){v=1.;ic=th<fl*.45?vec3(1.):ink;}}
     gl_FragColor=vec4(mix(bg,ic,clamp(v,0.,1.)),1.);   // ink amount -> the two colours of this time of day
@@ -2731,8 +2749,10 @@ document.addEventListener('pointerlockchange',()=>locked=document.pointerLockEle
 /* ---------- Esc menu: opens whenever the mouse is released, pauses the game ---------- */
 let paused=false,exited=false;
 const escEl=$('esc'),exitEl=$('exitScr'),toastEl=$('toast');
-function showMenu(on){escEl.classList.toggle('on',on);$('mConfirm').hidden=true;if(on)$('mResume').focus()}
+function showMenu(on){escEl.classList.toggle('on',on);if(on)$('resumeHint').classList.remove('on');$('mConfirm').hidden=true;if(on)$('mResume').focus()}
 function setPaused(p){paused=p;for(const k in keys)keys[k]=0;LOCAL.input.lookX=LOCAL.input.lookY=0;LOCAL.input.cmds=LOCAL.input.cmds.filter(c=>c==='aimOff');try{ac&&(p?ac.suspend():ac.resume())}catch(e){}}
+function feedMsg(m,col){const box=document.getElementById('feed'),el=document.createElement('div');el.textContent=m;if(col)el.style.color=col;box.appendChild(el);
+  while(box.children.length>5)box.firstChild.remove();setTimeout(()=>{el.style.opacity=0;setTimeout(()=>el.remove(),900)},7000)}   // top left, a few seconds each
 function toast(m,ms=1600){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove('on'),ms)}
 function relock(){if(matchMedia('(pointer:fine)').matches){lockMouse()}else{showMenu(false);setPaused(false)}}
 /* debug menu: opening it frees the mouse for its controls; while it is open the pause menu never appears */
@@ -2748,7 +2768,12 @@ function closeDbg(){
 }                                                                // opened in game: click the scene to look again
 document.addEventListener('pointerlockchange',()=>{
   if(locked){showMenu(false);setPaused(false);dbgFrom='game'}      // clicking back in (or Resume) closes it
-  else if(started&&!exited&&!wdbgOn&&!invOn&&!ARCHIVE.panelOn){setPaused(true);showMenu(true)}});
+  else if(started&&!exited&&!wdbgOn&&!invOn&&!ARCHIVE.panelOn){setPaused(true);
+    setTimeout(()=>{if(locked||!paused||exited||escEl.classList.contains('on'))return;if(document.hasFocus()&&performance.now()-shotT>1500)showMenu(true);else blurPaused=true},150)}});   // the window lost focus (a screenshot tool, another window): no menu
+let blurPaused=false,shotT=-1e9;const hintEl=$('resumeHint');
+for(const ev of['keydown','keyup'])addEventListener(ev,e=>{if(e.key==='PrintScreen')shotT=performance.now()});   // the screenshot key (some systems only send its keyup)
+addEventListener('focus',()=>{if(blurPaused&&paused&&!locked&&!exited&&!escEl.classList.contains('on'))hintEl.classList.add('on');blurPaused=false});
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)hintEl.classList.remove('on')});
 addEventListener('keydown',e=>{if(e.code!=='Escape'||exited)return;
   if(ARCHIVE.panelOn){ARCHIVE.closePanel(false);return}
   if(invOn){closeInv(false);return}
@@ -2757,6 +2782,24 @@ addEventListener('keydown',e=>{if(e.code!=='Escape'||exited)return;
 $('mResume').addEventListener('click',relock);
 $('mSave').addEventListener('click',()=>saveGame());
 $('mSettings').addEventListener('click',()=>openDbg('pause'));
+// Back to Spawn: out of anything you are in or on, and back on the shelter floor where you woke
+function backToSpawn(){
+  if(ARCHIVE.on)ARCHIVE.leaveNow();if(MAZE.on)MAZE.load(0);
+  if(ORNI.riding)ORNI.O.riding=false;KESTREL.mode=null;KESTREL.climb.on=false;if(me.held)toggleHold();
+  const p=LOCAL;p.fly=newFly();Object.assign(p,{x:SPAWN.x,z:SPAWN.z,yaw:Math.atan2(-DOME.dn[0],-DOME.dn[2]),pitch:.05,vy:0,onGround:true,zCrouch:false});p.slide.x=p.slide.z=0;
+  heightmap.follow(p.x,p.z);p.feet=MAZE.ground();p.domeIn=true;p.domeLX=p.x;p.domeLZ=p.z;AVATAR.moved();
+  if(ac&&sfxBus&&noiseBuf&&!muted){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t0=ac.currentTime;s.buffer=noiseBuf;f.type='bandpass';f.Q.value=2;   // whoosh
+    f.frequency.setValueAtTime(250,t0);f.frequency.exponentialRampToValueAtTime(3200,t0+.55);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.35,t0+.08);g.gain.exponentialRampToValueAtTime(.001,t0+.75);
+    s.connect(f);f.connect(g);g.connect(sfxBus);s.start(t0);s.stop(t0+.8)}
+  toast('Back at the shelter',2000)}
+$('mSpawn').addEventListener('click',()=>{backToSpawn();relock()});
+{const pl=$('mPl'),nm=$('plName'),hu=$('plHue'),sa=$('plSat'),li=$('plLit'),sw=$('plSw');
+  const show=()=>{nm.value=PROFILE.name;hu.value=PROFILE.h;sa.value=PROFILE.s;li.value=PROFILE.l;sw.style.background=PROFILE.col;hu.style.accentColor=sa.style.accentColor=li.style.accentColor=PROFILE.col};
+  $('mPlayer').addEventListener('click',()=>{pl.hidden=!pl.hidden;if(!pl.hidden){show();nm.focus()}});
+  $('plDone').addEventListener('click',()=>{pl.hidden=true;$('mPlayer').focus()});
+  for(const[el,k]of[[hu,'h'],[sa,'s'],[li,'l']]){el.addEventListener('input',()=>{PROFILE.set({[k]:+el.value});show()});el.addEventListener('change',()=>NET.profile())}
+  nm.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')nm.blur()});   // typing your name never moves you
+  nm.addEventListener('change',()=>{PROFILE.set({name:nm.value});show();NET.profile()})}
 $('mNew').addEventListener('click',()=>{$('mConfirm').hidden=false;$('mNo').focus()});
 $('mNo').addEventListener('click',()=>{$('mConfirm').hidden=true});
 $('mYes').addEventListener('click',()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.reload()});
@@ -2876,7 +2919,7 @@ const DUNE={
   rate:.012,           // m/s of sand lifted from a fully exposed crest at full wind × erosion
   hops:6,              // the most hops a load of sand makes before it all settles
   shadow:Math.tan(15*Math.PI/180), repose:Math.tan(33*Math.PI/180),
-  running:true,view:'elevation'};
+  running:false,view:'elevation'};   // moving dunes: off for now (their settings are hidden too)
 const DUNE0={...DUNE};
 const dune=(()=>{
   let acc=0,ticks=0,lastMs=0;
@@ -3427,6 +3470,7 @@ function applyFX(o){const px=FX.px;Object.assign(FX,o);if(FX.px!==px)resize();sh
     const paint=()=>{const f=!!fold[s.name];b.textContent=f?'▸':'▾';b.title=(f?'Show ':'Hide ')+s.name;b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',String(!f));
       for(const r of s.rows)r.classList.toggle('folded',f);s.head.classList.toggle('isFolded',f)};
     b.addEventListener('click',e=>{e.stopPropagation();fold[s.name]=!fold[s.name];try{localStorage.setItem(FK,JSON.stringify(fold))}catch(_){}paint();b.blur()});
+    fold[s.name]=!/^dither/i.test(s.name);   // fresh each time: all folded but Dithering
     s.head.prepend(b);paint()}
 }
 
@@ -4077,12 +4121,12 @@ const ARCHIVE=(()=>{
     if(A)A.bus.gain.setTargetAtTime(v?1:0,now,.3)}
   function enter(at=ARRIVE,quiet){if(!built)build();
     if(!on)surf={x:me.x,z:me.z,yaw:me.yaw,pitch:me.pitch};
-    on=true;me.held&&toggleHold();AVATAR.moved();
+    on=true;me.held&&toggleHold();rackScooters();AVATAR.moved();
     me.x=at.x;me.z=at.z;me.yaw=at.yaw||0;me.pitch=at.pitch||0;me.feet=Y+groundLocal(me.x,me.z,0);me.vy=0;me.onGround=true;me.slide.x=me.slide.z=0;
     audio();hushWorld(true);paintClock();promptEl.textContent='';promptEl.classList.remove('on');
     if(!quiet&&!visited){visited=true;setTimeout(()=>on&&toast('EXP-000 · The Archive'),700)}}
   let visited=false;
-  function leave(){if(!on)return;on=false;const s=surf||{};
+  function leave(){if(!on)return;stopRide(false);on=false;const s=surf||{};
     const dx=SPAWN.x-HC.x,dz=SPAWN.z-HC.z,d=Math.hypot(dx,dz)||1;                      // out beside the hatch, facing into the shelter
     me.x=HC.x+dx/d*1.9;me.z=HC.z+dz/d*1.9;me.yaw=Math.atan2(-dx,-dz);me.pitch=0;AVATAR.moved();
     me.feet=MAZE.ground();me.vy=0;me.onGround=true;hushWorld(false);applyVol();lidA=1}
@@ -4097,7 +4141,7 @@ const ARCHIVE=(()=>{
       const m=Math.min(px0,px1,pz0,pz1);if(m===px0)me.x=s.x0-R_;else if(m===px1)me.x=s.x1+R_;else if(m===pz0)me.z=s.z0-R_;else me.z=s.z1+R_}}
   function zoneAt(x,z){for(const d of DEPTS){if(d.sealed)continue;const r=d.R;if(x>=r.x0-PW-.5&&x<=r.x1+PW+.5&&z>=Math.min(r.z0,r.z1)&&z<=Math.max(r.z0,r.z1)&&Math.abs(x)>CW+.5)return d.id}
     return z>.5?'rec':'conc'}
-  function move(dt){
+  function move(dt){if(ride){rideMove(dt);return}
     const m=FR.m;let vx=0,vz=0;
     if(m>.05&&!trans){const c=Math.cos(me.yaw),s=Math.sin(me.yaw);vx=(FR.fx*c+FR.fz*s)/Math.max(m,1)*FR.sp;vz=(-FR.fx*s+FR.fz*c)/Math.max(m,1)*FR.sp}
     const ox=me.x,oz=me.z;let nx=ox+vx*dt,nz=oz+vz*dt;
@@ -4110,6 +4154,62 @@ const ARCHIVE=(()=>{
     if(!me.onGround){me.vy-=GLIDE.gravity*dt;me.feet+=me.vy*dt;if(me.feet<=g){me.feet=g;me.onGround=true;me.vy=0;footstep(true)}}
     else if(g<me.feet-.4){me.onGround=false;me.vy=0}else me.feet=g;
     if(dt>0){me.vel.x=(me.x-ox)/dt;me.vel.z=(me.z-oz)/dt;me.vel.y=0}}
+
+
+  // ---------- scooters: four electric kick scooters in a bay by the ladder in Reception, for the long halls
+  // E on one: step on (W faster, S brake and then back up slowly, Shift flat out; steer with the mouse or A/D). E again: step off;
+  // it stays where you leave it. Every time you come down the ladder the ones not in use are back in the bay.
+  const SCOOT={max:15,boost:21,acc:5,brake:14,back:2.5,drag:.25,deck:.16};       // m/s, m/s², m (the deck's height)
+  const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));                   // the shortest way round from angle a to b
+  const SCOOTERS=[];let ride=null,rv=0,rh=0,rw=0,lean=0,hum=null;
+  function makeScooter(i,x,z,h){const g=new THREE.Group(),k=new Kit();
+    k.box(-.09,.09,.07,SCOOT.deck,-.36,.36);                                    // the deck
+    for(const wz of[-.43,.41]){k.ring(0,.1,wz,.1,'x',12);k.box(-.03,.03,.02,.18,wz-.08,wz+.08,{edge:false})}   // wheels
+    k.box(-.05,.05,.17,.2,.3,.5);                                                // rear fender (the foot brake)
+    k.box(-.022,.022,.1,1.06,-.47,-.43);                                         // the stem
+    k.box(-.28,.28,1.03,1.07,-.48,-.44);                                         // handlebar
+    for(const sx of[-1,1])k.box(sx*.28-.0,sx*.2,1.02,1.08,-.49,-.43,{cyan:true});   // grips
+    k.box(-.045,.045,.86,.93,-.53,-.47,{cyan:true});                              // the lamp
+    k.line([-.07,SCOOT.deck+.002,.3],[.07,SCOOT.deck+.002,.3],'dim');k.line([-.07,SCOOT.deck+.002,-.3],[.07,SCOOT.deck+.002,-.3],'dim');
+    k.mesh(g);root.add(g);
+    const sc={i,g,x,z,h,home:{x,z,h}};
+    sc.hot=hot({x,y:.8,z,r:.75,say:()=>'E  ride scooter '+(i+1),use:()=>mount(sc)});
+    SCOOTERS.push(sc);place_(sc);return sc}
+  function place_(sc){sc.g.position.set(sc.x,sc===ride?me.feet-Y-SCOOT.deck:0,sc.z);sc.g.rotation.set(0,sc.h,0);sc.hot.x=sc.x;sc.hot.z=sc.z}
+  function rackScooters(){stopRide(false);for(const sc of SCOOTERS){sc.x=sc.home.x;sc.z=sc.home.z;sc.h=sc.home.h;place_(sc)}}
+  function mount(sc){if(ride||trans)return;ride=sc;sc.hot.off=true;rv=0;rh=sc.h;rw=0;
+    me.x=sc.x;me.z=sc.z;me.feet+=SCOOT.deck;me.vy=0;
+    audio();if(A&&ac&&!muted){const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.value=60;f.type='lowpass';f.frequency.value=600;g.gain.value=0;
+      o.connect(f);f.connect(g);g.connect(A.bus);o.start();hum={o,f,g}}
+    tone('triangle',420,660,.12,.05);place_(sc)}
+  // step off beside it (to your right if there is room, else your left, else where you are)
+  function stopRide(sound){if(!ride)return;const sc=ride;ride=null;sc.hot.off=false;sc.x=me.x;sc.z=me.z;sc.h=rh;rv=0;lean=0;
+    const rx=Math.cos(rh)*.6,rz=-Math.sin(rh)*.6;
+    if(clear(me.x+rx,me.z+rz)){me.x+=rx;me.z+=rz}else if(clear(me.x-rx,me.z-rz)){me.x-=rx;me.z-=rz}
+    me.feet=Y+groundLocal(me.x,me.z,me.feet-Y-SCOOT.deck);me.vy=0;me.onGround=true;
+    if(hum){const{o,g}=hum,tt=ac.currentTime;g.gain.setTargetAtTime(0,tt,.05);o.stop(tt+.3);hum=null}
+    if(sound)tone('triangle',520,300,.12,.05);place_(sc)}
+  function rideMove(dt){const I=me.input;
+    if(!trans){me.yaw-=I.ix*1.9*dt}                                              // A/D steer (turning your view with it)
+    const fw=trans?0:-I.iz,top=I.run?SCOOT.boost:SCOOT.max;
+    if(fw>0)rv=Math.min(top,rv+SCOOT.acc*dt*(rv>top?0:1))-(rv>top?SCOOT.brake*.3*dt:0);
+    else if(fw<0)rv=rv>0?Math.max(0,rv-SCOOT.brake*dt):Math.max(-SCOOT.back,rv-SCOOT.acc*.5*dt);
+    else rv-=Math.sign(rv)*Math.min(Math.abs(rv),(SCOOT.drag+.004*rv*rv)*dt);
+    const oh=rh;rh+=turn(rh,me.yaw)*(1-Math.exp(-(Math.abs(rv)<4?7:3.5)*dt));    // the scooter follows your look
+    rw=dt>0?turn(oh,rh)/dt:0;lean+=(clamp(rw*rv*.012,-.2,.2)-lean)*(1-Math.exp(-5*dt));
+    const ox=me.x,oz=me.z;let nx=ox-Math.sin(rh)*rv*dt,nz=oz-Math.cos(rh)*rv*dt,hit=false;
+    if(!clear(nx,nz)){hit=true;if(clear(nx,oz))nz=oz;else if(clear(ox,nz))nx=ox;else{nx=ox;nz=oz}}
+    me.x=nx;me.z=nz;pushOut(me.feet-Y-SCOOT.deck);if(!clear(me.x,me.z)){me.x=ox;me.z=oz}
+    if(hit){const k=nx===ox&&nz===oz?-.15:.55;if(Math.abs(rv)>4)clank(Math.min(1,Math.abs(rv)/12));rv*=k}   // a wall: stop (head-on) or scrape along it
+    if(me.z<-L&&Math.abs(me.x)<CW){me.z+=L;crossings++}                         // the Long Gallery, on wheels too
+    const g=Y+groundLocal(me.x,me.z,me.feet-Y-SCOOT.deck)+SCOOT.deck;
+    if(me.onGround&&I.jump&&!trans){me.vy=GLIDE.jump*.75;me.onGround=false}
+    if(!me.onGround){me.vy-=GLIDE.gravity*dt;me.feet+=me.vy*dt;if(me.feet<=g){me.feet=g;me.onGround=true;me.vy=0;clank(.25)}}
+    else if(g<me.feet-.4){me.onGround=false;me.vy=0}else me.feet=g;
+    if(dt>0){me.vel.x=(me.x-ox)/dt;me.vel.z=(me.z-oz)/dt;me.vel.y=0}
+    if(hum){const a=Math.min(1,Math.abs(rv)/SCOOT.boost),tt=ac.currentTime;hum.o.frequency.setTargetAtTime(55+a*170,tt,.05);hum.f.frequency.setTargetAtTime(400+a*1400,tt,.05);hum.g.gain.setTargetAtTime(muted?0:.012+a*.05,tt,.05)}
+    sc_follow()}
+  function sc_follow(){if(!ride)return;ride.x=me.x;ride.z=me.z;ride.h=rh;place_(ride)}
 
   // ---------- what is drawn: the zone you are in and the ones you can see from it; the lights come from those
   const _c=new THREE.Vector3();let here='rec';
@@ -4129,7 +4229,7 @@ const ARCHIVE=(()=>{
   // ---------- what you can use: the nearest hot spot near the middle of the view
   let aimHot=null;const _d=new THREE.Vector3();
   function aim(){aimHot=null;if(trans)return;cam.getWorldDirection(_d);let best=-1;
-    for(const h of HOTS){const Z=ZONES.get(h.zone);if(Z&&!Z.vis)continue;const dx=h.x-cam.position.x,dy=h.y+Y-cam.position.y,dz=h.z-cam.position.z,d=Math.hypot(dx,dy,dz);
+    for(const h of HOTS){if(h.off)continue;const Z=ZONES.get(h.zone);if(Z&&!Z.vis)continue;const dx=h.x-cam.position.x,dy=h.y+Y-cam.position.y,dz=h.z-cam.position.z,d=Math.hypot(dx,dy,dz);
       if(d>REACH+(h.r||.3))continue;const c=(dx*_d.x+dy*_d.y+dz*_d.z)/d,need=Math.cos(Math.atan((h.r||.3)/d)+.1);if(c>need&&c>best){best=c;aimHot=h}}}
   const hot=(h)=>{HOTS.push(h);return h};
 
@@ -4167,7 +4267,13 @@ const ARCHIVE=(()=>{
       sign(Z.g,signTex(rows,512,512,4),-8+.03,4.6,17,8,8,Math.PI/2,{self:.9});
       clockTex=signTex([],512,512);sign(Z.g,clockTex,8-.03,5,17,5,5,-Math.PI/2,{self:.5});
       k.box(3,7,0,.45,13.5,14.5);solid('rec',3,7,13.5,14.5,.45);                                   // a bench
-      finishZone(Z,k)}
+      // the scooter bay: a painted box on the floor by the ladder, a rail behind it and a sign on the wall
+      k.loop([[-7.7,.012,22.8],[-3.3,.012,22.8],[-3.3,.012,24.7],[-7.7,.012,24.7]],true);
+      for(let x=-7.5;x<-3.4;x+=.5)k.quad([x,.012,24.45],[x+.25,.012,24.45],[x+.25,.012,24.7],[x,.012,24.7],{paint:true});
+      k.box(-7.7,-3.3,.62,.68,24.95,25.05);for(const x of[-7.6,-5.5,-3.4])k.box(x-.04,x+.04,0,.62,24.96,25.04,{edge:false});solid('rec',-7.7,-3.3,24.9,25.1,.68,false);
+      sign(Z.g,signTex([{t:'SCOOTERS',s:64,y:.38},{t:'E  RIDE  ·  E  STEP OFF',s:28,y:.76,b:false}],512,160),-8+.03,2.6,23.75,3.6,1.12,Math.PI/2);
+      finishZone(Z,k);
+      for(let i=0;i<4;i++)makeScooter(i,-7+i*1.15,23.75,0)}
     // --- the concourse (and its echo: the same hall again beyond its end, drawn from the same meshes)
     {const Z=zone('conc'),k=new Kit(),h=18,holes=[];
       for(const d of DEPTS)holes.push({side:d.side<0?'W':'E',c:d.door.c,w:d.door.w,h:d.door.h,sealed:d.sealed});
@@ -4275,7 +4381,7 @@ const ARCHIVE=(()=>{
     const e=EXP.get(id);if(e){const dd=deptOf(e.def.dept),v=e.def.view||{u:(e.def.console||{u:4}).u-2.2,z:(e.def.console||{z:dd.door.c+3}).z};return{x:dd.X(v.u),z:v.z,yaw:dd.side<0?Math.PI/2:-Math.PI/2}}
     return null}
   function teleport(id){if(id==='surface'){if(on)leave();return true}if(!built)build();const p=where(id);if(!p)return false;
-    if(!on)enter(p,true);else{me.x=p.x;me.z=p.z;me.yaw=p.yaw;me.pitch=0;me.feet=Y+groundLocal(p.x,p.z,0);me.vy=0;me.onGround=true}return true}
+    if(!on)enter(p,true);else{stopRide(false);me.x=p.x;me.z=p.z;me.yaw=p.yaw;me.pitch=0;me.feet=Y+groundLocal(p.x,p.z,0);me.vy=0;me.onGround=true}return true}
   function openPanel(){panelOn=true;freeMouse();const b=[];
     b.push('<h3>ARCHIVE DIRECTORY</h3><p>developer access · T or Esc closes · Shift+T turns access off</p><div class="g">');
     b.push(`<button data-go="surface">Surface · the shelter hatch</button><button data-go="rec">00 · Reception</button>`);
@@ -4306,7 +4412,7 @@ const ARCHIVE=(()=>{
       for(const v of e.voices){const dd=Math.hypot(me.x-v.x,me.feet-Y+1.6-v.y,me.z-v.z),k=awake?Math.max(0,1-dd/v.r)**2:0;v.n.gain.setTargetAtTime(k,ac.currentTime,.1)}
       if(Math.floor(t_*2)!==Math.floor((t_-dt)*2))placard(e)}
     if(A&&(clankT-=dt)<0){clankT=25+Math.random()*40;if(!muted){const f=60+Math.random()*90;tone('triangle',f,f*.7,2.5,.05,0,A.wet);burst(1.2,300+Math.random()*400,3,.05,'bandpass',.05,A.wet)}}}   // something heavy, a long way off
-  function hud(){let s='';if(trans)s='';else if(aimHot)s=aimHot.say();promptEl.textContent=s;promptEl.classList.toggle('on',!!s)}
+  function hud(){let s='';if(trans)s='';else if(ride)s='E  step off  ·  '+Math.round(Math.abs(rv)*3.6)+' km/h';else if(aimHot)s=aimHot.say();promptEl.textContent=s;promptEl.classList.toggle('on',!!s)}
   const PRESENT=[['camera',dt=>moveCamera(dt)],['your body',dt=>AVATAR.update(dt,t)],['the Archive\'s lamps and sounds',dt=>view(dt,t)],['music',dt=>MUSIC.update(dt)],['prompt',()=>hud()],['draw',()=>drawWorld()]];
   // the post pass while below: black and amber, the nearest outlines only, no haze or dust
   let ps_=null;
@@ -4321,19 +4427,19 @@ const ARCHIVE=(()=>{
   function draw(){settings();postIn();AVATAR.viewIn();renderer.setRenderTarget(rt);renderer.render(S,cam);AVATAR.viewOut();if(HELD.show&&!AVATAR.third)HELD.draw();renderer.setRenderTarget(null);renderer.render(post,ocam);postOut()}
 
   return{
-    keepClear,get on(){return on},get busy(){return !!trans},get panelOn(){return panelOn},get here(){return here},get crossings(){return crossings},
+    keepClear,get on(){return on},get busy(){return !!trans},get riding(){return !!ride},get heading(){return rh},get lean(){return lean},get speed(){return rv},SCOOTERS,get panelOn(){return panelOn},get here(){return here},get crossings(){return crossings},
     Y,L,S,DEPTS,EXP,LAMPS,WALK,SOLID,HOTS,ZONES,Kit,MAT,department,experiment,reset,setFault,teleport,enter,leave,simulate,PRESENT,draw,footstep,closePanel,openPanel,roomAt,
     // on the surface: the hatch's collar and closed lid are floor; with the lid up you can't walk over the hole
     stand(x,z,fy){const[a,b]=toAB(x,z);if(Math.abs(a)>HO||Math.abs(b)>HO)return -Infinity;if(Math.abs(a)<HI&&Math.abs(b)<HI&&lidA>.05)return -Infinity;return fy>=yH-.4?yH+(Math.abs(a)<HI&&Math.abs(b)<HI?.07:0):-Infinity},
     collide(){if(lidA<.05||on)return;const[a,b]=toAB(me.x,me.z),m=HI+R_;if(Math.abs(a)>=m||Math.abs(b)>=m)return;
       let na=a,nb=b;if(m-Math.abs(a)<m-Math.abs(b))na=Math.sign(a||1)*m;else nb=Math.sign(b||1)*m;me.x=HC.x+AX[0]*na+BX[0]*nb;me.z=HC.z+AX[1]*na+BX[1]*nb},
     surface(dt){stepTrans(dt);const want=!on&&Math.hypot(me.x-HC.x,me.z-HC.z)<3.4?1:0;lidA+=(want-lidA)*(1-Math.exp(-5*dt));lid.rotation.x=-lidA*1.85},
-    use(){if(on){if(!trans&&aimHot)aimHot.use();return true}
+    use(){if(on){if(trans)return true;if(ride){stopRide(true);return true}if(aimHot)aimHot.use();return true}
       if(nearHatch()&&canGo()){go('down',()=>enter());return true}return false},
     hud(){if(on||promptEl.textContent)return;if(nearHatch()&&canGo()){promptEl.textContent='E  climb down the hatch';promptEl.classList.add('on')}},
     save(){return on?{in:1,x:me.x,z:me.z,yaw:me.yaw,pitch:me.pitch}:null},
     surfacePos(){return on&&surf?{x:surf.x,z:surf.z,yaw:surf.yaw,pitch:surf.pitch}:{x:me.x,z:me.z,yaw:me.yaw,pitch:me.pitch}},
-    leaveNow(){if(on){on=false;hushWorld(false)}trans=null;fadeEl.style.opacity=0},
+    leaveNow(){if(on){stopRide(false);on=false;hushWorld(false)}trans=null;fadeEl.style.opacity=0},
     load(a){if(a&&a.in){const s={x:me.x,z:me.z,yaw:me.yaw,pitch:me.pitch};enter({x:a.x,z:a.z,yaw:a.yaw,pitch:a.pitch},true);surf=s;if(!clear(me.x,me.z))teleport('rec')}},
     hatch:{x:HC.x,z:HC.z,y:yH}};
 })();
@@ -4509,6 +4615,13 @@ const ITEMS=(()=>{
         if(!(sv.v>=6)){if(!INV.has('rifle')&&!BOX.items.some(i=>i.k==='rifle'))BOX.items.push(mkItem('rifle'));BOX.items.push(mkItem('ammo44'))}}   // saves from before the rifle: it and one box of .44-40 are in the job box (once)   // saves from before ammo: one box in the job box (the save after this is v5, so only once)   // saves from before the revolver: it is in the job box
       invSel=-1;paintInv();paintBox()},
     toggleTorch,box:BOX,openBox,
+    // for now a new game starts with the rucksack on: both guns loaded, a box of ammo for each, the torch with a microcell in it,
+    // a spare microcell and the compass (nine slots, all full). The job box keeps the macrocell.
+    startKit(){for(const it of list.slice())if(it.kind==='rucksack'||it.kind==='compass')remove(it);
+      INV.unlocked=true;INV.set(null);
+      const torch=mkItem('ftorch');torch.cell=mkItem('microcell');const pm=mkItem('revolver');pm.rd=GUN_CAP;const rf=mkItem('rifle');rf.rd=RIFLE_CAP;
+      for(const it of[pm,mkItem('ammo45'),rf,mkItem('ammo44'),torch,mkItem('microcell'),mkItem('compass')])INV.add(it);
+      BOX.items=[mkItem('macrocell')];invSel=-1;paintInv();paintBox()},
     take};
 })();
 
@@ -5185,6 +5298,15 @@ const ORNI=(()=>{
   solid(root,new THREE.BoxGeometry(.5,.6,.06),0,1.37,.72);                            // its back
   solid(root,new THREE.BoxGeometry(.8,.55,.7),0,1.2,-1.05);                           // the gearbox
   lines(root,circle(.12,16,(a,b)=>[a,1.22+b,-1.405]));lines(root,circle(.05,10,(a,b)=>[a,1.22+b,-1.405]));   // a round lens on its face
+  // the dashboard compass: a bowl on the gearbox's back edge, in front of you. Its card (lines and dots) turns to keep N on north
+  solid(root,new THREE.CylinderGeometry(.21,.23,.06,20,1,true),0,1.505,-.92);lines(root,circle(.21,28,(a,b)=>[a,1.537,-.92+b]));
+  {const f=new THREE.CircleGeometry(.21,20);f.rotateX(-Math.PI/2);f.translate(0,1.533,-.92);root.add(new THREE.Mesh(f,new THREE.MeshBasicMaterial({color:0})))}   // its face: plain black, so the card reads
+  lines(root,[0,1.54,-1.13,0,1.54,-1.19]);                                            // the lubber line: the way the craft points
+  const card=new THREE.Group();card.position.set(0,1.545,-.92);root.add(card);
+  {const p=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2,sn=Math.sin(a),cs=Math.cos(a),r1=.18,r0=i%3===0?.1:.145;p.push(sn*r0,0,-cs*r0,sn*r1,0,-cs*r1)}   // 12 ticks, long at N E S W
+   p.push(0,0,.08,0,0,-.18,-.045,0,-.12,0,0,-.18,.045,0,-.12,0,0,-.18,-.045,0,-.12,.045,0,-.12);lines(card,p);   // the north needle: a long arrow
+   const d=[];for(let i=0;i<12;i++){const a=(i+.5)/12*Math.PI*2;d.push(Math.sin(a)*.18,0,-Math.cos(a)*.18)}d.push(0,0,0,-.02,0,-.2,.02,0,-.2);   // dots between the ticks, a pivot, two past N
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(d,3));card.add(new THREE.Points(g,new THREE.PointsMaterial({color:AMB,size:3,sizeAttenuation:false})))}
   for(const sx of[-1,1]){
     beam(root,[sx*.8,.06,-1.5],[sx*.8,.06,1.6],.07);beam(root,[sx*.8,.06,-1.5],[sx*.8,.32,-1.9],.07);   // skids, curled up at the front
     beam(root,[sx*.8,.06,-.8],[sx*.45,.55,-.75],.05);beam(root,[sx*.8,.06,1.05],[sx*.45,.55,1.05],.05);
@@ -5368,7 +5490,7 @@ const ORNI=(()=>{
     const e=k=>1-Math.exp(-k*dt),air=O.riding&&!O.grounded;
     O.bank+=((air?O.diff*.32:0)-O.bank)*e(3);
     O.pitch+=((air?-O.fwd*.13:0)-O.pitch)*e(3);
-    root.position.set(O.x,O.y,O.z);root.rotation.set(O.pitch+.02*Math.sin(O.ph)*O.amp,O.psi,O.bank);
+    root.position.set(O.x,O.y,O.z);root.rotation.set(O.pitch+.02*Math.sin(O.ph)*O.amp,O.psi,O.bank);card.rotation.y=-O.psi;   // the compass card keeps north
     const tw=Math.min(1,O.amp/.4);
     WINGS.forEach((w,i)=>{const a=O.ph+(w.pair?Math.PI/2:0),A=O.amp*(1+.35*O.diff*w.sx);
       w.st=.1+A*Math.sin(a);w.r.rotation.z=w.sx*w.st;
@@ -6187,6 +6309,19 @@ const TOWER=(()=>{
         if(px>0&&pz>0){if(px<pz)me.x=X+cx+Math.sign(lx-cx||1)*(w+r);else me.z=Z+cz+Math.sign(lz-cz||1)*(w+r)}}},
     stand(x,z){const r=Math.hypot(x-X,z-Z);return r<R_M?by+mound(Math.max(r,B0)):-Infinity}};
 })();
+/* ---------- you, as others see you: a name and a colour (Player in the pause menu). Kept in this browser, not in the save.
+   The colour reaches the screen through the post pass: blue over green PCODE[0] is your colour, PCODE[1..3] the others'. */
+const PCODE=[5,6.5,8.5,11];
+const PROFILE=(()=>{const KEY='amberDunes.player';let d={name:'',h:32,s:100,l:56};
+  try{Object.assign(d,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+  if(!String(d.name||'').trim())d.name='Wanderer '+(10+Math.floor(Math.random()*90));
+  const hex=()=>'#'+new THREE.Color().setHSL(d.h/360,d.s/100,d.l/100).getHexString();
+  const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
+  const apply=()=>pMat.uniforms.cP0.value.set(hex());
+  apply();store();
+  return{get name(){return d.name},get col(){return hex()},get h(){return d.h},get s(){return d.s},get l(){return d.l},
+    set(o){if(o.name!==undefined)o.name=String(o.name).replace(/\s+/g,' ').trim().slice(0,16)||d.name;Object.assign(d,o);apply();store()},
+    slot(i,col){if(i>=1&&i<=3&&/^#[0-9a-f]{6}$/i.test(col||''))pMat.uniforms['cP'+i].value.set(col)}}})();
 /* ---------- you: a hooded desert walker ----------
    Low-poly black shapes with thin amber edges, like everything else. In first person you see your own body when you look
    down; C (or FX.av3) pulls the camera back behind you. The cloak and the scarf are small cloths that read the shared
@@ -6194,22 +6329,22 @@ const TOWER=(()=>{
    The game itself always runs from the first-person eye (cam); only while drawing, and while finding what the crosshair
    is on, does viewIn()/viewOut() move cam to the third-person spot and back.  */
 const AVATAR=(()=>{
-  const ARC={value:0},UG={value:0},UP=new THREE.Vector3(0,1,0);                         // UG: 1 underground, where only the fusion torch lights you
-  const frag=q=>glslDither+glslTorch+glslLight+glslSurf+`uniform float ug;varying vec3 vW,vN,vL,vK;varying vec2 vU;
+  const PKU={value:PCODE[0]},ARC={value:0},UG={value:0},UP=new THREE.Vector3(0,1,0);                         // UG: 1 underground, where only the fusion torch lights you
+  const frag=q=>glslDither+glslTorch+glslLight+glslSurf+`uniform float ug,pk;varying vec3 vW,vN,vL,vK;varying vec2 vU;
     void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
       ${q}                                                               // the pattern sticks to you, so it does not swim as you move
       vec2 fw=fwidth(q);float fp=max(fw.x,fw.y);
       float tq0=.6*torchL(vW,N),fq=fuK>.001?.35*fuL(vW,N):0.,v=clamp((1.-ug)*.4*skyLit(N)+tq0+fq,0.,1.);
-      gl_FragColor=surfTint(v,tq0,fq,q,fp);}`;
+      vec4 c=surfTint(v,tq0,fq,q,fp);gl_FragColor=c.g>0.&&c.r>c.g*.9?vec4(c.g,c.g/pk,c.g,1.):c;}`;   // amber -> your colour
   const surf=q=>new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,
-    uniforms:{...DU,...TL,...LIGHT,ug:UG},
+    uniforms:{...DU,...TL,...LIGHT,ug:UG,pk:PKU},
     vertexShader:`varying vec3 vW,vN,vL,vK;varying vec2 vU;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;vL=position;vK=normal;vU=uv;gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader:frag(q)});
   const mat=surf('vec3 a=abs(vK);vec2 q=a.x>a.y&&a.x>a.z?vL.zy:a.y>a.z?vL.xz:vL.xy;'),clothMat=surf('vec2 q=vU;');
-  const lineMat=new THREE.ShaderMaterial({uniforms:{...DU,...TL,ug:UG,arc:ARC},
+  const lineMat=new THREE.ShaderMaterial({uniforms:{...DU,...TL,ug:UG,arc:ARC,pk:PKU},
     vertexShader:`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader:glslDither+glslFuse+`uniform float ug,arc;varying vec3 vW;       // amber edges; in the maze only where the torch reaches; in the Archive a little dimmer, like its own edges
-    void main(){float v=arc>.5?.8:ug>.5?clamp(fuK*fuA(vW)*1.6,0.,1.):1.;float o=v>.99?1.:ditherTone(v,thrAt(mod(gl_FragCoord.xy,512.)));gl_FragColor=vec4(o,o,o,1.);}`});
+    fragmentShader:glslDither+glslFuse+`uniform float ug,arc,pk;varying vec3 vW;       // amber edges; in the maze only where the torch reaches; in the Archive a little dimmer, like its own edges
+    void main(){float v=arc>.5?.8:ug>.5?clamp(fuK*fuA(vW)*1.6,0.,1.):1.;float o=v>.99?1.:ditherTone(v,thrAt(mod(gl_FragCoord.xy,512.)));gl_FragColor=vec4(o,o/pk,o,1.);}`});
 
   // ---- the body (local: forward is -z, up is y, 0 is the sand under you; about 2.1 m tall, your eye is at 2 m)
   const HIP=.98,THIGH=.5,SHIN=.5,ARM=.33;
@@ -6333,14 +6468,14 @@ const AVATAR=(()=>{
   const mix=(o,k,v,w)=>{o.rotation[k]+=(v-o.rotation[k])*w};
 
   function pose(dt){
-    const sp=Math.hypot(me.vel.x,me.vel.z),ride=ORNI.riding,walk=me.onGround&&!me.fly.on&&!ride;
+    const sp=Math.hypot(me.vel.x,me.vel.z),ride=ORNI.riding,scoot=ARCHIVE.on&&ARCHIVE.riding,walk=me.onGround&&!me.fly.on&&!ride&&!scoot;
     amp=ease(amp,walk?Math.min(1,sp/3.6)*(.24+.02*Math.min(6,sp)):0,10,dt);
     air=ease(air,me.onGround||ride?0:1,9,dt);flyK=ease(flyK,me.fly.on&&me.held?1:0,4,dt);holdK=ease(holdK,me.held?1:0,9,dt);rideK=ride?1:0;
     faceT=HELD.firing?1.2:Math.max(0,faceT-dt);
     gunK=ease(gunK,HELD.gunShow?HELD.raise*Math.max(HELD.aimK,faceT>0?1:.12):0,12,dt);
     // which way you face: your look, or in third person the way you walk (stand still and you can look at yourself from any side)
     const free=full&&!me.held&&!me.fly.on&&!ride&&HELD.aimK<.1&&faceT<=0;
-    const to=ride?ORNI.O.psi:me.fly.on?me.fly.psi:!free?me.yaw:walk&&sp>.6?Math.atan2(-me.vel.x,-me.vel.z):yaw;
+    const to=ride?ORNI.O.psi:scoot?ARCHIVE.heading:me.fly.on?me.fly.psi:!free?me.yaw:walk&&sp>.6?Math.atan2(-me.vel.x,-me.vel.z):yaw;
     yaw=full&&!ride?yaw+turn(yaw,to)*(1-Math.exp(-11*dt)):to;
     const c=Math.cos(yaw),s=Math.sin(yaw),u=bob/Math.PI-Math.floor(bob/Math.PI),cr=me.crouchK;
     const gy=under||ride?me.feet:me.feet+(meshH(me.x,me.z)-H(me.x,me.z))*clamp(1-(me.feet-H(me.x,me.z)),0,1);   // on the sand you see (the drawn mesh), not the exact formula
@@ -6573,6 +6708,7 @@ function applySave(sv){
   ARCHIVE.leaveNow();                                   // up out of the Archive first (the save says where you were)
   Object.assign(me,sv.player);me.vy=0;me.onGround=true;
   for(const[k,o]of Object.entries(sv.dbg||{}))if(DBG[k])Object.assign(DBG[k],o);
+  DUNE.running=false;                                   // moving dunes stay off for now
   const px=FX.px;Object.assign(FX,{zebra:true},sv.FX);                  // saves from before the stripes box had stripes on
   if(FX.px!==px)resize();
   ITEMS.load(sv.items);      // the inventory and where the items lie (older saves: as at the start)
@@ -6590,7 +6726,7 @@ hot&&hot.snapshot&&hot.snapshot(()=>ARCHIVE.surfacePos());
 function start(d){
   if(d&&typeof d.x==='number'){Object.assign(me,d);me.feet=H(me.x,me.z)}
   heightmap.follow(me.x,me.z);dune.attach();
-  if(!(d&&typeof d.x==='number'))applySave(readSave());   // a saved game loads by itself
+  if(!(d&&typeof d.x==='number')&&!applySave(readSave()))ITEMS.startKit();   // a saved game loads by itself; a new one starts with a packed rucksack
   spawnCube(5);                                       // one glider waiting a few steps ahead
   resize();requestAnimationFrame(loop);
 }
@@ -6630,7 +6766,7 @@ function loop(now){
   else readInput();      // keyboard, mouse and touch -> LOCAL.input (nothing else reads the devices)
   applyInput(LOCAL);     // look and actions (E, clicks, Z...) applied to you
   readMove(dt);          // the input: how fast you want to go, crouch and run
-  if(ARCHIVE.busy){FR.m=0;FR.sp=0}                     // climbing through the hatch: no walking
+  if(ARCHIVE.busy||ARCHIVE.on&&ARCHIVE.riding){FR.m=0;FR.sp=0}   // climbing through the hatch: no walking · on a scooter: no footsteps                     // climbing through the hatch: no walking
   if(ARCHIVE.on){if(NET.live){WORLD.step(dt);NET.update(dt)}   // with others on the surface the world above goes on
     ARCHIVE.simulate(dt,t);presentSteps(dt,ARCHIVE.PRESENT);requestAnimationFrame(loop);return}   // below in the Archive: the world above is held
   simulate(dt);          // everything that changes the game: the world, the players, the machines and creatures
@@ -6737,7 +6873,7 @@ function measureVelocity(dt){
 function moveCamera(dt){
   const sp=FR.sp,run=FR.run;
   landDip*=Math.exp(-6*dt);
-  camRoll+=((reduce?0:ORNI.riding?ORNI.bank*.6:!me.fly.on||!me.held?0:me.fly.bank*.4)-camRoll)*(1-Math.exp(-4*dt));
+  camRoll+=((reduce?0:ORNI.riding?ORNI.bank*.6:ARCHIVE.on&&ARCHIVE.riding?ARCHIVE.lean:!me.fly.on||!me.held?0:me.fly.bank*.4)-camRoll)*(1-Math.exp(-4*dt));
   if(me.onGround&&sp>.1&&!ORNI.riding){
     bob+=dt*sp*1.9;
     const ph=Math.floor(bob/Math.PI);if(ph!==lastStep){lastStep=ph;step(run);
@@ -6769,7 +6905,13 @@ function simulatePlayer(p,dt){const keep=me;me=p;   // the player functions all 
   finally{me=keep}}
 const OTHERS=(()=>{
   const figs=new Map(),line=new THREE.LineBasicMaterial({color:AMB});
+  // a player's colour slot (1-3): edges and lit faces written in that slot's code (the dummy, with no slot, stays amber)
+  const LM=PCODE.map(k=>new THREE.LineBasicMaterial({color:new THREE.Color(1,1/k,1)}));
+  const FM=PCODE.map(k=>new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,uniforms:frameMat.uniforms,vertexShader:frameMat.vertexShader,
+    fragmentShader:frameMat.fragmentShader.replace('gl_FragColor=surfTint(v,tq0,fq,q,fp);}','vec4 c=surfTint(v,tq0,fq,q,fp);gl_FragColor=c.g>0.&&c.r>c.g*.9?vec4(c.g,c.g/'+k.toFixed(1)+',c.g,1.):c;}')}));
+  const tagsEl=document.getElementById('tags'),tags=new Map(),_v=new THREE.Vector3();
   const part=(g,w,h,d,x,y,z)=>{const geo=new THREE.BoxGeometry(w,h,d);geo.translate(x,y,z);g.add(new THREE.Mesh(geo,frameMat),new THREE.LineSegments(new THREE.EdgesGeometry(geo),line))};
+  function paint(f,slot){f.slot=slot;f.g.traverse(o=>{if(o.isLineSegments)o.material=slot?LM[slot]:line;else if(o.isMesh)o.material=slot?FM[slot]:frameMat})}
   function figure(){const g=new THREE.Group(),body=new THREE.Group();g.add(body);   // a plain walker: front toward -z
     part(body,.46,.62,.26,0,1.22,0);part(body,.26,.26,.26,0,1.72,0);part(body,.34,.06,.05,0,1.74,-.15);   // body, head, a visor
     const legs=[];for(const sd of[-1,1]){const L=new THREE.Group();L.position.set(sd*.12,.9,0);part(L,.15,.9,.16,0,-.45,0);body.add(L);legs.push(L);
@@ -6780,8 +6922,17 @@ const OTHERS=(()=>{
         f.g.visible=!ARCHIVE.on&&!MAZE.on&&!p.hidden;f.g.position.set(p.x,p.feet,p.z);f.g.rotation.y=p.yaw;
         const v=Math.hypot(p.vel.x,p.vel.z);f.ph+=dt*v*1.9;const sw=Math.sin(f.ph)*.55*Math.min(1,v/3.6);
         f.legs[0].rotation.x=sw;f.legs[2].rotation.x=-sw;f.legs[1].rotation.x=-sw*.8;f.legs[3].rotation.x=sw*.8;
-        f.body.scale.y=1-.45*p.crouchK}
-      for(const[p,f]of figs)if(!PLAYERS.includes(p)){scene.remove(f.g);f.g.traverse(o=>o.geometry&&o.geometry.dispose());figs.delete(p)}},
+        f.body.scale.y=1-.45*p.crouchK;if((p.slot||0)!==f.slot)paint(f,p.slot||0)}
+      for(const[p,f]of figs)if(!PLAYERS.includes(p)){scene.remove(f.g);f.g.traverse(o=>o.geometry&&o.geometry.dispose());figs.delete(p)}
+      // names over heads (seen from where the drawing is seen, third person included)
+      AVATAR.viewIn();
+      for(const p of PLAYERS){if(p===LOCAL||!p.name)continue;let el=tags.get(p);if(!el){el=document.createElement('div');tagsEl.appendChild(el);tags.set(p,el)}
+        if(el.textContent!==p.name)el.textContent=p.name;if(el.style.color!==p.col)el.style.color=p.col||'';
+        const f=figs.get(p);_v.set(p.x,p.feet+2.45-.8*p.crouchK,p.z);const d=_v.distanceTo(cam.position);_v.project(cam);
+        const on=!!(f&&f.g.visible)&&_v.z<1&&Math.abs(_v.x)<1.1&&Math.abs(_v.y)<1.1&&d<160;
+        el.style.display=on?'':'none';if(on){el.style.left=((_v.x*.5+.5)*innerWidth).toFixed(0)+'px';el.style.top=((-_v.y*.5+.5)*innerHeight).toFixed(0)+'px'}}
+      AVATAR.viewOut();
+      for(const[p,el]of tags)if(!PLAYERS.includes(p)||!p.name){el.remove();tags.delete(p)}},
     // P: a dummy second player, walking a circle about 6 m across, starting a few steps in front of you
     toggleDummy(){const i=PLAYERS.findIndex(p=>p.id==='dummy');if(i>=0){PLAYERS.splice(i,1);toast('Dummy player gone');return false}
       const fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw),d=new Player('dummy',me.x+fx*4,me.z+fz*4,me.yaw+Math.PI/2);
@@ -6811,6 +6962,13 @@ const NET=(()=>{
   let mode='off',peer=null,host=null,code='',myId='',own=null,tick=0,worldT=0,sandT=0,lastHost=0,joinTimer=0,msg='',tries=0;
   // mode: off · opening (asking for a room) · host · joinform (typing the code) · joining · joined
   const conns=new Map(),remotes=new Map();                              // host: peer id -> {conn, seen} · everyone: player id -> Player
+  const profiles=new Map(),slots=new Map();                             // player id -> {name, col} · player id -> colour slot 1-3
+  const me_=()=>({name:PROFILE.name,col:PROFILE.col});
+  const nameOf=id=>(profiles.get(id)||{}).name||'A player',colOf=id=>(profiles.get(id)||{}).col;
+  function slotFor(id){if(slots.has(id))return slots.get(id);const used=new Set(slots.values());const sl=[1,2,3].find(k=>!used.has(k))||3;slots.set(id,sl);return sl}
+  function setProfile(id,d){if(!id||id===myId||!d)return false;const fresh=!profiles.has(id);
+    const pr={name:String(d.name||'Wanderer').replace(/\s+/g,' ').trim().slice(0,16)||'Wanderer',col:/^#[0-9a-f]{6}$/i.test(d.col||'')?d.col:'#ff961e'};
+    profiles.set(id,pr);const sl=slotFor(id);PROFILE.slot(sl,pr.col);const p=remotes.get(id);if(p){p.name=pr.name;p.col=pr.col;p.slot=sl}return fresh}
   let lib=null;
   function loadLib(){if(window.Peer)return Promise.resolve();
     return lib||(lib=new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIB;s.async=true;
@@ -6825,14 +6983,15 @@ const NET=(()=>{
     return{t:'p',id:myId,s:clock(),x:p.x,z:p.z,f:p.feet,y:p.yaw,c:p.crouchK}}
   // ---- the others: timed samples, drawn DELAY ms behind so there are nearly always two to blend between
   function sample(d){if(!d||!d.id||d.id===myId)return;const now=clock();let p=remotes.get(d.id);
-    if(!p){p=new Player(d.id,d.x??SPAWN.x,d.z??SPAWN.z,d.y||0);p.remote=true;p.buf=[];p.off=Infinity;p.lastAt=now;remotes.set(d.id,p);PLAYERS.push(p)}
+    if(!p){p=new Player(d.id,d.x??SPAWN.x,d.z??SPAWN.z,d.y||0);p.remote=true;p.buf=[];p.off=Infinity;p.lastAt=now;remotes.set(d.id,p);PLAYERS.push(p);
+      p.slot=slotFor(d.id);const pr=profiles.get(d.id);if(pr){p.name=pr.name;p.col=pr.col}}
     p.seen=now;
     if(d.a){p.hidden=true;p.buf.length=0;return}
     if(p.hidden){p.hidden=false;p.buf.length=0}
     p.off=Math.min(p.off+(now-p.lastAt)*.002,now-d.s);p.lastAt=now;   // their clock to ours: the quickest message so far, eased back slowly
     const b=p.buf,last=b[b.length-1];let at=d.s+p.off;if(last&&at<=last.at)at=last.at+1;
     b.push({at,x:d.x,z:d.z,f:d.f,y:d.y,c:d.c||0});if(b.length>40)b.shift()}
-  function drop(id){const p=remotes.get(id);if(!p)return;remotes.delete(id);const i=PLAYERS.indexOf(p);if(i>=0)PLAYERS.splice(i,1)}
+  function drop(id){profiles.delete(id);slots.delete(id);const p=remotes.get(id);if(!p)return;remotes.delete(id);const i=PLAYERS.indexOf(p);if(i>=0)PLAYERS.splice(i,1)}
   // each frame, in simulate(): place the others between their two samples
   function update(dt){if(mode!=='host'&&mode!=='joined')return;const rt=clock()-DELAY;
     for(const p of remotes.values()){const b=p.buf;if(!b.length)continue;
@@ -6848,10 +7007,11 @@ const NET=(()=>{
   const worldMsg=sand=>({t:'w',w:WORLD.save(sand),fx:pick(FX),wind:copy(WIND)});
   function beat(){const now=clock();
     if(mode==='host'){send(mine());
-      if(now-worldT>=WORLD_S*1000){const s=now-sandT>=SAND_S*1000;worldT=now;if(s)sandT=now;if(conns.size)send(worldMsg(s))}
+      if(now-worldT>=WORLD_S*1000){let s=now-sandT>=SAND_S*1000;worldT=now;if(s){sandT=now;const g=sandSig();s=g!==lastSand;lastSand=g}if(conns.size)send(worldMsg(s))}
       for(const[id,c]of conns)if(now-c.seen>LOST){try{c.conn.close()}catch(e){}gone(id)}}
     else if(mode==='joined'){if(host&&host.open)try{host.send(mine())}catch(e){}
       if(now-lastHost>LOST)lost('The connection to the host was lost.')}}
+  let lastSand=-1;const sandSig=()=>{let h=0;const D=SAND.d;for(let i=0;i<D.length;i+=5)h=Math.imul(h^Math.round(D[i]*1e3),2654435761)>>>0;return h^Math.round(SAND.ox)^Math.round(SAND.oz)<<8};
   function startBeat(){clearInterval(tick);tick=setInterval(beat,1000/RATE)}
 
   // ---- hosting
@@ -6859,7 +7019,7 @@ const NET=(()=>{
     try{await loadLib()}catch(e){fail('Could not load the multiplayer library (PeerJS). Check your internet connection.');return}
     if(mode==='opening'){tries=0;openRoom()}}
   function openRoom(){const c=newCode(),pr=peer=new Peer(PRE+c,{debug:0});
-    pr.on('open',()=>{if(pr!==peer||mode!=='opening')return;code=c;mode='host';myId='host';worldT=sandT=0;startBeat();paint();toast('Hosting game '+code,3000)});
+    pr.on('open',()=>{if(pr!==peer||mode!=='opening')return;code=c;mode='host';myId='host';worldT=sandT=0;lastSand=-1;startBeat();paint();toast('Hosting game '+code,3000)});
     pr.on('connection',cn=>{if(pr===peer)welcome(cn);else cn.close()});
     pr.on('disconnected',()=>{if(pr===peer&&mode==='host')setTimeout(()=>{if(pr===peer&&!pr.destroyed)try{pr.reconnect()}catch(e){}},2000)});   // the introduction service dropped us: players already here stay
     pr.on('error',e=>{if(pr!==peer)return;
@@ -6870,14 +7030,17 @@ const NET=(()=>{
     cn.on('open',()=>{if(mode!=='host'){cn.close();return}
       if(conns.size>=MAX-1){try{cn.send({t:'full'})}catch(e){}setTimeout(()=>cn.close(),500);return}
       conns.set(cn.peer,{conn:cn,seen:clock()});const p=LOCAL,away=ARCHIVE.on||MAZE.on;
-      cn.send({...worldMsg(true),t:'hi',you:cn.peer,at:away?null:{x:p.x,z:p.z,yaw:p.yaw,dome:p.domeIn,slot:conns.size}});
-      msg='';toast('A player joined · '+count()+' of '+MAX+' here',3000);paint()});
+      const players={host:me_()};for(const[id,pr]of profiles)players[id]=pr;
+      cn.send({...worldMsg(true),t:'hi',you:cn.peer,players,at:away?null:{x:p.x,z:p.z,yaw:p.yaw,dome:p.domeIn,slot:conns.size}});
+      msg='';paint()});                                                 // (announced when their name arrives)
     cn.on('data',d=>{const c=conns.get(cn.peer);if(!c||!d)return;c.seen=clock();
       if(d.t==='p'){d.id=cn.peer;sample(d);send(d,cn.peer)}              // pass it on to the others
+      else if(d.t==='me'){const fresh=setProfile(cn.peer,d),pr=profiles.get(cn.peer);send({t:'me',id:cn.peer,...pr,fresh},cn.peer);
+        if(fresh){feedMsg(pr.name+' joined',pr.col);toast(pr.name+' joined · '+count()+' of '+MAX+' here',2500);paint()}}
       else if(d.t==='bye')gone(cn.peer)});
     cn.on('close',()=>gone(cn.peer));cn.on('error',()=>gone(cn.peer))}
-  function gone(id){if(!conns.has(id))return;const c=conns.get(id);conns.delete(id);try{c.conn.close()}catch(e){}drop(id);send({t:'left',id});
-    if(mode==='host'){toast('A player left · '+count()+' of '+MAX+' here',3000);paint()}}
+  function gone(id){if(!conns.has(id))return;const c=conns.get(id),nm=nameOf(id),col=colOf(id);conns.delete(id);try{c.conn.close()}catch(e){}drop(id);send({t:'left',id});
+    if(mode==='host'){feedMsg(nm+' left',col);paint()}}
 
   // ---- joining
   const cantJoin=()=>ARCHIVE.on||MAZE.on?'Come up to the surface first, then join.':ORNI.riding?'Climb out of the ornithopter first.':LOCAL.fly.on?'Land first, then join.':null;
@@ -6900,10 +7063,15 @@ const NET=(()=>{
     if(d.t==='full'){fail('That game is full: '+MAX+' players is the most.',true);return}
     if(d.t==='hi'){if(mode==='joining')begin(d);return}
     if(mode!=='joined')return;
-    if(d.t==='w')applyWorld(d);else if(d.t==='p')sample(d);else if(d.t==='left')drop(d.id);else if(d.t==='end')lost('The host stopped hosting.')}
+    if(d.t==='w')applyWorld(d);else if(d.t==='p')sample(d);
+    else if(d.t==='me'){if(setProfile(d.id,d)&&d.fresh){feedMsg(nameOf(d.id)+' joined',colOf(d.id));paint()}}
+    else if(d.t==='left'){const nm=nameOf(d.id),col=colOf(d.id);drop(d.id);feedMsg(nm+' left',col);paint()}
+    else if(d.t==='end')lost('The host stopped hosting.')}
   function begin(d){clearTimeout(joinTimer);
     own={p:LOCAL.save(),dome:[LOCAL.domeIn,LOCAL.domeLX,LOCAL.domeLZ],fx:pick(FX),wind:copy(WIND),w:WORLD.save(true)};   // yours, for when you leave
     myId=d.you;mode='joined';msg='';
+    for(const id in d.players||{})setProfile(id,d.players[id]);try{host.send({t:'me',...me_()})}catch(e){}
+    feedMsg('You joined '+nameOf('host')+'\'s game',colOf('host'));
     placeNear(d.at);applyWorld(d);LOCAL.feet=MAZE.ground();AVATAR.moved();
     startBeat();paint();toast('Joined game '+code+' · '+count()+' of '+MAX+' here',3000)}
   // a few steps beside the host (the second and third joiner further round), on the same side of the shelter's glass (the host below ground: at the shelter)
@@ -6918,18 +7086,18 @@ const NET=(()=>{
     if(ARCHIVE.on)ARCHIVE.leaveNow();if(MAZE.on)MAZE.load(0);
     LOCAL.load(o.p);[LOCAL.domeIn,LOCAL.domeLX,LOCAL.domeLZ]=o.dome;LOCAL.vy=0;
     Object.assign(FX,o.fx);Object.assign(WIND,o.wind);heightmap.follow(LOCAL.x,LOCAL.z);WORLD.load(o.w);AVATAR.moved()}
-  function lost(m){if(mode==='joined'){restore();end();note((m||'The connection to the host was lost.')+' You are back in your own world.')}
+  function lost(m){if(mode==='joined'){restore();end();feedMsg(m||'The connection to the host was lost.');note((m||'The connection to the host was lost.')+' You are back in your own world.')}
     else if(mode==='joining')fail(m||'Could not connect to '+code+'.',true)}
 
   // ---- ending, and the messages
   function end(){clearTimeout(joinTimer);clearInterval(tick);tick=0;
     const pr=peer,cs=[...conns.values()].map(c=>c.conn);peer=null;host=null;conns.clear();
     setTimeout(()=>{for(const c of cs)try{c.close()}catch(e){}if(pr)try{pr.destroy()}catch(e){}},300);   // a moment for a last 'end' or 'bye' to go out
-    for(const id of[...remotes.keys()])drop(id);mode='off';code='';myId=''}
+    for(const id of[...remotes.keys()])drop(id);profiles.clear();slots.clear();mode='off';code='';myId=''}
   function fail(m,form){end();mode=form?'joinform':'off';msg=m;paint();toast(m,6000)}
   function note(m){msg=m;paint();toast(m,6000)}
   function leave(quiet){
-    if(mode==='joined'){try{host&&host.open&&host.send({t:'bye'})}catch(e){}restore();end();msg='';paint();if(!quiet)toast('Left the game: back in your own world',3000)}
+    if(mode==='joined'){try{host&&host.open&&host.send({t:'bye'})}catch(e){}restore();end();msg='';paint();feedMsg('You left the game');if(!quiet)toast('Left the game: back in your own world',3000)}
     else if(mode==='host'){send({t:'end'});end();msg='';paint();if(!quiet)toast('Stopped hosting',2500)}
     else{end();msg='';paint()}}
   addEventListener('pagehide',()=>{if(mode==='host')send({t:'end'});else if(mode==='joined'&&host&&host.open)try{host.send({t:'bye'})}catch(e){}if(peer)try{peer.destroy()}catch(e){}});
@@ -6954,7 +7122,8 @@ const NET=(()=>{
   el('mCodeIn').addEventListener('input',e=>{const v=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);if(v!==e.target.value)e.target.value=v});
   paint();
 
-  return{update,paint,leave,host:hostGame,join:joinGame,
+  function profile(){if(mode==='host')send({t:'me',id:'host',...me_()});else if(mode==='joined'&&host&&host.open)try{host.send({t:'me',...me_()})}catch(e){}}
+  return{update,paint,leave,profile,profiles,host:hostGame,join:joinGame,
     get live(){return mode==='host'||mode==='joined'},get follower(){return mode==='joined'},get mode(){return mode},get code(){return code},
     get message(){return msg},get count(){return count()},remotes,
     // while the menu is open in a shared game: the world goes on and you stand still

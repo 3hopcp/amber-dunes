@@ -99,6 +99,13 @@ A remote player later = a `Player` whose `input` is filled from the network
   and the host's world goes on while the host is in the Archive.
 - Messages: `hi` (welcome: world + sand + where the host is + slot), `w`, `p`, `left`, `end`
   (host stopped), `bye` (joiner left), `full` (4 already). Silence for 8 s = gone.
+- Names and colours (v0.2.1): **Player** in the pause menu sets a name and a colour (hue, saturation,
+  brightness), kept in the browser (`amberDunes.player`), not the save. They travel as `{t:'me', name, col}`;
+  the host sends everyone's in `hi` (`players`) and passes changes on. The post pass has four player
+  colour codes (blue over green `PCODE` = 5, 6.5, 8.5, 11): yours, then a slot 1-3 per other player.
+  Others' figures are drawn in their colour with their name over their head (`#tags`); joins and leaves
+  appear top left (`feedMsg`).
+- The sand is only sent when it has changed (moving dunes are off for now, so after joining, rarely).
 - Console: `amberDunes.debug.NET` (`host()`, `join(code)`, `leave()`, `mode`, `code`, `remotes`).
 
 Still single-player: vehicles, items and gliders, creatures, the maze, the Archive. Sand beyond
